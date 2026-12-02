@@ -159,6 +159,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/hygienealerts.test.js` | Сповіщення про зміни SSH-гігієни: що вважається зміною, яка серйозність, і головне: коли порівнювати НЕ можна. |
 | `test/security.test.js` | Негативні тести безпеки (PSB §7): fail-closed, цілісність шифрування, Host/Origin, розбір недовіреного вводу. |
 | `test/sshconfig.test.js` | Імпорт з ~/.ssh/config: семантика OpenSSH, безпека читання, стійкість до сміття. |
+| `test/sshdjournal.test.js` | Регресія, знайдена на справжньому хості (Kali, OpenSSH 10.3, лише journald): з OpenSSH 9.8 події входу пише процес |
 | `test/sshfallback.test.js` | SSH-гігієна без ядра: JS-дзеркало (server/sshfallback.js) має давати ТОЙ САМИЙ результат, що й Rust (core/.../ssh.rs). |
 | `test/suspects.test.js` | Підозрілі входи: серйозність, дедуплікація, збір журналу (одне джерело), наскрізно через ядро. |
 | `test/terminal.test.js` | Термінал (/ws/term): завеликий кадр чи порушення протоколу не повинні зупиняти двигун. |

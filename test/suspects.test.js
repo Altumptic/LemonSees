@@ -168,3 +168,12 @@ test("a host that fails to answer does not throw out of the scan", async () => {
   const broken = { exec: async () => { throw new Error("connection lost"); } };
   assert.equal(await scanSuspects(broken), null);
 });
+
+test("REAL-HOST REGRESSION: the engine's own key login is not a suspicious login, a password login of that account is", async () => {
+  const { newIncidents: ni } = await import("../server/suspects.js");
+  const host = { id: "h1", name: "kali", user: "lsmon" };
+  const base = { ip: "127.0.0.1", failures_before: 6, private: true, accepted_ms: 1 };
+  const out = ni(host, [{ ...base, user: "lsmon", method: "publickey" }, { ...base, user: "lstest", method: "password" }, { ...base, user: "lsmon", method: "password" }], []);
+  assert.deepEqual(out.map((i) => i.rule), ["ssh-suspect:h1:127.0.0.1:lstest", "ssh-suspect:h1:127.0.0.1:lsmon"]);
+  assert.equal(ni({ id: "h1", name: "x" }, [{ ...base, user: "lsmon", method: "publickey" }], []).length, 1, "no configured user: nothing is skipped");
+});

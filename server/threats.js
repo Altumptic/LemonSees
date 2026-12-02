@@ -8,7 +8,7 @@ import { findSuspects } from "./authfallback.js";
 
 // Запасний шлях без ядра. Як і у rawScript, джерело одне (journald, інакше файли), щоб не рахувати подію двічі.
 const SCAN = String.raw`LANG=C
-{ J=$(timeout 15 journalctl _COMM=sshd --since "48 hours ago" --no-pager 2>/dev/null); if [ -n "$J" ]; then printf '%s\n' "$J"; else cat /var/log/auth.log /var/log/secure 2>/dev/null; fi; } | awk '
+{ J=$(timeout 15 journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --since "48 hours ago" --no-pager 2>/dev/null); if [ -n "$J" ]; then printf '%s\n' "$J"; else cat /var/log/auth.log /var/log/secure 2>/dev/null; fi; } | awk '
 /Failed password|authentication failure|Invalid user/ { if (match($0, /from [0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/)) { ip=substr($0,RSTART+5,RLENGTH-5); fip[ip]++; tot++ } }
 /Invalid user/ { if (match($0, /Invalid user [A-Za-z0-9._-]+/)) { u=substr($0,RSTART+13,RLENGTH-13); usr[u]++ } }
 /Accepted / { if (match($0, /from [0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/)) { a=substr($0,RSTART+5,RLENGTH-5); acc[a]++ } }
@@ -60,7 +60,7 @@ const AUTH_PATTERN = "sshd.*(Failed |Invalid user |Accepted |authentication fail
 export function rawScript({ hours = 48, maxLines = 400000, files = "/var/log/auth.log /var/log/secure", journal } = {}) {
   const h = Math.max(1, Math.min(168, Math.floor(Number(hours)) || 48));
   const n = Math.max(1000, Math.min(1_000_000, Math.floor(Number(maxLines)) || 400000));
-  const j = journal ?? `timeout 20 journalctl _COMM=sshd --since "${h} hours ago" --no-pager -o short-iso 2>/dev/null`;
+  const j = journal ?? `timeout 20 journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --since "${h} hours ago" --no-pager -o short-iso 2>/dev/null`;
   return [
     "LANG=C",
     'echo "@@NOW@@ $(date +%s) $(date +%z)"',
@@ -166,7 +166,7 @@ export async function collectThreats(conn, { geo = true } = {}) {
 
 // Легка перевірка кількості невдалих логінів за 24 год (для монітора автоінцидентів).
 export async function countRecentFailed(conn) {
-  const cmd = `( timeout 12 journalctl _COMM=sshd --since "24 hours ago" --no-pager 2>/dev/null | grep -acE 'Failed password' ; timeout 8 grep -acE 'Failed password' /var/log/auth.log 2>/dev/null ; echo 0 ) | sort -rn | head -1`;
+  const cmd = `( timeout 12 journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --since "24 hours ago" --no-pager 2>/dev/null | grep -acE 'Failed password' ; timeout 8 grep -acE 'Failed password' /var/log/auth.log 2>/dev/null ; echo 0 ) | sort -rn | head -1`;
   const { stdout } = await conn.exec(cmd, { timeout: 25000 });
   return parseInt(stdout.trim(), 10) || 0;
 }

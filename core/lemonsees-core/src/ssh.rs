@@ -667,7 +667,7 @@ fn judge_keys(cx: &mut Ctx, h: &ParsedHost, name: &str, host_id: &str, expected:
             None,
             &[("file", f.clone())],
             "authorized_keys could not be read",
-            format!("{f} exists on {name} but could not be read."),
+            format!("{f} on {name} could not be checked: the file, or the home directory that holds it, is not readable by the scanning account."),
             "Grant read access to the scanning account (or use one that may use sudo without a password), or accept the gap.",
         );
     }

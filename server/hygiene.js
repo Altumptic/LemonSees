@@ -55,11 +55,11 @@ export const usageScript = (n) => String.raw`LANG=C
 S=""; sudo -n true 2>/dev/null && S="sudo -n"
 echo "@@NOW:${n}@@ $(date +%s) $(date +%z)"
 echo "@@OLDEST:${n}@@"
-o=$(timeout 10 $S journalctl _COMM=sshd --no-pager -o short-iso --since "400 days ago" 2>/dev/null </dev/null | head -n 1)
+o=$(timeout 10 $S journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --no-pager -o short-iso --since "400 days ago" 2>/dev/null </dev/null | head -n 1)
 if [ -z "$o" ]; then f=$(ls -tr /var/log/auth.log* /var/log/secure* 2>/dev/null | head -n 1); [ -n "$f" ] && o=$($S zcat -f "$f" 2>/dev/null </dev/null | head -n 1); fi
 printf '%s\n' "$o"
 echo "@@USAGE:${n}@@"
-( timeout 25 $S journalctl _COMM=sshd --no-pager -o short-iso --since "400 days ago" 2>/dev/null </dev/null; $S zcat -f /var/log/auth.log* /var/log/secure* 2>/dev/null </dev/null ) | grep -a 'Accepted publickey' | tail -n 200000
+( timeout 25 $S journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --no-pager -o short-iso --since "400 days ago" 2>/dev/null </dev/null; $S zcat -f /var/log/auth.log* /var/log/secure* 2>/dev/null </dev/null ) | grep -a 'Accepted publickey' | tail -n 200000
 echo "@@END:${n}@@"`;
 
 const tzMinutes = (z) => {

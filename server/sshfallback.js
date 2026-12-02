@@ -377,7 +377,7 @@ function judgeSshd(add, h, name) {
 
 function judgeKeys(add, h, name, hostId, expected, staleDays, nowMs) {
   for (const f of h.unreadable ?? []) {
-    add("AUTHKEYS_UNREADABLE", "info", f.split(":")[0], null, [["file", f]], "authorized_keys could not be read", `${f} exists on ${name} but could not be read.`, "Grant read access to the scanning account (or use one that may use sudo without a password), or accept the gap.");
+    add("AUTHKEYS_UNREADABLE", "info", f.split(":")[0], null, [["file", f]], "authorized_keys could not be read", `${f} on ${name} could not be checked: the file, or the home directory that holds it, is not readable by the scanning account.`, "Grant read access to the scanning account (or use one that may use sudo without a password), or accept the gap.");
   }
   const keys = h.keys ?? [];
   const cov = h.coverage_days ?? null;

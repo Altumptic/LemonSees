@@ -2,8 +2,8 @@
 
 This page records how LemonSees behaves on real Linux servers. It is the evidence behind the claims in the README.
 
-**Status: no results yet.** Until the first runs are published here, treat every claim about real-world accuracy as
-unverified. The engine has been tested on synthetic logs and a fake SSH host only.
+**Status: one real host so far** (2026-12-02, below). That is one distribution and one OpenSSH version: treat claims
+about other systems as unverified until more runs are recorded.
 
 ## Method
 
@@ -59,12 +59,31 @@ number, distribution, OpenSSH version and what you saw (no raw logs, no real add
 
 | Date | Distribution and version | OpenSSH | Log source | Window | Events in logs | Events in LemonSees | Difference and cause |
 |---|---|---|---|---|---|---|---|
+| 2026-12-02 | Kali Rolling 2026.2 (WSL2, systemd 260) | 10.3p1 | journald only (no `auth.log`) | 3 h | 12 failed passwords from one address (6 + 6, each also logged by PAM), 2 accepted passwords, key logins | **before the fix: 0 events**; after: 6 then 12 failed, 2 suspicious logins | Bug: OpenSSH 9.8+ logs from `sshd-session`, LemonSees queried `_COMM=sshd` only. Fixed in 3.6.0-rc.1 |
 
-_No entries yet. See [TESTING.md](TESTING.md) to contribute a run._
+### Protocol run, 2026-12-02 (Kali, OpenSSH 10.3, scanning account without sudo)
+
+| Step | Result |
+|---|---|
+| Fingerprint of the scanning key | identical to `ssh-keygen -lf` |
+| sshd settings (read from files, no root) | correct; defaults marked |
+| B1 baseline scan | no incident |
+| B2–B3 new key, scan twice | one *new SSH key* incident, medium; no duplicate |
+| B4 `PasswordAuthentication yes` | one *settings got worse* incident, high |
+| A1–A3 6 failed passwords, then success | **failed before the fix** (nothing seen). After the fix: one incident, medium (internal address), counted once although PAM logs each failure too |
+| Own logins of the engine | **false alarm found**: the engine's own key login from the same address was reported. Fixed: the monitoring account's key logins are not suspicious; its password logins still are |
+| A4 allow-list `127.0.0.0/8` | login shown on the Threats page, no incident |
+| A5, B5 with `LEMONSEES_CORE=off` | same incidents (JavaScript path); a weak 1024-bit RSA key was rated high |
+| Key usage (last use, count) | **0 before the fix** (same `sshd-session` cause); 6 after |
+| C data files | `LSENC2:` only, no host name, address or fingerprint readable; audit chain 8/8 |
+
+Wording fixed: an `authorized_keys` behind a home directory the scanner cannot enter was described as "exists but could
+not be read"; it now says it could not be checked.
 
 ## Known differences
 
-None confirmed on real servers yet.
+- Thresholds count per address. In the run above both test accounts logged in from the same address, so the second
+  account's count included the first one's failures (12 instead of 6). This is the documented behaviour.
 
 ## What we measure next
 

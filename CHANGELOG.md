@@ -5,6 +5,16 @@
 Pre-release: it becomes 3.6.0 after a public soak of at least 7 days (PSB versioning §4.2) if no problem is found.
 Version 3.5.0 below was never published as a release; its contents ship here.
 
+### Fixed (found on a real server)
+- **Nothing was detected on journald-only hosts with OpenSSH 9.8 or newer** (Debian 13, Ubuntu 24.10+, Fedora 41+, Arch,
+  Kali): OpenSSH now logs logins from `sshd-session`, and LemonSees asked journald for `sshd` only. Brute-force counts,
+  the Threats page, suspicious-login alerts, key usage and the optional agent all saw zero events there. All queries now
+  include `sshd-session` and `sshd-auth`. Hosts with an `auth.log` file were not affected. Found by running the
+  validation protocol on a real host (Kali, OpenSSH 10.3); a test now fails if a query misses them.
+- **LemonSees reported its own connection as a suspicious login** when the analyst's address had failed passwords before.
+  Key logins of the monitoring account are no longer reported; its password logins still are.
+- The export text for an unreadable `authorized_keys` no longer claims the file exists when only the home directory was closed.
+
 ### Security
 - **Data at rest is encrypted** (closes exception EX-001): incidents, audit log, file-integrity baselines and SSH hygiene
   data use AES-256-GCM (format `LSENC2`, a fresh nonce per write, the file name is authenticated so files cannot be swapped).
@@ -28,7 +38,7 @@ Version 3.5.0 below was never published as a release; its contents ship here.
 - Release workflow: a tag must equal the version in `package.json`; tags with `-rc.N`/`-beta.N` are published as pre-releases and never as "Latest".
 
 ### Known issues
-- Not validated on a real fleet: alerts are covered by unit, differential and end-to-end tests against a simulated host.
+- Validated on one real host (Kali, OpenSSH 10.3, journald) with the protocol in VALIDATION.md; other distributions not yet.
 - Windows and macOS builds are not code-signed (EX-003). `AUDIT:NONE`.
 - The suspicious-login threshold is per address, not per person.
 
