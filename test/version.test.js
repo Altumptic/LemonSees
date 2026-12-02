@@ -14,7 +14,10 @@ test("--version prints the package version and a commit, exits 0 and touches not
   const cfg = path.join(os.tmpdir(), `ls-version-${process.pid}-${Date.now()}`);
   const r = spawnSync(process.execPath, ["server/index.js", "--version"], { cwd: root, env: { ...process.env, SHOK_CONFIG_DIR: cfg, NODE_TEST_CONTEXT: undefined }, encoding: "utf8", timeout: 20_000 });
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, new RegExp(`^LemonSees ${pkg.version.replace(/\./g, "\\.")} \\(commit ([0-9a-f]{7,12}|unknown)`));
+  // Без регулярного виразу з даних: порівнюємо префікс рядком, а коміт окремо
+  const prefix = `LemonSees ${pkg.version} (commit `;
+  assert.ok(r.stdout.startsWith(prefix), r.stdout);
+  assert.match(r.stdout.slice(prefix.length), /^([0-9a-f]{7,12}|unknown)[,)]/);
   assert.ok(!fs.existsSync(cfg), "no config directory, vault key or migration happens for --version");
 });
 
