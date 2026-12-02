@@ -9,7 +9,7 @@ process.env.SHOK_CONFIG_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "ls-hygalert
 const { core } = await import("../server/core/index.js");
 const { mountHygiene } = await import("../server/hygiene.js");
 const { saveSoc, loadHygiene, saveHygiene } = await import("../server/config.js");
-const have = core.available();
+const have = core.available(); // ядра може не бути: сканування й оцінка тоді йдуть через JS-дзеркало (test/sshfallback.test.js)
 
 // Реальні публічні ключі (згенеровані ssh-keygen), як у test/hygiene.test.js
 const ED = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOsaPnH+kDs2S8IZea60Y+gd2+FeoTvbpM+ECev87Q4g alice@laptop";
@@ -67,7 +67,7 @@ function harness() {
 
 const soc = (over = {}) => saveSoc({ autoIncidents: true, bruteThreshold: 300, hygieneHours: 24, ...over });
 
-test("the first scan is a baseline: nothing is raised, whatever it contains", { skip: !have }, async () => {
+test("the first scan is a baseline: nothing is raised, whatever it contains", async () => {
   soc();
   const h = harness();
   h.state.keys.alice.push(RSA1024); // навіть слабкий ключ у ПЕРШОМУ скані не є «новим»: порівнювати ще нема з чим
@@ -79,7 +79,7 @@ test("the first scan is a baseline: nothing is raised, whatever it contains", { 
   assert.equal(h.audit.at(-1).meta.raised, 0);
 });
 
-test("after the baseline, a new key and a worse setting each become one incident; a repeat scan adds none", { skip: !have }, async () => {
+test("after the baseline, a new key and a worse setting each become one incident; a repeat scan adds none", async () => {
   soc();
   const h = harness();
   await h.scan();
@@ -95,7 +95,7 @@ test("after the baseline, a new key and a worse setting each become one incident
   assert.equal(h.raised.length, 2, "unchanged state: no new incidents, no duplicates");
 });
 
-test("a weak new key and a new key for root are high", { skip: !have }, async () => {
+test("a weak new key and a new key for root are high", async () => {
   soc();
   const h = harness();
   await h.scan();
@@ -107,7 +107,7 @@ test("a weak new key and a new key for root are high", { skip: !have }, async ()
   assert.equal(bySev.root, "high", "a key for root");
 });
 
-test("an expected key is only 'low', and a key the analyst did not list is 'high' once a list exists", { skip: !have }, async () => {
+test("an expected key is only 'low', and a key the analyst did not list is 'high' once a list exists", async () => {
   soc();
   const h = harness();
   await h.scan();
@@ -119,7 +119,7 @@ test("an expected key is only 'low', and a key the analyst did not list is 'high
   assert.equal(h.raised[0].severity, "high", "ECDSA is not on the expected list");
 });
 
-test("OUTAGE: a failed scan keeps the last good data, so recovery raises only what really changed", { skip: !have }, async () => {
+test("OUTAGE: a failed scan keeps the last good data, so recovery raises only what really changed", async () => {
   soc();
   const h = harness();
   h.state.keys.alice.push(RSA2048);
@@ -137,7 +137,7 @@ test("OUTAGE: a failed scan keeps the last good data, so recovery raises only wh
   assert.match(h.raised[0].rule, /ssh-newkey:a:alice:/);
 });
 
-test("with automatic incidents off, scans still store results but raise nothing", { skip: !have }, async () => {
+test("with automatic incidents off, scans still store results but raise nothing", async () => {
   soc({ autoIncidents: false });
   const h = harness();
   await h.scan();
@@ -147,7 +147,7 @@ test("with automatic incidents off, scans still store results but raise nothing"
   assert.equal(loadHygiene().scan.hosts[0].host.keys.length, 2, "the new data is stored");
 });
 
-test("scheduled scan: runs when due, not before, not when switched off, not without connected hosts", { skip: !have }, async () => {
+test("scheduled scan: runs when due, not before, not when switched off, not without connected hosts", async () => {
   soc({ hygieneHours: 1 });
   const h = harness();
   assert.deepEqual(await h.api.scheduled().then((r) => r && { ok: r.ok }), { ok: 1 }, "no scan yet: due immediately (this is the baseline)");
@@ -167,7 +167,7 @@ test("scheduled scan: runs when due, not before, not when switched off, not with
   assert.equal(await h.api.scheduled(), null, "no connected host: nothing to scan");
 });
 
-test("the view reports the schedule so the page can say what happens automatically", { skip: !have }, async () => {
+test("the view reports the schedule so the page can say what happens automatically", async () => {
   soc({ hygieneHours: 12 });
   assert.equal((await harness().call("GET", "/api/hygiene")).body.scanEveryHours, 12);
   soc({ hygieneHours: 0 });

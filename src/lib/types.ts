@@ -230,6 +230,7 @@ export type ThreatReport = {
 export type SocConfig = {
   autoIncidents: boolean;
   bruteThreshold: number;
+  suspectAllow?: string[]; // адреси й мережі (CIDR), для яких не створюються інциденти про підозрілий вхід
   hygieneHours?: number; // як часто (год) двигун сам скануватиме SSH-гігієну; 0 — вимкнено
   suspectThreshold?: number; // скільки невдалих спроб з однієї адреси перед успішним входом робить його підозрілим
   notifyDowntime?: boolean; // desktop-сповіщення про даунтайм моніторів
@@ -310,8 +311,9 @@ export type HygieneReport = {
   truncated: boolean;
 };
 export type HygieneView = {
-  /** Чи доступне Rust-ядро (без нього SSH-гігієна не працює). */
+  /** Завжди true: аналіз виконує ядро або його JS-дзеркало (див. `engine`). Поле лишилось для сумісності. */
   core: boolean;
+  engine?: "rust-wasm" | "js";
   scanning: boolean;
   scannedAt: number | null;
   staleDays: number;

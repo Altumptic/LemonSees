@@ -3,6 +3,7 @@
 import { geoLookup } from "./geoip.js";
 import { core } from "./core/index.js";
 import { loadSoc } from "./config.js";
+import { isAllowed } from "./allowlist.js";
 import { findSuspects } from "./authfallback.js";
 
 // Запасний шлях без ядра. Як і у rawScript, джерело одне (journald, інакше файли), щоб не рахувати подію двічі.
@@ -112,10 +113,12 @@ export async function scanSuspects(conn, { hours = 3 } = {}) {
   } catch {
     return null;
   }
-  const threshold = loadSoc().suspectThreshold;
+  const { suspectThreshold: threshold, suspectAllow } = loadSoc();
+  // Білий список лише приховує ІНЦИДЕНТ про вхід із цих адрес; журнал і сторінка загроз нічого не ховають
+  const keep = (list) => list.filter((s) => !isAllowed(s.ip, suspectAllow));
   const rep = core.available() ? core.auth(raw.text, { now_ms: raw.nowMs, tz_offset_min: raw.tz, window_hours: hours, suspect_threshold: threshold }) : null;
-  if (rep) return { suspects: rep.suspects, truncated: raw.truncated || !!rep.truncated, engine: "rust-wasm" };
-  return { suspects: findSuspects(raw.text, { nowMs: raw.nowMs, tzOffsetMin: raw.tz, windowHours: hours, threshold }), truncated: raw.truncated, engine: "js" };
+  if (rep) return { suspects: keep(rep.suspects), truncated: raw.truncated || !!rep.truncated, engine: "rust-wasm" };
+  return { suspects: keep(findSuspects(raw.text, { nowMs: raw.nowMs, tzOffsetMin: raw.tz, windowHours: hours, threshold })), truncated: raw.truncated, engine: "js" };
 }
 
 export async function collectThreats(conn, { geo = true } = {}) {

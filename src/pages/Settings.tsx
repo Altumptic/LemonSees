@@ -238,6 +238,7 @@ export default function SettingsPage() {
             <Toggle label={t("Гео-IP збагачення (opt-in)")} desc={t("Країна та провайдер атакуючих. Надсилає лише публічні IP атакуючих у ipwho.is по HTTPS (через проксі, якщо налаштовано). За замовчуванням вимкнено.")} on={settings.geoip} onChange={(v) => set({ geoip: v })} />
             <Slider label={t("Поріг брутфорсу (за 24 год)")} desc={t("Скільки невдалих логінів запускає інцидент.")} min={50} max={5000} step={50} value={soc.bruteThreshold} onChange={(v) => updateSoc({ bruteThreshold: v })} />
             <Slider label={t("Поріг підозрілого входу")} desc={t("Скільки невдалих спроб з однієї адреси перед успішним входом створює інцидент. Менше — чутливіше, але більше хибних тривог (наприклад, спільна адреса офісу).")} min={3} max={100} step={1} value={soc.suspectThreshold ?? 10} unit={t("спроб")} onChange={(v) => updateSoc({ suspectThreshold: v })} />
+            <AddressList label={t("Не сповіщати про входи з адрес")} desc={t("Адреси чи мережі (10.0.0.0/8, 203.0.113.7), з яких вдалий вхід після помилок не створює інцидент: спільна адреса офісу, автоматизація. Журнал і сторінка загроз усе одно їх показують. Некоректні записи відкидаються.")} value={soc.suspectAllow ?? []} onChange={(v) => updateSoc({ suspectAllow: v })} />
             <Slider label={t("Планова перевірка SSH-гігієни")} desc={t("Як часто двигун сам сканує ключі й налаштування sshd. Новий ключ чи погіршення налаштувань стають інцидентами. 0 — вимкнено.")} min={0} max={168} step={1} value={soc.hygieneHours ?? 24} unit={t("год")} onChange={(v) => updateSoc({ hygieneHours: v })} />
             <Slider label={t("Перевірка загроз")} desc={t("Як часто двигун сканує журнали хостів.")} min={1} max={60} step={1} value={soc.sweepMinutes ?? 5} unit={t("хв")} onChange={(v) => updateSoc({ sweepMinutes: v })} />
             <Slider label={t("Зберігати аудит")} desc={t("Старіші записи журналу дій видаляються.")} min={7} max={730} step={7} value={soc.retentionDays ?? 90} unit={t("днів")} onChange={(v) => updateSoc({ retentionDays: v })} />
@@ -363,6 +364,29 @@ function Toggle({ label, desc, on, onChange }: { label: string; desc: string; on
         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-all ${on ? "left-[calc(100%-1.375rem)]" : "left-0.5"}`} />
       </span>
     </button>
+  );
+}
+
+function AddressList({ label, desc, value, onChange }: { label: string; desc: string; value: string[]; onChange: (v: string[]) => void }) {
+  const [text, setText] = useState(value.join("\n"));
+  useEffect(() => setText(value.join("\n")), [value]);
+  return (
+    <div className="rounded-2xl border border-[var(--hairline)] p-4">
+      <label className="text-[14.5px] font-medium" htmlFor="suspect-allow">
+        {label}
+      </label>
+      <div className="mb-3 mt-0.5 text-[13.5px] leading-snug text-muted-foreground">{desc}</div>
+      <textarea
+        id="suspect-allow"
+        rows={3}
+        spellCheck={false}
+        value={text}
+        placeholder="10.0.0.0/8"
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => onChange(text.split(/[\s,;]+/).filter(Boolean))}
+        className="num w-full resize-y rounded-xl border border-[var(--hairline)] bg-transparent p-2 text-[13.5px]"
+      />
+    </div>
   );
 }
 

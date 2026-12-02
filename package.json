@@ -180,7 +180,11 @@
     "world-atlas": "^2.0.2"
   },
   "overrides": {
-    "qs": "^6.16.2"
+    "qs": "^6.16.2",
+    "tar": "^8.0.5",
+    "app-builder-lib": {
+      "minimatch": "^11.0.10"
+    }
   },
   "engines": {
     "node": ">=22.12"
