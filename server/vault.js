@@ -56,6 +56,34 @@ export function open(value) {
   }
 }
 
+/* ---------------- Шифрування файлів у спокої (PSB §2.3, формат LSENC2) ---------------- */
+// Файли даних (інциденти, журнал аудиту, базові лінії FIM, розібрані ключі SSH) шифруються тим самим ключем сховища: AES-256-GCM,
+// випадковий 96-бітний nonce на КОЖЕН запис, назва файлу — як додаткові автентифіковані дані (AAD), тож файл не можна підмінити
+// іншим файлом того ж каталогу. Формат: `LSENC2:` + base64(nonce[12] | тег[16] | шифртекст). Рядок без нового рядка, тому
+// годиться і для JSONL. Чесно: захист настільки сильний, наскільки захищений ключ (див. шапку файлу: ключ у файлі лежить поруч із даними).
+export const SEALED_PREFIX = "LSENC2:";
+
+export const isSealedBlob = (s) => typeof s === "string" && s.startsWith(SEALED_PREFIX);
+
+export function sealBlob(text, aad) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv("aes-256-gcm", KEY, iv);
+  c.setAAD(Buffer.from(String(aad), "utf8"));
+  const enc = Buffer.concat([c.update(String(text), "utf8"), c.final()]);
+  return SEALED_PREFIX + Buffer.concat([iv, c.getAuthTag(), enc]).toString("base64");
+}
+
+/** Розшифровує LSENC2; кидає помилку, якщо ключ інший, дані змінено або AAD не збігається. */
+export function openBlob(value, aad) {
+  if (!isSealedBlob(value)) throw new Error("not a sealed blob");
+  const raw = Buffer.from(value.slice(SEALED_PREFIX.length).trim(), "base64");
+  if (raw.length < 28) throw new Error("truncated");
+  const d = crypto.createDecipheriv("aes-256-gcm", KEY, raw.subarray(0, 12));
+  d.setAAD(Buffer.from(String(aad), "utf8"));
+  d.setAuthTag(raw.subarray(12, 28));
+  return Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString("utf8");
+}
+
 /** Шифрує / розшифровує вказані поля обʼєкта. */
 export const sealFields = (obj, keys) => {
   const o = { ...obj };

@@ -10,7 +10,7 @@ who 2>/dev/null
 echo "@@LAST@@"
 last -n 10 -w 2>/dev/null | grep -v '^$' | head -10
 echo "@@FAILED@@"
-( (timeout 8 journalctl _COMM=sshd --since "24 hours ago" --no-pager 2>/dev/null | grep -c 'Failed password') ; (grep -c 'Failed password' /var/log/auth.log 2>/dev/null) ; echo 0 ) | sort -rn | head -1
+( (timeout 8 journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --since "24 hours ago" --no-pager 2>/dev/null | grep -c 'Failed password') ; (grep -c 'Failed password' /var/log/auth.log 2>/dev/null) ; echo 0 ) | sort -rn | head -1
 echo "@@FW@@"
 timeout 6 ufw status 2>/dev/null | head -1
 systemctl is-active firewalld 2>/dev/null

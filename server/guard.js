@@ -66,12 +66,14 @@ export function buildCsp(distDir) {
   } catch {
     /* фронт не зібрано — двигун працює лише як API */
   }
-  return (req) =>
+  // nonce — випадковий на КОЖНУ відповідь: його знає лише сторінка, яку щойно віддали (див. serveIndex у index.js)
+  return (req, nonce) =>
     [
       "default-src 'self'",
       `script-src 'self' ${hashes.join(" ")}`.trim(),
-      // Динамічні стилі (xterm, графіки) — відомий компроміс, задокументовано в SECURITY-NOTES.md
-      "style-src 'self' 'unsafe-inline'",
+      // Без 'unsafe-inline' (EX-002 закрито): стилі лише з нашого CSS, а `<style>`, який створює xterm, дозволено лише з одноразовим nonce.
+      // Стилі, які React і графіки виставляють через CSSOM (element.style.x = …), CSP дозволяє і так.
+      `style-src 'self'${nonce ? ` 'nonce-${nonce}'` : ""}`,
       "img-src 'self' data: blob:",
       "font-src 'self'",
       `connect-src 'self' ws://${req.headers.host} wss://${req.headers.host}`,
@@ -80,6 +82,10 @@ export function buildCsp(distDir) {
       "base-uri 'none'",
       "form-action 'self'",
       "frame-ancestors 'none'",
+      // Trusted Types (PSB §5.1): рядок не може стати HTML чи скриптом через innerHTML/eval-подібні sink-и без політики.
+      // Політик немає взагалі ('none'): застосунок такі sink-и не використовує, і будь-яке їх використання браузер заблокує.
+      "require-trusted-types-for 'script'",
+      "trusted-types 'none'",
     ].join("; ");
 }
 

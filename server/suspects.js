@@ -39,7 +39,7 @@ export function incidentFor(host, s) {
       `Успішний вхід (${method}) користувача ${user} з ${ip} після ${s.failures_before} невдалих спроб з цієї ж адреси за останні години` +
       `${s.private ? "; адреса внутрішня" : ""}.${when} ` +
       "Так виглядає вдалий підбір пароля, але це може бути й легітимний користувач, який кілька разів помилився, або автоматизація з неправильними обліковими даними. " +
-      "Що зробити: перевір, чи це ти (last, who, journalctl _COMM=sshd). Якщо ні, заблокуй адресу, зміни пароль чи ключ акаунта, перегляньте ~/.ssh/authorized_keys " +
+      "Що зробити: перевір, чи це ти (last, who, journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth). Якщо ні, заблокуй адресу, зміни пароль чи ключ акаунта, перегляньте ~/.ssh/authorized_keys " +
       "та історію команд. LemonSees нічого не змінює на сервері сам.",
   };
 }
@@ -52,11 +52,19 @@ export function isSuppressed(existing, rule, now = Date.now()) {
   return existing.some((i) => i.rule === rule && (i.status !== "closed" || now - (i.createdAt ?? 0) < DAY));
 }
 
-/** Які підозрілі входи ще не мають інциденту (див. isSuppressed). */
+/**
+ * Вхід самого LemonSees: обліковий запис, яким двигун підключається до хоста, і вхід ключем. Знайдено на справжньому хості:
+ * якщо з адреси аналітика були помилки пароля (чи це той самий NAT), кожне перепідключення двигуна виглядало як «підозрілий вхід».
+ * Вхід цього акаунта ПАРОЛЕМ після серії невдач лишається тривогою: двигун паролем після помилок не входить.
+ */
+export const isOwnLogin = (host, s) => !!host?.user && s.user === host.user && s.method === "publickey";
+
+/** Які підозрілі входи ще не мають інциденту (див. isSuppressed). Власні входи двигуна пропускаються (isOwnLogin). */
 export function newIncidents(host, suspects, existing, now = Date.now()) {
   const out = [];
   const seen = new Set();
   for (const s of suspects ?? []) {
+    if (isOwnLogin(host, s)) continue;
     const rule = ruleKey(host.id, s);
     if (seen.has(rule)) continue;
     seen.add(rule);

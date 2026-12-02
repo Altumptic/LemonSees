@@ -20,7 +20,7 @@ collect() {
   mem=$(( (mt-ma)*100/mt ))
   disk=$(df -P / | awk 'NR==2{gsub("%","",$5); print $5}')
   load=$(cut -d' ' -f1 /proc/loadavg)
-  fails=$( (journalctl _COMM=sshd --since "-$((INTERVAL+5))s" --no-pager 2>/dev/null || tail -n 500 /var/log/auth.log 2>/dev/null) | grep -c "Failed password")
+  fails=$( (journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --since "-$((INTERVAL+5))s" --no-pager 2>/dev/null || tail -n 500 /var/log/auth.log 2>/dev/null) | grep -c "Failed password")
   listen=$(ss -ltnH 2>/dev/null | wc -l | tr -d ' ')
   procs=$(ls -d /proc/[0-9]* 2>/dev/null | wc -l | tr -d ' ')
   fim=$(cat /etc/passwd /etc/group /etc/ssh/sshd_config /etc/crontab "$HOME/.ssh/authorized_keys" 2>/dev/null | sha256sum | cut -c1-16)

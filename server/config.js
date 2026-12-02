@@ -1,11 +1,12 @@
 // Зберігання списку хостів у config/hosts.json поряд із програмою.
 // Паролі лежать локально на цьому ПК; для безпеки радимо SSH-ключі.
+import { cleanList as cleanAllowList } from "./allowlist.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
 import { ENGINES } from "./engines.js";
-import { initVault, seal, open } from "./vault.js";
+import { initVault, seal, open, sealBlob, openBlob, isSealedBlob } from "./vault.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const APP_ROOT = path.resolve(__dirname, "..");
@@ -40,6 +41,46 @@ function writeJson(file, data) {
   fs.mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 });
   fs.writeFileSync(file, JSON.stringify(data, null, 2), { encoding: "utf8", mode: 0o600 });
 }
+/* ---------------- Шифрування у спокої (EX-001 закрито, PSB §2.3) ---------------- */
+// Інциденти, журнал аудиту, базові лінії FIM і розібрані ключі SSH зберігаються зашифрованими (AES-256-GCM, див. vault.js).
+// Старі відкриті файли читаються й при запуску переписуються зашифрованими (міграція). Якщо файл НЕ вдається розшифрувати
+// (інший ключ, пошкодження), його не перезаписуємо: переносимо в `<імʼя>.locked-<час>`, щоб дані можна було відновити з правильним ключем.
+
+const base = (file) => path.basename(file);
+
+function quarantine(file) {
+  try {
+    fs.renameSync(file, `${file}.locked-${Date.now()}`);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Прочитати текст зашифрованого (або старого відкритого) файлу; null, якщо файлу немає чи його не розшифрувати. */
+function readSealedText(file) {
+  let raw;
+  try {
+    raw = fs.readFileSync(file, "utf8");
+  } catch {
+    return null;
+  }
+  if (!isSealedBlob(raw.trimStart())) return raw; // старий відкритий формат: буде зашифрований при запуску
+  try {
+    return openBlob(raw.trim(), base(file));
+  } catch {
+    quarantine(file);
+    return null;
+  }
+}
+
+/** Записати текст зашифрованим, атомарно (тимчасовий файл + rename), щоб обрив не залишив половину файлу. */
+function writeSealedText(file, text) {
+  fs.mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 });
+  const tmp = `${file}.tmp-${process.pid}`;
+  fs.writeFileSync(tmp, sealBlob(text, base(file)), { encoding: "utf8", mode: 0o600 });
+  fs.renameSync(tmp, file);
+}
+
 const openProxy = (p) => (p ? { ...p, pass: open(p.pass) } : p);
 const sealProxy = (p) => (p ? { ...p, pass: seal(p.pass) } : p);
 
@@ -213,7 +254,7 @@ const STATUSES = ["open", "investigating", "mitigated", "closed"];
 
 export function loadIncidents() {
   try {
-    const data = JSON.parse(fs.readFileSync(INCIDENTS_FILE, "utf8"));
+    const data = JSON.parse(readSealedText(INCIDENTS_FILE) ?? "{}");
     return Array.isArray(data.incidents) ? data.incidents : [];
   } catch {
     return [];
@@ -221,8 +262,7 @@ export function loadIncidents() {
 }
 
 export function saveIncidents(incidents) {
-  fs.mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 });
-  fs.writeFileSync(INCIDENTS_FILE, JSON.stringify({ incidents }, null, 2), { encoding: "utf8", mode: 0o600 });
+  writeSealedText(INCIDENTS_FILE, JSON.stringify({ incidents }, null, 2));
 }
 
 export function sanitizeIncident(input, existing = null) {
@@ -248,7 +288,7 @@ export function sanitizeIncident(input, existing = null) {
 
 /* ---------------- SOC-конфіг (пороги, автоінциденти) ---------------- */
 
-const SOC_DEFAULTS = { autoIncidents: true, bruteThreshold: 300, suspectThreshold: 10, hygieneHours: 24, notifyDowntime: true, retentionDays: 90, sweepMinutes: 5 };
+const SOC_DEFAULTS = { autoIncidents: true, bruteThreshold: 300, suspectThreshold: 10, suspectAllow: [], hygieneHours: 24, notifyDowntime: true, retentionDays: 90, sweepMinutes: 5 };
 
 export function loadSoc() {
   try {
@@ -296,6 +336,7 @@ export function saveSoc(cfg) {
     autoIncidents: !!cfg.autoIncidents,
     bruteThreshold: Math.max(10, Math.min(100000, parseInt(cfg.bruteThreshold, 10) || SOC_DEFAULTS.bruteThreshold)),
     suspectThreshold: Math.max(3, Math.min(100, parseInt(cfg.suspectThreshold, 10) || SOC_DEFAULTS.suspectThreshold)),
+    suspectAllow: cleanAllowList(cfg.suspectAllow),
     // 0 — планове сканування SSH-гігієни вимкнено, тому `|| default` тут не підходить (0 хибне)
     hygieneHours: Number.isFinite(parseInt(cfg.hygieneHours, 10)) ? Math.max(0, Math.min(168, parseInt(cfg.hygieneHours, 10))) : SOC_DEFAULTS.hygieneHours,
     notifyDowntime: cfg.notifyDowntime !== false,
@@ -329,10 +370,23 @@ export function saveAttest(map) {
 let auditPrev = null;
 const chainHash = (prev, body) => crypto.createHash("sha256").update(prev + body).digest("hex");
 
+/** Рядки журналу як є (зашифровані або старі відкриті). */
+const auditRaw = () => fs.readFileSync(AUDIT_FILE, "utf8").split("\n").filter((l) => l.trim());
+
+/** Відкритий текст одного рядка журналу або null, якщо його не розшифрувати (інший ключ чи зміна даних). Старі відкриті рядки приймаються. */
+function auditText(raw) {
+  if (!isSealedBlob(raw)) return raw;
+  try {
+    return openBlob(raw, base(AUDIT_FILE));
+  } catch {
+    return null;
+  }
+}
+
 function lastAuditHash() {
   try {
-    const lines = fs.readFileSync(AUDIT_FILE, "utf8").trim().split("\n").filter(Boolean);
-    return JSON.parse(lines[lines.length - 1] || "{}").h || "";
+    const lines = auditRaw();
+    return JSON.parse(auditText(lines[lines.length - 1] ?? "") || "{}").h || "";
   } catch {
     return "";
   }
@@ -344,7 +398,7 @@ export function appendAudit(entry) {
     if (auditPrev === null) auditPrev = lastAuditHash();
     const body = JSON.stringify({ at: Date.now(), ...entry });
     const h = chainHash(auditPrev, body);
-    fs.appendFileSync(AUDIT_FILE, JSON.stringify({ ...JSON.parse(body), h }) + "\n", { encoding: "utf8", mode: 0o600 });
+    fs.appendFileSync(AUDIT_FILE, sealBlob(JSON.stringify({ ...JSON.parse(body), h }), base(AUDIT_FILE)) + "\n", { encoding: "utf8", mode: 0o600 });
     auditPrev = h;
   } catch {
     /* ignore */
@@ -355,7 +409,7 @@ export function appendAudit(entry) {
 export function verifyAudit() {
   let lines;
   try {
-    lines = fs.readFileSync(AUDIT_FILE, "utf8").split("\n").filter(Boolean);
+    lines = auditRaw();
   } catch {
     return { ok: true, entries: 0, chained: 0, brokenAt: null };
   }
@@ -364,7 +418,9 @@ export function verifyAudit() {
   for (let i = 0; i < lines.length; i++) {
     let o;
     try {
-      o = JSON.parse(lines[i]);
+      const t = auditText(lines[i]);
+      if (t === null) throw new Error("undecryptable");
+      o = JSON.parse(t);
     } catch {
       return { ok: false, entries: lines.length, chained, brokenAt: i + 1 };
     }
@@ -380,19 +436,30 @@ export function verifyAudit() {
   return { ok: true, entries: lines.length, chained, brokenAt: null };
 }
 
+/** Переписує журнал атомарно; відкриті рядки шифруються, вже зашифровані лишаються як є. */
+function writeAuditLines(lines) {
+  const tmp = `${AUDIT_FILE}.tmp-${process.pid}`;
+  const body = lines.map((l) => (isSealedBlob(l) ? l : sealBlob(l, base(AUDIT_FILE)))).join("\n");
+  fs.writeFileSync(tmp, body + (lines.length ? "\n" : ""), { encoding: "utf8", mode: 0o600 });
+  fs.renameSync(tmp, AUDIT_FILE);
+}
+
 /** Обрізає журнал аудиту до retentionDays. */
 export function pruneAudit(days) {
   try {
     const cutoff = Date.now() - days * 86400000;
-    const lines = fs.readFileSync(AUDIT_FILE, "utf8").split("\n").filter(Boolean);
+    const lines = auditRaw();
+    // Рядок, який не вдалося розшифрувати, ЗБЕРІГАЄМО: з іншим ключем він ще відновиться, а видалення знищило б доказ.
     const keep = lines.filter((l) => {
+      const t = auditText(l);
+      if (t === null) return true;
       try {
-        return JSON.parse(l).at >= cutoff;
+        return JSON.parse(t).at >= cutoff;
       } catch {
         return false;
       }
     });
-    if (keep.length !== lines.length) fs.writeFileSync(AUDIT_FILE, keep.join("\n") + (keep.length ? "\n" : ""), { encoding: "utf8", mode: 0o600 });
+    if (keep.length !== lines.length) writeAuditLines(keep);
     return lines.length - keep.length;
   } catch {
     return 0;
@@ -403,33 +470,37 @@ export function pruneAudit(days) {
 
 export function loadFimBaselines() {
   try {
-    return JSON.parse(fs.readFileSync(FIM_FILE, "utf8"));
+    return JSON.parse(readSealedText(FIM_FILE) ?? "{}");
   } catch {
     return {};
   }
 }
 
 export function saveFimBaselines(all) {
-  fs.mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 });
-  fs.writeFileSync(FIM_FILE, JSON.stringify(all), { encoding: "utf8", mode: 0o600 });
+  writeSealedText(FIM_FILE, JSON.stringify(all));
 }
 
 /** SSH-гігієна: список очікуваних ключів, поріг застарілості та останнє сканування (розібрані дані, без сирого тексту). */
 export function loadHygiene() {
-  return readJson(HYGIENE_FILE, {});
+  try {
+    return JSON.parse(readSealedText(HYGIENE_FILE) ?? "{}");
+  } catch {
+    return {};
+  }
 }
 
 export function saveHygiene(data) {
-  writeJson(HYGIENE_FILE, data);
+  writeSealedText(HYGIENE_FILE, JSON.stringify(data, null, 2));
 }
 
 export function loadAudit(limit = 500) {
   try {
-    const lines = fs.readFileSync(AUDIT_FILE, "utf8").trim().split("\n").filter(Boolean);
+    const lines = auditRaw();
     const out = [];
     for (const l of lines.slice(-limit)) {
       try {
-        out.push(JSON.parse(l));
+        const t = auditText(l);
+        if (t !== null) out.push(JSON.parse(t));
       } catch {
         /* skip */
       }
@@ -439,3 +510,34 @@ export function loadAudit(limit = 500) {
     return [];
   }
 }
+
+/**
+ * Міграція при запуску: старі відкриті файли даних переписуються зашифрованими. Нічого не втрачається (текст той самий),
+ * повторний запуск нічого не змінює. Помилка одного файлу не зупиняє решту. Повертає, що було зашифровано.
+ */
+export function migrateAtRest() {
+  const done = [];
+  for (const f of [INCIDENTS_FILE, FIM_FILE, HYGIENE_FILE]) {
+    try {
+      const raw = fs.readFileSync(f, "utf8");
+      if (raw.trim() && !isSealedBlob(raw.trimStart())) {
+        writeSealedText(f, raw);
+        done.push(base(f));
+      }
+    } catch {
+      /* файлу немає або недоступний */
+    }
+  }
+  try {
+    const lines = auditRaw();
+    if (lines.some((l) => !isSealedBlob(l))) {
+      writeAuditLines(lines);
+      done.push(base(AUDIT_FILE));
+    }
+  } catch {
+    /* журналу ще немає */
+  }
+  return done;
+}
+
+migrateAtRest();

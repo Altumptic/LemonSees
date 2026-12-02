@@ -1,5 +1,47 @@
 # Changelog
 
+## v3.6.0-rc.1 — 2026-12-02 (release candidate)
+
+Pre-release: it becomes 3.6.0 after a public soak of at least 7 days (PSB versioning §4.2) if no problem is found.
+Version 3.5.0 below was never published as a release; its contents ship here.
+
+### Fixed (found on a real server)
+- **Nothing was detected on journald-only hosts with OpenSSH 9.8 or newer** (Debian 13, Ubuntu 24.10+, Fedora 41+, Arch,
+  Kali): OpenSSH now logs logins from `sshd-session`, and LemonSees asked journald for `sshd` only. Brute-force counts,
+  the Threats page, suspicious-login alerts, key usage and the optional agent all saw zero events there. All queries now
+  include `sshd-session` and `sshd-auth`. Hosts with an `auth.log` file were not affected. Found by running the
+  validation protocol on a real host (Kali, OpenSSH 10.3); a test now fails if a query misses them.
+- **LemonSees reported its own connection as a suspicious login** when the analyst's address had failed passwords before.
+  Key logins of the monitoring account are no longer reported; its password logins still are.
+- The export text for an unreadable `authorized_keys` no longer claims the file exists when only the home directory was closed.
+
+### Security
+- **Data at rest is encrypted** (closes exception EX-001): incidents, audit log, file-integrity baselines and SSH hygiene
+  data use AES-256-GCM (format `LSENC2`, a fresh nonce per write, the file name is authenticated so files cannot be swapped).
+  The audit log is encrypted per line and its hash chain still verifies. Old plaintext files are migrated on start. A file
+  that cannot be opened (another key, damage) is moved aside as `*.locked-*`, never overwritten. **Affects:** all platforms.
+  **Limits:** with the key in a file next to the data the protection is weak; use the OS keychain or `LEMONSEES_MASTER_KEY`.
+  **Downgrade:** older versions cannot read these files; restore from a backup to go back.
+- **Stricter CSP** (closes EX-002): `style-src` has no `unsafe-inline`; a random per-response nonce covers the terminal's styles.
+  **Trusted Types** are enforced with no policy, so `innerHTML`-style sinks are blocked by the browser. Checked on all 36 pages in demo mode with no violation.
+- **`--version`** prints the version, the commit and the channel; the About section shows the commit too (PSB versioning §1.4).
+- **Dependencies:** `npm audit` reports 0 vulnerabilities (build-time packages `tar`, `cross-spawn`, `minimatch` updated;
+  none of them is in the shipped engine).
+
+### Added
+- **SSH hygiene works without the Rust core** (scan, judgement, change alerts, scheduled scan). The JavaScript mirror is
+  checked against the Rust code on generated data and with deliberately broken variants.
+- **Allow-list for suspicious-login alerts** (Settings → SOC): addresses or networks (IPv4/IPv6, CIDR) that never raise an
+  incident. Invalid entries are dropped, `0.0.0.0/0` is refused; the log and the Threats page still show those logins.
+
+### Changed
+- Release workflow: a tag must equal the version in `package.json`; tags with `-rc.N`/`-beta.N` are published as pre-releases and never as "Latest".
+
+### Known issues
+- Validated on one real host (Kali, OpenSSH 10.3, journald) with the protocol in VALIDATION.md; other distributions not yet.
+- Windows and macOS builds are not code-signed (EX-003). `AUDIT:NONE`.
+- The suspicious-login threshold is per address, not per person.
+
 ## v3.5.0 — Alerts for suspicious logins and SSH hygiene changes
 
 ### Added

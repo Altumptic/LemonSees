@@ -93,7 +93,9 @@ test("audit: hash chain detects tampering", async () => {
   assert.equal(cfg.verifyAudit().ok, true);
   const f = path.join(dir, "audit.jsonl");
   const lines = fs.readFileSync(f, "utf8").trim().split("\n");
-  lines[1] = lines[1].replace("a1", "aX");
+  // журнал зашифрований: зміна будь-якого байта шифртексту ламає автентифікацію запису
+  const mid = Math.floor(lines[1].length / 2);
+  lines[1] = lines[1].slice(0, mid) + (lines[1][mid] === "A" ? "B" : "A") + lines[1].slice(mid + 1);
   fs.writeFileSync(f, lines.join("\n") + "\n");
   assert.equal(cfg.verifyAudit().brokenAt, 2);
 });

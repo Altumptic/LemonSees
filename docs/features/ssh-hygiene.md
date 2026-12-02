@@ -151,7 +151,7 @@ Audit-log entries: `hygiene.scan`, `hygiene.expected`, `hygiene.export`.
 - **Last use comes from logs.** It needs `Accepted publickey` lines in journald or `auth.log`/`secure`, and the
   `LogLevel` must be at least `INFO` (the default) for the key fingerprint to be logged.
 - **POSIX shell and Linux only**, like the rest of LemonSees.
-- **Needs the Rust core.** Without it the feature is off and says why; there is no slower fallback. This includes the change alerts and the scheduled scan.
+- **Without the Rust core a JavaScript mirror (`server/sshfallback.js`) does the analysis.** It is checked against the Rust code on generated data (`test/sshfallback.test.js`); the Rust core stays the reference and is faster.
 - **Change alerts depend on the baseline.** A key added before the first scan is not "new". Removed keys and other setting changes are not alerted.
 - **Not validated on a real fleet yet.** The scripts were run under a strict POSIX shell with stub commands, and the
   parsers are tested with real keys and fuzzed, but a run on real servers from several distributions is the next

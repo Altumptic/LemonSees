@@ -2,8 +2,8 @@
 
 This page records how LemonSees behaves on real Linux servers. It is the evidence behind the claims in the README.
 
-**Status: no results yet.** Until the first runs are published here, treat every claim about real-world accuracy as
-unverified. The engine has been tested on synthetic logs and a fake SSH host only.
+**Status: one real host so far** (2026-12-02, below). That is one distribution and one OpenSSH version: treat claims
+about other systems as unverified until more runs are recorded.
 
 ## Method
 
@@ -20,16 +20,70 @@ For each host:
 
 Counts are compared exactly where the log is complete. Where the log rotated during the window, say so.
 
+## Protocol for the alerts (about 30 minutes, one server you own)
+
+Use a test server or a VM you control, a second machine to log in from, and a read-only SSH account for LemonSees.
+Every step below is something **you** do on your own server; LemonSees itself only reads.
+
+**A. Suspicious login** (success after many failures from one address)
+
+1. In *Settings → SOC* set *Suspicious login threshold* to 5 and leave *Automatic incidents* on.
+2. From the second machine, fail the password 6 times for an account (`ssh wrong@server`, wrong password), then log in
+   successfully with the right password.
+3. Within one sweep (default 5 minutes) one incident titled *Підозрілий вхід на <host>* (suspicious login) appears, severity **critical** for a
+   public address with a password, **medium** for an internal one. Exactly one, not two (on Debian/Ubuntu journald and
+   `auth.log` both hold the event; it must be counted once).
+4. Put the second machine's address on the allow-list (*Settings → SOC*), repeat step 2 with another account: no new incident.
+5. Repeat step 2 with `LEMONSEES_CORE=off` set for the engine: the same incident appears (JavaScript path).
+
+**B. SSH hygiene change**
+
+1. *Endpoints → SSH hygiene → Scan fleet* once: this is the baseline, nothing is raised.
+2. On the server, append a new public key to an account's `~/.ssh/authorized_keys`.
+3. Scan again: one incident *Новий SSH-ключ на <host>* (new SSH key), severity **medium** (or **high** for `root`, a weak key, or a key
+   missing from your expected list). Scan a third time: no duplicate.
+4. Set `PasswordAuthentication yes` in `sshd_config`, reload sshd, scan: one incident *Погіршення налаштувань SSH на <host>* (settings got worse), **high**.
+   Undo the change afterwards.
+5. Repeat step 3 with `LEMONSEES_CORE=off`: same results.
+
+**C. Data at rest**
+
+1. Open the config directory (see SECURITY-NOTES). `incidents.json`, `audit.jsonl`, `fim-baseline.json` and
+   `ssh-hygiene.json` start with `LSENC2:`; no host name, IP or key fingerprint is readable in them.
+2. `curl http://127.0.0.1:5199/api/audit/verify` (add the session cookie in web mode) returns `"ok": true`.
+
+Record each result in the table below, including "passed". A failed step is an issue: open it with the step letter and
+number, distribution, OpenSSH version and what you saw (no raw logs, no real addresses).
+
 ## Results
 
 | Date | Distribution and version | OpenSSH | Log source | Window | Events in logs | Events in LemonSees | Difference and cause |
 |---|---|---|---|---|---|---|---|
+| 2026-12-02 | Kali Rolling 2026.2 (WSL2, systemd 260) | 10.3p1 | journald only (no `auth.log`) | 3 h | 12 failed passwords from one address (6 + 6, each also logged by PAM), 2 accepted passwords, key logins | **before the fix: 0 events**; after: 6 then 12 failed, 2 suspicious logins | Bug: OpenSSH 9.8+ logs from `sshd-session`, LemonSees queried `_COMM=sshd` only. Fixed in 3.6.0-rc.1 |
 
-_No entries yet. See [TESTING.md](TESTING.md) to contribute a run._
+### Protocol run, 2026-12-02 (Kali, OpenSSH 10.3, scanning account without sudo)
+
+| Step | Result |
+|---|---|
+| Fingerprint of the scanning key | identical to `ssh-keygen -lf` |
+| sshd settings (read from files, no root) | correct; defaults marked |
+| B1 baseline scan | no incident |
+| B2–B3 new key, scan twice | one *new SSH key* incident, medium; no duplicate |
+| B4 `PasswordAuthentication yes` | one *settings got worse* incident, high |
+| A1–A3 6 failed passwords, then success | **failed before the fix** (nothing seen). After the fix: one incident, medium (internal address), counted once although PAM logs each failure too |
+| Own logins of the engine | **false alarm found**: the engine's own key login from the same address was reported. Fixed: the monitoring account's key logins are not suspicious; its password logins still are |
+| A4 allow-list `127.0.0.0/8` | login shown on the Threats page, no incident |
+| A5, B5 with `LEMONSEES_CORE=off` | same incidents (JavaScript path); a weak 1024-bit RSA key was rated high |
+| Key usage (last use, count) | **0 before the fix** (same `sshd-session` cause); 6 after |
+| C data files | `LSENC2:` only, no host name, address or fingerprint readable; audit chain 8/8 |
+
+Wording fixed: an `authorized_keys` behind a home directory the scanner cannot enter was described as "exists but could
+not be read"; it now says it could not be checked.
 
 ## Known differences
 
-None confirmed on real servers yet.
+- Thresholds count per address. In the run above both test accounts logged in from the same address, so the second
+  account's count included the first one's failures (12 instead of 6). This is the documented behaviour.
 
 ## What we measure next
 

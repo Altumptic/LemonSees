@@ -12,3 +12,4 @@ promo-out/
 core/target/
 server/core/*.wasm
 server/core/*.wasm.sha256
+server/build-info.json

@@ -13,7 +13,12 @@ because real logs look different from ours: different distributions, syslog setu
 Time from install to the first useful screen is one of the things we want to measure. Please note roughly how long it
 took.
 
-## SSH hygiene (new, beta)
+## Alerts and encryption (new in 3.6.0-rc.1)
+
+The quickest useful test is the 30-minute protocol in [VALIDATION.md](VALIDATION.md#protocol-for-the-alerts-about-30-minutes-one-server-you-own):
+suspicious-login alerts, SSH hygiene change alerts and encrypted data files, with and without the Rust core.
+
+## SSH hygiene (beta)
 
 The **Endpoints → SSH hygiene** page is the newest and least tested part. If you can, scan a server you own and tell us:
 

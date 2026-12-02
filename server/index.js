@@ -1,9 +1,12 @@
 // LemonSees by Altumptic — двигун SOC-платформи.
 // За замовчуванням слухає лише 127.0.0.1. Веб-режим (LEMONSEES_HOST=0.0.0.0) вимагає LEMONSEES_TOKEN.
 // На віддалені сервери нічого не встановлюється.
+// Має бути першим імпортом: `--version` відповідає й виходить до запуску двигуна
+import { BUILD } from "./buildinfo.js";
 import http from "node:http";
 import path from "node:path";
 import fs from "node:fs";
+import crypto from "node:crypto";
 import { exec as cpExec } from "node:child_process";
 import express from "express";
 import { WebSocketServer } from "ws";
@@ -69,13 +72,7 @@ if (!LOOPBACK.includes(HOST) && !authEnabled()) {
   console.error(`\n  ✖ LEMONSEES_HOST=${HOST} без LEMONSEES_TOKEN небезпечно (SSH-доступ і термінал були б відкриті в мережу).\n    Задай LEMONSEES_TOKEN або слухай лише 127.0.0.1. Переходжу на 127.0.0.1.\n`);
   HOST = "127.0.0.1";
 }
-const VERSION = (() => {
-  try {
-    return JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
-  } catch {
-    return "dev";
-  }
-})();
+const VERSION = BUILD.version;
 const NO_OPEN = process.argv.includes("--no-open") || process.env.SHOK_NO_OPEN === "1";
 
 let hosts = loadHosts();
@@ -270,7 +267,8 @@ const guard = createGuard({ bindHost: HOST });
 const csp = buildCsp(path.join(APP_ROOT, "dist"));
 app.use((req, res, next) => {
   securityHeaders(res);
-  res.setHeader("Content-Security-Policy", csp(req));
+  res.locals.cspNonce = crypto.randomBytes(16).toString("base64");
+  res.setHeader("Content-Security-Policy", csp(req, res.locals.cspNonce));
   if (TLS) res.setHeader("Strict-Transport-Security", "max-age=31536000");
   // Відповіді API містять дані інфраструктури — не кешуємо ні браузером, ні проксі
   if (req.url.startsWith("/api/")) res.setHeader("Cache-Control", "no-store");
@@ -293,7 +291,7 @@ app.use("/api", (req, res, next) => {
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/api/info", (req, res) =>
-  res.json({ version: VERSION, auth: authEnabled(), authed: isAuthed(req), platform: process.platform, web: !process.versions.electron, vendor: "Altumptic", core: core.info() }),
+  res.json({ version: VERSION, commit: BUILD.commit, builtAt: BUILD.builtAt, channel: BUILD.channel, auth: authEnabled(), authed: isAuthed(req), platform: process.platform, web: !process.versions.electron, vendor: "Altumptic", core: core.info() }),
 );
 const TLS = await loadTls(CONFIG_DIR);
 mountAuth(app, { secure: !!TLS || process.env.LEMONSEES_SECURE_COOKIE === "1" });
@@ -948,10 +946,19 @@ const WELL_KNOWN = fs.existsSync(path.join(DIST, ".well-known")) ? path.join(DIS
 app.use("/.well-known", express.static(WELL_KNOWN, { setHeaders: (res) => res.setHeader("Content-Type", "text/plain; charset=utf-8") }));
 
 if (fs.existsSync(DIST)) {
-  app.use(express.static(DIST, { maxAge: "1h", setHeaders: (res, p) => /[\\/]assets[\\/]/.test(p) && res.setHeader("Cache-Control", "public, max-age=31536000, immutable") }));
+  // index.html віддаємо самі: у нього підставляється nonce цієї відповіді, тож кешувати його не можна
+  let indexHtml = null;
+  const serveIndex = (req, res) => {
+    indexHtml ??= fs.readFileSync(path.join(DIST, "index.html"), "utf8");
+    res.setHeader("Cache-Control", "no-store");
+    res.type("html").send(indexHtml.replaceAll("__LS_NONCE__", res.locals.cspNonce));
+  };
+  app.get("/", serveIndex);
+  app.get("/index.html", serveIndex);
+  app.use(express.static(DIST, { index: false, maxAge: "1h", setHeaders: (res, p) => /[\\/]assets[\\/]/.test(p) && res.setHeader("Cache-Control", "public, max-age=31536000, immutable") }));
   app.get("*path", (req, res, next) => {
     if (req.path.startsWith("/api") || req.path.startsWith("/ws")) return next();
-    res.sendFile(path.join(DIST, "index.html"));
+    serveIndex(req, res);
   });
 }
 

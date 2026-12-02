@@ -1,6 +1,6 @@
 {
   "name": "lemonsees",
-  "version": "3.5.0",
+  "version": "3.6.0-rc.1",
   "description": "LemonSees by Altumptic — agentless SOC platform over SSH: SIEM, EDR, FIM, NDR, MITRE ATT&CK, SOAR, GRC, Wazuh/Datadog integrations, optional agents, proxy/Tor routing with kill switch and encrypted secrets. Web app or portable desktop app for Windows and Linux.",
   "author": {
     "name": "Altumptic",
@@ -180,7 +180,11 @@
     "world-atlas": "^2.0.2"
   },
   "overrides": {
-    "qs": "^6.16.2"
+    "qs": "^6.16.2",
+    "tar": "^8.0.5",
+    "app-builder-lib": {
+      "minimatch": "^11.0.10"
+    }
   },
   "engines": {
     "node": ">=22.12"

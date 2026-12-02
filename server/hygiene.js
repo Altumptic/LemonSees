@@ -1,8 +1,10 @@
 // SSH-гігієна парку (docs/features/ssh-hygiene.md): ефективні налаштування sshd, ключі в authorized_keys з відбитками,
 // дублікати, невідомі та застарілі ключі. Лише читання: жодна команда нічого не пише на сервер.
-// Аналіз виконує Rust-ядро (core.sshParse / core.sshJudge); без ядра функція недоступна (чесна помилка, не мовчазний резерв).
+// Аналіз виконує Rust-ядро (core.sshParse / core.sshJudge); без ядра (або якщо воно відхилило дані) ту саму роботу робить
+// `sshfallback.js`: його дзеркало, яке `test/sshfallback.test.js` порівнює з ядром на згенерованих даних.
 import crypto from "node:crypto";
 import { core } from "./core/index.js";
+import { parseHost as jsParse, judge as jsJudge } from "./sshfallback.js";
 import { loadHygiene, saveHygiene, loadSoc } from "./config.js";
 import { driftIncidents } from "./hygienealerts.js";
 
@@ -53,11 +55,11 @@ export const usageScript = (n) => String.raw`LANG=C
 S=""; sudo -n true 2>/dev/null && S="sudo -n"
 echo "@@NOW:${n}@@ $(date +%s) $(date +%z)"
 echo "@@OLDEST:${n}@@"
-o=$(timeout 10 $S journalctl _COMM=sshd --no-pager -o short-iso --since "400 days ago" 2>/dev/null </dev/null | head -n 1)
+o=$(timeout 10 $S journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --no-pager -o short-iso --since "400 days ago" 2>/dev/null </dev/null | head -n 1)
 if [ -z "$o" ]; then f=$(ls -tr /var/log/auth.log* /var/log/secure* 2>/dev/null | head -n 1); [ -n "$f" ] && o=$($S zcat -f "$f" 2>/dev/null </dev/null | head -n 1); fi
 printf '%s\n' "$o"
 echo "@@USAGE:${n}@@"
-( timeout 25 $S journalctl _COMM=sshd --no-pager -o short-iso --since "400 days ago" 2>/dev/null </dev/null; $S zcat -f /var/log/auth.log* /var/log/secure* 2>/dev/null </dev/null ) | grep -a 'Accepted publickey' | tail -n 200000
+( timeout 25 $S journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --no-pager -o short-iso --since "400 days ago" 2>/dev/null </dev/null; $S zcat -f /var/log/auth.log* /var/log/secure* 2>/dev/null </dev/null ) | grep -a 'Accepted publickey' | tail -n 200000
 echo "@@END:${n}@@"`;
 
 const tzMinutes = (z) => {
@@ -135,8 +137,7 @@ export async function collectHost(conn) {
     /* історія журналів недоступна: ключі все одно оцінюються, лише без "застарілих" */
   }
 
-  const parsed = core.sshParse(
-    {
+  const params = {
       sshd_text: first.sshd_lines.join("\n"),
       sshd_source: first.sshd_source,
       keys: first.keys,
@@ -144,10 +145,8 @@ export async function collectHost(conn) {
       now_ms: second.now_ms || first.now_ms || Date.now(),
       tz_offset_min: second.now_ms ? second.tz_offset_min : first.tz_offset_min,
       seed: randomSeed(),
-    },
-    second.usage,
-  );
-  if (!parsed) throw new Error("Rust-ядро недоступне або відхилило дані");
+  };
+  const parsed = (core.available() ? core.sshParse(params, second.usage) : null) ?? jsParse(params, second.usage);
   if (a.truncated || usageTruncated) parsed.truncated = true;
   return parsed;
 }
@@ -265,9 +264,12 @@ export function mountHygiene(app, ctx) {
     const expected = st.expected ?? [];
     const staleDays = st.staleDays ?? DEFAULT_STALE_DAYS;
     const hosts = (scan?.hosts ?? []).map((e) => ({ ...e, name: nameOf(e.id, e.name) }));
-    const report = scan && core.available() ? core.sshJudge({ hosts, expected, stale_days: staleDays, now_ms: Date.now() }) : null;
+    const judgeIn = { hosts, expected, stale_days: staleDays, now_ms: Date.now() };
+    const viaCore = scan && core.available() ? core.sshJudge(judgeIn) : null;
+    const report = scan ? viaCore ?? jsJudge(judgeIn) : null;
     return {
-      core: core.available(),
+      core: true, // аналіз доступний завжди: ядро або його JS-дзеркало (див. `engine`)
+      engine: viaCore ? "rust-wasm" : "js",
       scanning,
       scannedAt: scan?.at ?? null,
       staleDays,
@@ -318,7 +320,7 @@ export function mountHygiene(app, ctx) {
    */
   async function scheduled() {
     const hours = loadSoc().hygieneHours;
-    if (!hours || !core.available() || scanning) return null;
+    if (!hours || scanning) return null;
     if (Date.now() - (loadHygiene().scan?.at ?? 0) < hours * 3_600_000) return null;
     const targets = ctx.hosts().filter((h) => ctx.conns.get(h.id)?.ready).slice(0, 500);
     if (!targets.length) return null;
@@ -333,7 +335,6 @@ export function mountHygiene(app, ctx) {
   app.get("/api/hygiene", (req, res) => res.json(view()));
 
   app.post("/api/hygiene/scan", async (req, res) => {
-    if (!core.available()) return res.status(503).json({ error: "Для SSH-гігієни потрібне Rust-ядро (npm run build:core)" });
     if (scanning) return res.status(409).json({ error: "Сканування вже виконується" });
     const all = ctx.hosts();
     const want = Array.isArray(req.body?.hostIds) ? new Set(req.body.hostIds.map(String)) : null;
