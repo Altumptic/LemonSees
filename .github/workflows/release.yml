@@ -22,6 +22,11 @@ jobs:
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - name: Tag must equal package version (PSB versioning 1.4)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          V=$(node -p "require('./package.json').version")
+          [ "$GITHUB_REF_NAME" = "v$V" ] || { echo "tag $GITHUB_REF_NAME != package.json v$V"; exit 1; }
       - name: Critical CVEs block the release
         run: npm audit --audit-level=critical
       - run: npm run typecheck
@@ -47,6 +52,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Record commit for --version and About (PSB versioning 1.4)
+        run: node scripts/build-info.mjs
       - name: Build Rust core (WASM, locked)
         run: npm run build:core
       - run: npm run ${{ matrix.script }}
@@ -76,6 +83,8 @@ jobs:
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - name: Record commit for --version and About (PSB versioning 1.4)
+        run: node scripts/build-info.mjs
       - name: Build Rust core (WASM, locked)
         run: npm run build:core
       - run: npm run build

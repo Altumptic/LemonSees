@@ -13,6 +13,8 @@ Version 3.5.0 below was never published as a release; its contents ship here.
   **Limits:** with the key in a file next to the data the protection is weak; use the OS keychain or `LEMONSEES_MASTER_KEY`.
   **Downgrade:** older versions cannot read these files; restore from a backup to go back.
 - **Stricter CSP** (closes EX-002): `style-src` has no `unsafe-inline`; a random per-response nonce covers the terminal's styles.
+  **Trusted Types** are enforced with no policy, so `innerHTML`-style sinks are blocked by the browser. Checked on all 36 pages in demo mode with no violation.
+- **`--version`** prints the version, the commit and the channel; the About section shows the commit too (PSB versioning §1.4).
 - **Dependencies:** `npm audit` reports 0 vulnerabilities (build-time packages `tar`, `cross-spawn`, `minimatch` updated;
   none of them is in the shipped engine).
 

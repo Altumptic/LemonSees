@@ -47,6 +47,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `electron/main.js` | LemonSees by Altumptic — десктопна SOC-оболонка для Windows і Linux. |
 | `package.json` |  |
 | `scripts/build-core.mjs` | Збірка Rust-ядра у WebAssembly → server/core/lemonsees_core.wasm (+ .sha256). |
+| `scripts/build-info.mjs` | Пише server/build-info.json (коміт і час збірки) перед пакуванням. Викликається в CI; локально не потрібен |
 | `scripts/gen-repo-map.mjs` | Генерує docs/ai/REPO_MAP.md: файл → однорядковий опис (перший коментар/doc-рядок) + розмір. |
 | `scripts/gen-third-party.mjs` | Перелік сторонніх ліцензій. |
 | `scripts/promo-overlay.js` | Оверлей «режисера» для промо-ролику LemonSees by Altumptic. |
@@ -57,6 +58,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `server/allowlist.js` | Білий список адрес для сповіщень про підозрілі входи: окрема адреса або мережа (CIDR), IPv4 чи IPv6. |
 | `server/auth.js` | Доступ у веб-режимі. Якщо задано LEMONSEES_TOKEN — усі /api та /ws вимагають сесії. |
 | `server/authfallback.js` | Запасний пошук підозрілих входів на JavaScript — коли Rust-ядро недоступне (немає .wasm, LEMONSEES_CORE=off, збій модуля). |
+| `server/buildinfo.js` | Версія збірки (PSB versioning §1.4–1.5): одна правда для `--version`, `/api/info` і екрана «Про програму». |
 | `server/collector.js` | Збирач метрик: один exec на цикл. |
 | `server/compliance.js` | Комплаєнс: автоматичні контролі (CIS-подібні) перевіряються по SSH, |
 | `server/config.js` | Зберігання списку хостів у config/hosts.json поряд із програмою. |
@@ -161,3 +163,4 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/suspects.test.js` | Підозрілі входи: серйозність, дедуплікація, збір журналу (одне джерело), наскрізно через ядро. |
 | `test/terminal.test.js` | Термінал (/ws/term): завеликий кадр чи порушення протоколу не повинні зупиняти двигун. |
 | `test/tls.test.js` | HTTPS-режим: самопідписаний сертифікат має бути SHA-256 / RSA-2048, з SAN і чесним терміном дії (PSB §2.1). |
+| `test/version.test.js` | PSB versioning §1.4: одна правда про версію; `--version` друкує номер і коміт і нічого не створює й не запускає. |

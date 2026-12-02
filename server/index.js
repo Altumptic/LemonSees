@@ -1,6 +1,8 @@
 // LemonSees by Altumptic — двигун SOC-платформи.
 // За замовчуванням слухає лише 127.0.0.1. Веб-режим (LEMONSEES_HOST=0.0.0.0) вимагає LEMONSEES_TOKEN.
 // На віддалені сервери нічого не встановлюється.
+// Має бути першим імпортом: `--version` відповідає й виходить до запуску двигуна
+import { BUILD } from "./buildinfo.js";
 import http from "node:http";
 import path from "node:path";
 import fs from "node:fs";
@@ -70,13 +72,7 @@ if (!LOOPBACK.includes(HOST) && !authEnabled()) {
   console.error(`\n  ✖ LEMONSEES_HOST=${HOST} без LEMONSEES_TOKEN небезпечно (SSH-доступ і термінал були б відкриті в мережу).\n    Задай LEMONSEES_TOKEN або слухай лише 127.0.0.1. Переходжу на 127.0.0.1.\n`);
   HOST = "127.0.0.1";
 }
-const VERSION = (() => {
-  try {
-    return JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
-  } catch {
-    return "dev";
-  }
-})();
+const VERSION = BUILD.version;
 const NO_OPEN = process.argv.includes("--no-open") || process.env.SHOK_NO_OPEN === "1";
 
 let hosts = loadHosts();
@@ -295,7 +291,7 @@ app.use("/api", (req, res, next) => {
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/api/info", (req, res) =>
-  res.json({ version: VERSION, auth: authEnabled(), authed: isAuthed(req), platform: process.platform, web: !process.versions.electron, vendor: "Altumptic", core: core.info() }),
+  res.json({ version: VERSION, commit: BUILD.commit, builtAt: BUILD.builtAt, channel: BUILD.channel, auth: authEnabled(), authed: isAuthed(req), platform: process.platform, web: !process.versions.electron, vendor: "Altumptic", core: core.info() }),
 );
 const TLS = await loadTls(CONFIG_DIR);
 mountAuth(app, { secure: !!TLS || process.env.LEMONSEES_SECURE_COOKIE === "1" });

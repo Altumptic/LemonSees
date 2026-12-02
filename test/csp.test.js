@@ -31,7 +31,7 @@ test("script-src allows only 'self' and the hash of the single inline script", (
 
 test("the rest of the policy stays locked down", () => {
   const p = csp(req, "x");
-  for (const d of ["default-src 'self'", "object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'self'"]) assert.ok(p.includes(d), d);
+  for (const d of ["default-src 'self'", "object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'self'", "require-trusted-types-for 'script'", "trusted-types 'none'"]) assert.ok(p.includes(d), d);
   assert.match(p, /connect-src 'self' ws:\/\/127\.0\.0\.1:5199 wss:\/\/127\.0\.0\.1:5199/);
 });
 

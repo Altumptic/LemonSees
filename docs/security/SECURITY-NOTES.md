@@ -95,7 +95,7 @@ All of the above honour the proxy / Tor route and the kill switch.
 * Engine binds **127.0.0.1** by default; binding elsewhere without `LEMONSEES_TOKEN` is refused.
 * **DNS-rebinding protection:** in local mode only loopback `Host` headers are accepted.
 * **Origin checks** on all API calls and on **WebSocket upgrades** (browsers do not apply CORS to WebSockets).
-* **CSP:** `script-src 'self'` + SHA-256 hash of the single inline bootstrap script, `style-src 'self'` + a random per-response nonce (needed for the `<style>` elements the terminal library creates) — no `unsafe-inline`, no `eval`;
+* **CSP:** `script-src 'self'` + SHA-256 hash of the single inline bootstrap script, `style-src 'self'` + a random per-response nonce (needed for the `<style>` elements the terminal library creates) — no `unsafe-inline`, no `eval`; Trusted Types enforced (`require-trusted-types-for 'script'`, no policies);
   `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'none'`. Also COOP/CORP, `X-Frame-Options: DENY`,
   `nosniff`, `no-referrer`, restrictive `Permissions-Policy`, HSTS when served over HTTPS.
 * **Sessions:** HttpOnly, `SameSite=Strict`, `Secure` over HTTPS, 12 h sliding expiry; login rate-limited (10 / 10 min / IP).
@@ -120,7 +120,7 @@ All of the above honour the proxy / Tor route and the kill switch.
   `LEMONSEES_MASTER_KEY`. Plaintext copies written by older versions are overwritten in place, which does not guarantee they
   are gone from the disk (use full-disk encryption). Hosts, rules and monitors files are not encrypted (their secrets are).
   Old versions cannot read the new files: downgrading needs a restore from backup.
-* **EX-002 (closed in v3.6.0-rc.1):** `style-src` no longer allows `unsafe-inline`. Trusted Types are not enforced yet.
+* **EX-002 (closed in v3.6.0-rc.1):** `style-src` no longer allows `unsafe-inline`. Trusted Types are enforced with no policy at all (`trusted-types 'none'`): the UI uses no HTML or script sinks, and the browser blocks any attempt.
 * **EX-003:** Windows builds are **not Authenticode-signed**; verify via SHA256SUMS + Sigstore signature + build
   attestation. Expires: when an Altumptic code-signing certificate is available.
 * **SSH hygiene is a beta feature, not yet validated on a real fleet.** It runs read-only commands (some through `sudo -n` when that works without a password), evaluates only the global `sshd` scope, and covers only the default `authorized_keys` files. Change alerts (new key, worse setting) and the suspicious-login alert are covered by tests against a simulated host only. Suspicious-login counts are per address, not per person (NAT can cause false alarms; the address allow-list in Settings removes known ones). See [features/ssh-hygiene.md](../features/ssh-hygiene.md#known-limits).

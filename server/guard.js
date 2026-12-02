@@ -82,6 +82,10 @@ export function buildCsp(distDir) {
       "base-uri 'none'",
       "form-action 'self'",
       "frame-ancestors 'none'",
+      // Trusted Types (PSB §5.1): рядок не може стати HTML чи скриптом через innerHTML/eval-подібні sink-и без політики.
+      // Політик немає взагалі ('none'): застосунок такі sink-и не використовує, і будь-яке їх використання браузер заблокує.
+      "require-trusted-types-for 'script'",
+      "trusted-types 'none'",
     ].join("; ");
 }
 

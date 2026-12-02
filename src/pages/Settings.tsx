@@ -54,7 +54,7 @@ export default function SettingsPage() {
   const { settings, set, reset } = useSettings();
   const { t } = useI18n();
   const [soc, setSoc] = useState<SocConfig>({ autoIncidents: true, bruteThreshold: 300, notifyDowntime: true, retentionDays: 90, sweepMinutes: 5 });
-  const [info, setInfo] = useState<{ version: string; auth: boolean; platform: string; web: boolean } | null>(null);
+  const [info, setInfo] = useState<{ version: string; commit?: string; channel?: string; auth: boolean; platform: string; web: boolean } | null>(null);
   const [perm, setPerm] = useState<NotificationPermission | "unsupported">(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
   const [msg, setMsg] = useState("");
   const aboutRef = useRef<HTMLDivElement>(null);
@@ -281,6 +281,11 @@ export default function SettingsPage() {
                   <div className="serif text-[26px] font-medium leading-tight text-[var(--fg-display)]">LemonSees</div>
                   <div className="text-[14.5px] text-muted-foreground">
                     {t("Агентлес SOC-платформа")} · {t("версія")} <span className="num">{info?.version ?? "—"}</span>
+                    {info?.commit ? (
+                      <>
+                        {" "}· {t("коміт")} <span className="num">{info.commit}</span>
+                      </>
+                    ) : null}
                   </div>
                   <div className="mt-1 text-[14.5px]">
                     by{" "}
