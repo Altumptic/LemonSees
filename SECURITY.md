@@ -34,9 +34,9 @@ Product class under the Altumptic Product Security Baseline: **PSB-B**. Independ
 
 | Version | Supported |
 |---|---|
-| 3.1.x | ✅ |
-| 3.0.x | ⚠️ security fixes only |
-| < 3.0 | ❌ — please upgrade |
+| 3.6.x (rc until 2026-12-10, then stable) | ✅ latest — all fixes |
+| 3.5.x, 3.4.x | ⚠️ security and data-loss fixes until 90 days after 3.6.0 ships |
+| < 3.4 | ❌ — please upgrade |
 
 ## Hardening notes for operators
 

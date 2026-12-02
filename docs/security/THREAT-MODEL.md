@@ -16,7 +16,7 @@ PSB-B · version 3.1 · reviewed 2026-10-28
 | T1 | Malicious website talks to the local engine (CSRF, cross-site WebSocket, DNS rebinding) | Host allow-list (loopback in local mode), Origin check on API + WebSocket, `SameSite=Strict`, CSP `frame-ancestors 'none'` | ✅ tested |
 | T2 | Network attacker between engine and server (MITM) | SSH host-key pinning (TOFU) with hard block on change; modern SSH algorithms | ✅ |
 | T3 | Attacker on the LAN reaches web mode | Bind to 127.0.0.1 by default; non-loopback requires token; rate-limited login; HTTPS + HSTS available | ✅ tested |
-| T4 | Theft of the config directory / backup file | Secrets AES-256-GCM with key in OS keychain or passphrase; backups scrypt + AES-256-GCM | ✅ tested · operational data: EX-001 |
+| T4 | Theft of the config directory / backup file | Secrets AES-256-GCM with key in OS keychain or passphrase; backups scrypt + AES-256-GCM | ✅ tested · operational data encrypted with the same key (key file beside the data is a limit) |
 | T5 | Proxy/Tor failure leaks the analyst's IP or DNS | Kill switch (no direct fallback), remote DNS via SOCKS5 | ✅ tested |
 | T6 | Compromised/hostile server returns crafted output | Output treated as text; bounded parsing; no HTML injection (React escaping, CSP) | ✅ |
 | T7 | Forged agent data | Per-agent 192-bit token, constant-time compare, strict sample sanitisation | ✅ tested |

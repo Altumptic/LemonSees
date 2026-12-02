@@ -38,9 +38,8 @@ On the machine that runs LemonSees, in its configuration directory (next to the 
 profile for the desktop app, or `SHOK_CONFIG_DIR` if set). The exact inventory, file modes and which files are encrypted
 is in [security/SECURITY-NOTES.md](../security/SECURITY-NOTES.md#3-secrets--data-at-rest-psb-2223-6).
 
-- Secrets are encrypted (AES-256-GCM). Operational data (incidents, audit log, baselines, parsed SSH hygiene results) is
-  stored with restrictive file permissions but **not encrypted** at rest: use full-disk encryption. This is a documented
-  exception (EX-001).
+- Secrets are encrypted (AES-256-GCM). Since v3.6.0-rc.1 so are the incidents, the audit log, the file-integrity baselines
+  and the parsed SSH hygiene results; the key is in the OS keychain, a passphrase or a key file (see SECURITY-NOTES).
 - The raw `authorized_keys` text is processed in memory and not stored. Only the parsed result is kept.
 - The audit log is retained for a configurable number of days (*Settings → retention*), then pruned.
 - UI preferences live in your browser's local storage and contain no secrets.

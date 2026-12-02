@@ -54,6 +54,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `scripts/render.cjs` | LemonSees by Altumptic — генератор графіки через офскрін-рендер Electron. |
 | `scripts/world-dots.mjs` | Генерує src/lib/worldDots.ts — крапкову маску суші (equirectangular) для карти атак. |
 | `server/agent.js` | Опційний агент LemonSees: легкий POSIX-sh колектор (лише читання, без root, без демонів). |
+| `server/allowlist.js` | Білий список адрес для сповіщень про підозрілі входи: окрема адреса або мережа (CIDR), IPv4 чи IPv6. |
 | `server/auth.js` | Доступ у веб-режимі. Якщо задано LEMONSEES_TOKEN — усі /api та /ws вимагають сесії. |
 | `server/authfallback.js` | Запасний пошук підозрілих входів на JavaScript — коли Rust-ядро недоступне (немає .wasm, LEMONSEES_CORE=off, збій модуля). |
 | `server/collector.js` | Збирач метрик: один exec на цикл. |
@@ -76,6 +77,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `server/security.js` | Збір постури безпеки хоста по SSH (агентлес). Один exec на запит. |
 | `server/ssh.js` | SSH-пул: одне тривале з'єднання на хост (multiplexing), |
 | `server/sshconfig.js` | Імпорт хостів з ~/.ssh/config (лише читання, лише на запит аналітика). |
+| `server/sshfallback.js` | JavaScript-близнюк `core/lemonsees-core/src/ssh.rs`: розбір хоста (крок 1) і оцінка парку (крок 2) для SSH-гігієни без Rust-ядра. |
 | `server/suspects.js` | Автоматичні інциденти про «підозрілий вхід»: успішний вхід з адреси, яка перед тим багато разів невдало намагалась. |
 | `server/terminal.js` | Інтерактивний термінал (/ws/term): міст між WebSocket і SSH-shell. |
 | `server/threats.js` | Threat intelligence: аналіз auth.log / journald на предмет SSH-атак. |
@@ -93,6 +95,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/components/ui.tsx` | -------- Каркас -------- |
 | `src/lib/analytics.ts` | SOC-аналітика поверх інцидентів і аудиту: тренди, розподіли, MITRE ATT&CK, MTTR. |
 | `src/lib/api.ts` |  |
+| `src/lib/cspNonce.ts` | Одноразовий nonce для <style>, який створює бібліотека термінала (xterm). CSP сторінки не має 'unsafe-inline' для стилів: |
 | `src/lib/demo.ts` | Демо-режим: повністю локальний «двигун» з правдоподібними даними. |
 | `src/lib/demoExt.ts` | Демо-дані для модулів 3.1: мережа/приватність, інтеграції, Wazuh, правила, агенти. |
 | `src/lib/engines.ts` | Клієнтський реєстр рушіїв БД (дзеркало server/engines.js). |
@@ -140,16 +143,21 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/pages/Vulnerabilities.tsx` |  |
 | `src/pages/Wazuh.tsx` |  |
 | `src/styles.css` | Self-hosted variable fonts — жодних мережевих запитів, миттєвий старт в Electron |
+| `test/allowlist.test.js` | Білий список адрес: розбір CIDR, суворість (погані записи ніколи не «пропускають все») і зв'язок із сповіщеннями. |
+| `test/atrest.test.js` | Шифрування у спокої (EX-001 закрито): інциденти, журнал аудиту, базові лінії FIM, розібрані ключі SSH. |
 | `test/auth.test.js` | Авторизація веб-режиму: без сесії — 401, неправильний токен — 401, обмеження спроб — 429. |
 | `test/authfallback-nocore.test.js` | Підозрілі входи БЕЗ Rust-ядра: сповіщення не повинні від нього залежати. |
 | `test/authfallback.test.js` | JS-відповідник пошуку підозрілих входів (server/authfallback.js) мусить поводитись так само, як Rust-ядро. |
 | `test/core.test.js` | Тести Rust-ядра (WASM) та його інтеграції. Якщо .wasm не зібрано (npm run build:core) — тести ядра пропускаються, |
+| `test/csp.test.js` | CSP (PSB §5.1): жодного 'unsafe-inline' ні для скриптів, ні для стилів; nonce для стилів випадковий на кожну відповідь. |
 | `test/hardening.test.js` | Регресійні тести на виправлення з аналізу CodeQL (chore/security-triage). |
 | `test/hygiene-alerts-e2e.test.js` | Наскрізно: скан → порівняння з попереднім → інциденти, з планувальником. Справжнє Rust-ядро, фейковий SSH-хост, фейковий Express. |
+| `test/hygiene-nocore.test.js` | Ті самі наскрізні сценарії гігієни (скан → порівняння → інциденти → планувальник), але БЕЗ Rust-ядра. |
 | `test/hygiene.test.js` | SSH-гігієна: серверна частина (docs/features/ssh-hygiene.md). Тести ядра, що потребують .wasm, пропускаються без нього. |
 | `test/hygienealerts.test.js` | Сповіщення про зміни SSH-гігієни: що вважається зміною, яка серйозність, і головне: коли порівнювати НЕ можна. |
 | `test/security.test.js` | Негативні тести безпеки (PSB §7): fail-closed, цілісність шифрування, Host/Origin, розбір недовіреного вводу. |
 | `test/sshconfig.test.js` | Імпорт з ~/.ssh/config: семантика OpenSSH, безпека читання, стійкість до сміття. |
+| `test/sshfallback.test.js` | SSH-гігієна без ядра: JS-дзеркало (server/sshfallback.js) має давати ТОЙ САМИЙ результат, що й Rust (core/.../ssh.rs). |
 | `test/suspects.test.js` | Підозрілі входи: серйозність, дедуплікація, збір журналу (одне джерело), наскрізно через ядро. |
 | `test/terminal.test.js` | Термінал (/ws/term): завеликий кадр чи порушення протоколу не повинні зупиняти двигун. |
 | `test/tls.test.js` | HTTPS-режим: самопідписаний сертифікат має бути SHA-256 / RSA-2048, з SAN і чесним терміном дії (PSB §2.1). |

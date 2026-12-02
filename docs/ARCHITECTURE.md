@@ -102,7 +102,7 @@ How it is kept safe:
 - Tests: unit tests, a randomized robustness test, and `cargo-fuzz` targets for every parser, run in CI.
 
 **Fallbacks.** If the module is missing, threats, rules and file integrity fall back to the previous code paths (remote
-`awk`, remote `grep -e`, a JavaScript diff). Suspicious-login detection falls back to `server/authfallback.js`, which a differential test keeps equivalent to the Rust code. SSH hygiene has **no** fallback: it reports that the core is required, so hygiene alerts and the scheduled scan are off without it.
+`awk`, remote `grep -e`, a JavaScript diff). Suspicious-login detection falls back to `server/authfallback.js`, which a differential test keeps equivalent to the Rust code. SSH hygiene falls back to `server/sshfallback.js` (differential-tested against `ssh.rs`).
 
 **What it does not do:** it is not dramatically faster than a well-written JavaScript parser for plain log counting (see
 [PERFORMANCE.md](PERFORMANCE.md)). Its value is linear-time regex, hard caps, identical behaviour on every platform, and
