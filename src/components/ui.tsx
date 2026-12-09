@@ -679,6 +679,7 @@ export function HostBar({
   loading?: boolean;
   right?: ReactNode;
 }) {
+  const { t } = useI18n();
   const { settings } = useSettings();
   // Автооновлення з налаштувань (0 — вручну). Не стріляємо, поки йде попередній скан.
   const latest = useRef({ onRefresh, loading });
@@ -695,7 +696,7 @@ export function HostBar({
     <div className="mb-6 flex flex-wrap items-center gap-2.5">
       <div className="flex items-center gap-2 rounded-xl border border-[var(--hairline-strong)] bg-[var(--surface)] py-1.5 pl-3 pr-2 shadow-[var(--shadow-card)]">
         {value && <StatusDot status={hosts.find((h) => h.id === value)?.status ?? "offline"} />}
-        <select
+        <select aria-label={t("Хост")}
           value={value ?? ""}
           onChange={(e) => onChange(e.target.value)}
           className="min-w-[160px] cursor-pointer bg-transparent py-0.5 text-[14px] font-medium outline-none"
@@ -948,7 +949,7 @@ export function TextInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-[14.5px] outline-none transition-shadow placeholder:text-muted-foreground/60 focus:border-[var(--primary)] focus:ring-3 focus:ring-[var(--ring)]"
+        className="w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--surface)] px-3.5 py-2.5 text-[14.5px] outline-none transition-shadow placeholder:text-muted-foreground focus:border-[var(--primary)] focus:ring-3 focus:ring-[var(--ring)]"
       />
     </label>
   );

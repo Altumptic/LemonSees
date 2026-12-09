@@ -66,7 +66,7 @@ export default function VulnerabilitiesPage() {
         lede={t("Аналіз конфігурації й експозиції по SSH: SSH, firewall, патчі, права, облікові записи. З ремедіацією.")}
         action={
           <div className="flex items-center gap-2">
-            <select value={active ?? ""} onChange={(e) => setHostId(e.target.value)} className="mono rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[13px] outline-none focus:border-[var(--hairline-strong)]">
+            <select aria-label={t("Хост")} value={active ?? ""} onChange={(e) => setHostId(e.target.value)} className="mono rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[13px] outline-none focus:border-[var(--hairline-strong)]">
               {hosts.map((h) => <option key={h.id} value={h.id} className="bg-[var(--ink)]">{h.name}</option>)}
             </select>
             <GhostButton onClick={() => active && scan(active)} disabled={loading}>

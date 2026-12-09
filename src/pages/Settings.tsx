@@ -14,6 +14,10 @@ import {
   ExternalLink,
   KeyRound,
   Timer,
+  Trash2,
+  RefreshCw,
+  Mail,
+  Scale,
 } from "lucide-react";
 import { PageHeader, Panel, GhostButton, PrimaryButton } from "@/components/ui";
 import { BrandMark } from "@/components/Brand";
@@ -26,9 +30,9 @@ import type { SocConfig } from "@/lib/types";
 const LANGS: ReadonlyArray<readonly [Lang, string]> = [
   ["uk", "Українська"],
   ["en", "English"],
-  ["ru", "Русский"],
+  ["ru", "Русский · частичный перевод"],
   ["pl", "Polski"],
-  ["zh", "中文"],
+  ["zh", "中文 · 部分翻译"],
 ];
 
 const THEMES: ReadonlyArray<{ id: ThemeId; label: string; swatch: string; bg: string; card: string; fg: string }> = [
@@ -60,6 +64,33 @@ export default function SettingsPage() {
   const aboutRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [backupPass, setBackupPass] = useState("");
+  const [eraseText, setEraseText] = useState("");
+  const [eraseMsg, setEraseMsg] = useState("");
+  const [update, setUpdate] = useState<{ state: "idle" | "busy" | "done" | "error"; text?: string; url?: string }>({ state: "idle" });
+
+  // Ручна перевірка оновлень: лише за натисканням, через мережеву політику двигуна (проксі, kill switch)
+  const checkUpdates = async () => {
+    setUpdate({ state: "busy" });
+    try {
+      const r = await api.checkUpdates();
+      if (!r.latest) setUpdate({ state: "done", text: t("Опублікованих релізів для твого каналу не знайдено.") });
+      else if (r.newer) setUpdate({ state: "done", text: `${t("Доступна нова версія")}: ${r.latest.version}${r.latest.prerelease ? ` (${t("попередній реліз")})` : ""}`, url: r.latest.url });
+      else setUpdate({ state: "done", text: t("У тебе остання версія для твого каналу.") });
+    } catch (e) {
+      setUpdate({ state: "error", text: `${t("Не вдалося перевірити оновлення")}: ${(e as Error).message}` });
+    }
+  };
+
+  const ERASE_PHRASE = "ERASE ALL DATA";
+  const eraseAll = async () => {
+    if (eraseText !== ERASE_PHRASE) return;
+    try {
+      const r = await api.eraseAllData(eraseText);
+      setEraseMsg(r.restarting ? t("Дані стерто. LemonSees перезапускається з чистого стану.") : t("Дані стерто. Двигун зупинено: запусти його знову, щоб почати з чистого стану."));
+    } catch (e) {
+      setEraseMsg((e as Error).message);
+    }
+  };
 
   useEffect(() => {
     api.getSoc().then((s) => setSoc((p) => ({ ...p, ...s }))).catch(() => {});
@@ -176,13 +207,13 @@ export default function SettingsPage() {
         <Panel title={<Title icon={SlidersHorizontal}>{t("Масштаб інтерфейсу")}</Title>}>
           <p className="mb-4 text-[14.5px] text-muted-foreground">{t("Розмір усього інтерфейсу — для великих моніторів, ноутбуків і презентацій.")}</p>
           <div className="flex items-center gap-4">
-            <input type="range" min={80} max={150} step={5} value={settings.scale} onChange={(e) => set({ scale: parseInt(e.target.value, 10) })} className="shok-range w-full" />
+            <input type="range" aria-label={t("Масштаб інтерфейсу")} min={80} max={150} step={5} value={settings.scale} onChange={(e) => set({ scale: parseInt(e.target.value, 10) })} className="shok-range w-full" />
             <span className="num w-14 text-right text-[15px]">{settings.scale}%</span>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             {SCALES.map(([v, label]) => (
               <GhostButton key={v} active={settings.scale === v} onClick={() => set({ scale: v })}>
-                {t(label)} <span className="num text-[12px] opacity-60">{v}%</span>
+                {t(label)} <span className="num text-[12px]">{v}%</span>
               </GhostButton>
             ))}
           </div>
@@ -197,7 +228,7 @@ export default function SettingsPage() {
           <div className="flex flex-wrap gap-2">
             {LANGS.map(([code, label]) => (
               <GhostButton key={code} active={settings.lang === code} onClick={() => set({ lang: code })}>
-                <span className="mono text-[11.5px] uppercase opacity-60">{code}</span> {label}
+                <span className="mono text-[11.5px] uppercase">{code}</span> {label}
               </GhostButton>
             ))}
           </div>
@@ -242,6 +273,7 @@ export default function SettingsPage() {
             <Slider label={t("Планова перевірка SSH-гігієни")} desc={t("Як часто двигун сам сканує ключі й налаштування sshd. Новий ключ чи погіршення налаштувань стають інцидентами. 0 — вимкнено.")} min={0} max={168} step={1} value={soc.hygieneHours ?? 24} unit={t("год")} onChange={(v) => updateSoc({ hygieneHours: v })} />
             <Slider label={t("Перевірка загроз")} desc={t("Як часто двигун сканує журнали хостів.")} min={1} max={60} step={1} value={soc.sweepMinutes ?? 5} unit={t("хв")} onChange={(v) => updateSoc({ sweepMinutes: v })} />
             <Slider label={t("Зберігати аудит")} desc={t("Старіші записи журналу дій видаляються.")} min={7} max={730} step={7} value={soc.retentionDays ?? 90} unit={t("днів")} onChange={(v) => updateSoc({ retentionDays: v })} />
+            <Slider label={t("Зберігати закриті інциденти")} desc={t("Закриті інциденти, старші за цей строк, видаляються (принцип обмеження зберігання GDPR). 0 — не видаляти. Відкриті й у роботі не видаляються ніколи.")} min={0} max={730} step={30} value={soc.incidentRetentionDays ?? 0} unit={t("днів")} onChange={(v) => updateSoc({ incidentRetentionDays: v })} />
           </div>
         </Panel>
 
@@ -267,7 +299,30 @@ export default function SettingsPage() {
             <GhostButton onClick={() => fileRef.current?.click()}>
               <Upload className="h-4 w-4" /> {t("Імпортувати налаштування")}
             </GhostButton>
-            <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => e.target.files?.[0] && importSettings(e.target.files[0])} />
+            <input ref={fileRef} type="file" aria-label={t("Імпортувати налаштування")} accept="application/json,.json" className="hidden" onChange={(e) => e.target.files?.[0] && importSettings(e.target.files[0])} />
+          </div>
+
+          <div className="mt-6 rounded-2xl border border-[color-mix(in_oklab,var(--danger)_35%,transparent)] p-4">
+            <div className="mb-1 flex items-center gap-2 text-[15px] font-semibold text-[var(--danger)]">
+              <Trash2 className="h-4 w-4" aria-hidden="true" /> {t("Стерти всі дані")}
+            </div>
+            <p className="mb-3 text-[13.5px] leading-snug text-muted-foreground">
+              {t("Видаляє хости, інциденти, журнал аудиту, базові лінії, налаштування й ключ сховища з цього комп'ютера. Скасувати не можна: спершу зроби резервну копію, якщо вона потрібна. На серверах нічого не змінюється.")}
+            </p>
+            <label className="block">
+              <span className="mb-1.5 block text-[13.5px] font-medium">
+                {t("Для підтвердження введи")} <span className="mono">{ERASE_PHRASE}</span>
+              </span>
+              <input value={eraseText} onChange={(e) => setEraseText(e.target.value)} autoComplete="off" spellCheck={false} className="mono h-10 w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 text-[14px] outline-none focus:border-[var(--danger)]" />
+            </label>
+            <button type="button" onClick={eraseAll} disabled={eraseText !== ERASE_PHRASE} className="mt-3 inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--danger)] px-4 text-[14px] font-medium text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-40">
+              <Trash2 className="h-4 w-4" aria-hidden="true" /> {t("Стерти назавжди")}
+            </button>
+            {eraseMsg && (
+              <p role="status" className="mt-3 text-[13.5px]">
+                {eraseMsg}
+              </p>
+            )}
           </div>
         </Panel>
 
@@ -278,7 +333,7 @@ export default function SettingsPage() {
               <div className="flex gap-5">
                 <BrandMark className="h-16 w-16 shrink-0" />
                 <div>
-                  <div className="serif text-[26px] font-medium leading-tight text-[var(--fg-display)]">LemonSees</div>
+                  <div className="brand-word text-[26px] leading-tight text-[var(--fg-display)]">LemonSees</div>
                   <div className="text-[14.5px] text-muted-foreground">
                     {t("Агентлес SOC-платформа")} · {t("версія")} <span className="num">{info?.version ?? "—"}</span>
                     {info?.commit ? (
@@ -303,12 +358,33 @@ export default function SettingsPage() {
                     <ExtLink href="https://github.com/Altumptic/LemonSees">GitHub</ExtLink>
                     <ExtLink href="https://altumptic.com">altumptic.com</ExtLink>
                     <ExtLink href="https://github.com/Altumptic/LemonSees/issues">{t("Повідомити про проблему")}</ExtLink>
+                    <ExtLink href="https://github.com/Altumptic/LemonSees/blob/main/docs/compliance/README.md">{t("Стандарти й регуляції")}</ExtLink>
                   </div>
+                  <a href="mailto:altumptic@gmail.com" className="mt-3 inline-flex items-center gap-2 text-[14px] font-medium text-[var(--primary)] hover:underline">
+                    <Mail className="h-4 w-4" aria-hidden="true" /> altumptic@gmail.com
+                  </a>
+                  <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{t("Підтримка, результати тестування, повідомлення про вразливості. Ми ніколи не просимо паролі, ключі чи оплату листом.")}</p>
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
+                    <GhostButton onClick={checkUpdates} disabled={update.state === "busy"}>
+                      <RefreshCw className={`h-4 w-4 ${update.state === "busy" ? "animate-spin" : ""}`} aria-hidden="true" /> {t("Перевірити оновлення")}
+                    </GhostButton>
+                    {update.text && (
+                      <span role="status" className={`text-[13.5px] ${update.state === "error" ? "text-[var(--danger)]" : ""}`}>
+                        {update.text}
+                        {update.url && (
+                          <>
+                            {" "}· <ExtLink href={update.url}>{t("сторінка релізу")}</ExtLink>
+                          </>
+                        )}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[12.5px] text-muted-foreground">{t("Лише за натисканням: запит до GitHub через твої мережеві налаштування. Нічого не завантажується й не встановлюється автоматично.")}</p>
                 </div>
               </div>
               <div className="rounded-2xl bg-[var(--surface-raised)] p-5">
                 <div className="mb-3 flex items-center gap-2 text-[15px] font-semibold">
-                  <KeyRound className="h-4 w-4 text-[var(--primary)]" /> {t("Безпека та розкриття вразливостей")}
+                  <KeyRound className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" /> {t("Безпека та розкриття вразливостей")}
                 </div>
                 <dl className="grid grid-cols-[110px_1fr] gap-x-4 gap-y-2 text-[14px]">
                   <dt className="text-muted-foreground">PGP key</dt>
@@ -319,6 +395,10 @@ export default function SettingsPage() {
                   <dd className="mono break-all text-[13px]">117B A978 F332 80B5 12EE 84B5 D278 3C4F DE43 0CA6</dd>
                   <dt className="text-muted-foreground">Key type</dt>
                   <dd>Ed25519 / Cv25519 · expires 13 Oct 2028</dd>
+                  <dt className="text-muted-foreground">E-mail</dt>
+                  <dd>
+                    <ExtLink href="mailto:altumptic@gmail.com">altumptic@gmail.com</ExtLink>
+                  </dd>
                   <dt className="text-muted-foreground">Machine-readable</dt>
                   <dd>
                     <ExtLink href="/.well-known/security.txt">/.well-known/security.txt</ExtLink>
@@ -410,6 +490,7 @@ function Slider({ label, desc, min, max, step, value, unit, onChange }: { label:
       <div className="mb-3 mt-0.5 text-[13.5px] leading-snug text-muted-foreground">{desc}</div>
       <input
         type="range"
+        aria-label={label}
         min={min}
         max={max}
         step={step}

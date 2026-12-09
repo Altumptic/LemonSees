@@ -123,7 +123,7 @@ export default function EventsPage() {
           {err ? (
             <div className="mono rounded-lg border border-[var(--danger)]/40 px-3 py-3 text-[13.5px] text-[var(--danger)]">{err}</div>
           ) : (
-            <div className="mono h-[520px] overflow-auto rounded-lg border border-[var(--hairline)] bg-[var(--code-bg)] p-3 text-[13px] leading-relaxed">
+            <div tabIndex={0} role="region" aria-label={t("Журнал подій")} className="mono h-[520px] overflow-auto rounded-lg border border-[var(--hairline)] bg-[var(--code-bg)] p-3 text-[13px] leading-relaxed">
               {lines.map((l, i) => (
                 <div key={i} style={{ color: lineTone(l) }} className={lineTone(l) ? "" : "text-muted-foreground"}>{l || " "}</div>
               ))}

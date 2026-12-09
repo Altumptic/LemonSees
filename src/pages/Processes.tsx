@@ -56,7 +56,7 @@ export default function ProcessesPage() {
           </div>
 
           <Panel>
-            <div className="overflow-auto rounded-lg border border-[var(--hairline)]">
+            <div tabIndex={0} role="region" aria-label={t("Процеси")} className="overflow-auto rounded-lg border border-[var(--hairline)]">
               <table className="data-table w-full text-left text-[14px]">
                 <thead>
                   <tr className="border-b border-[var(--hairline)] bg-[color-mix(in_oklab,var(--foreground)_3%,transparent)]">

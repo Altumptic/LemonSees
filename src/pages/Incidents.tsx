@@ -271,13 +271,13 @@ function IncidentForm({ hosts, initial, editId, onClose }: { hosts: { id: string
         <div className="grid grid-cols-2 gap-4">
           <div>
             <div className="eyebrow mb-1">{t("Серйозність")}</div>
-            <select value={f.severity} onChange={(e) => set("severity", e.target.value as IncidentInput["severity"])} className="mono w-full rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[14.5px] outline-none focus:border-[var(--hairline-strong)]">
+            <select aria-label={t("Серйозність")} value={f.severity} onChange={(e) => set("severity", e.target.value as IncidentInput["severity"])} className="mono w-full rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[14.5px] outline-none focus:border-[var(--hairline-strong)]">
               {SEVS.map((s) => <option key={s} value={s} className="bg-[var(--ink)]">{s}</option>)}
             </select>
           </div>
           <div>
             <div className="eyebrow mb-1">{t("Статус")}</div>
-            <select value={f.status} onChange={(e) => set("status", e.target.value as IncidentInput["status"])} className="mono w-full rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[14.5px] outline-none focus:border-[var(--hairline-strong)]">
+            <select aria-label={t("Статус")} value={f.status} onChange={(e) => set("status", e.target.value as IncidentInput["status"])} className="mono w-full rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[14.5px] outline-none focus:border-[var(--hairline-strong)]">
               {STATS.map((s) => <option key={s} value={s} className="bg-[var(--ink)]">{s}</option>)}
             </select>
           </div>
@@ -285,7 +285,7 @@ function IncidentForm({ hosts, initial, editId, onClose }: { hosts: { id: string
         <div className="grid grid-cols-2 gap-4">
           <div>
             <div className="eyebrow mb-1">{t("Хост")}</div>
-            <select value={f.hostId} onChange={(e) => set("hostId", e.target.value)} className="mono w-full rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[14.5px] outline-none focus:border-[var(--hairline-strong)]">
+            <select aria-label={t("Хост")} value={f.hostId} onChange={(e) => set("hostId", e.target.value)} className="mono w-full rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[14.5px] outline-none focus:border-[var(--hairline-strong)]">
               <option value="" className="bg-[var(--ink)]">{t("— не привʼязано —")}</option>
               {hosts.map((h) => <option key={h.id} value={h.id} className="bg-[var(--ink)]">{h.name}</option>)}
             </select>

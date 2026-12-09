@@ -224,10 +224,12 @@ Design system: [DESIGN.md](DESIGN.md) · Changes: [CHANGELOG.md](CHANGELOG.md) �
 |---|---|
 | Understand the project and its status | [docs/README.md](docs/README.md) (the documentation index) |
 | Test it on my servers | [docs/TESTING.md](docs/TESTING.md) and [docs/VALIDATION.md](docs/VALIDATION.md) |
-| See where it is going | [docs/ROADMAP.md](docs/ROADMAP.md) · next feature: [SSH hygiene](docs/features/ssh-hygiene.md) |
+| See where it is going | [docs/ROADMAP.md](docs/ROADMAP.md) |
+| Check it against ISO 27001, GDPR, NIS2, the CRA or WCAG | [docs/compliance/README.md](docs/compliance/README.md) (alignment, not certification) |
 | Contribute code or docs | [CONTRIBUTING.md](CONTRIBUTING.md) · [development guide](docs/DEVELOPMENT.md) |
 | Ask a question or share a setup | [GitHub Discussions](https://github.com/Altumptic/LemonSees/discussions) |
-| Report a security issue | [SECURITY.md](SECURITY.md) (private reporting only) |
+| Report a security issue | [SECURITY.md](SECURITY.md): private advisory or altumptic@gmail.com (never a public issue) |
+| Get support or send test results | altumptic@gmail.com · [issues](https://github.com/Altumptic/LemonSees/issues) |
 
 Community standards: [Code of Conduct](CODE_OF_CONDUCT.md).
 

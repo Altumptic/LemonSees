@@ -10,7 +10,7 @@ with exact versions,** in `THIRD-PARTY-LICENSES.txt` (inside the installers and 
 
 ## Summary
 
-- npm packages (150): MIT × 125 · Apache-2.0 × 7 · ISC × 7 · BSD-3-Clause × 5 · OFL-1.1 × 3 · 0BSD × 1 · Unlicense × 1 · BSD-2-Clause × 1
+- npm packages (151): MIT × 125 · Apache-2.0 × 7 · ISC × 7 · BSD-3-Clause × 5 · OFL-1.1 × 4 · 0BSD × 1 · Unlicense × 1 · BSD-2-Clause × 1
 - Rust crates (25): MIT OR Apache-2.0 × 19 · Unlicense OR MIT × 2 · MIT × 2 · (MIT OR Apache-2.0) AND Unicode-3.0 × 1 · MIT/Apache-2.0 × 1
 
 ## Notes
@@ -32,9 +32,10 @@ with exact versions,** in `THIRD-PARTY-LICENSES.txt` (inside the installers and 
 
 | Package | License |
 |---|---|
-| @fontsource-variable/dm-sans | OFL-1.1 |
 | @fontsource-variable/jetbrains-mono | OFL-1.1 |
-| @fontsource-variable/source-serif-4 | OFL-1.1 |
+| @fontsource-variable/newsreader | OFL-1.1 |
+| @fontsource-variable/outfit | OFL-1.1 |
+| @fontsource-variable/syne | OFL-1.1 |
 | @ioredis/commands | MIT |
 | @mongodb-js/saslprep | MIT |
 | @noble/hashes | MIT |

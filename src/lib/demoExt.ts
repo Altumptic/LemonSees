@@ -137,7 +137,10 @@ const status = (): SecurityStatus => ({
 
 /** Повертає відповідь або undefined, якщо маршрут не з 3.1. */
 export function demoExtRequest(method: string, p: string, body: unknown): unknown {
-  if (p === "/api/info") return { version: "3.1.0", auth: true, authed: true, platform: "demo", web: true, vendor: "Altumptic" };
+  if (p === "/api/info") return { version: "3.7.0-rc.1", commit: "demo", channel: "rc", auth: true, authed: true, platform: "demo", web: true, vendor: "Altumptic" };
+  if (p === "/api/updates/check")
+    return { current: "3.7.0-rc.1", channel: "rc", checkedAt: new Date().toISOString(), newer: false, latest: { version: "3.7.0-rc.1", url: "https://github.com/Altumptic/LemonSees/releases/tag/v3.7.0-rc.1", publishedAt: "2026-12-09T00:00:00Z", prerelease: true } };
+  if (p === "/api/data/erase") throw new Error("Стирання даних недоступне в демо-режимі: демо нічого не зберігає на диску");
   if (p === "/api/network") {
     if (method === "PUT") {
       const b = body as Partial<NetworkConfig> & { proxy?: { type: NetworkConfig["proxy"]["type"]; host: string; port: number; user: string } };
@@ -156,6 +159,7 @@ export function demoExtRequest(method: string, p: string, body: unknown): unknow
         { id: "ssh", target: "your servers (SSH)", purpose: "telemetry, scans, terminal", when: "always, for configured hosts", enabled: true },
         { id: "geoip", target: "https://ipwho.is", purpose: "country/ISP of attacker IPs", when: "opt-in (Settings → SOC)", enabled: null },
         { id: "egress", target: "https://api.ipify.org", purpose: "show which IP servers see", when: "only when you press the button", enabled: false },
+        { id: "updates", target: "https://api.github.com", purpose: "check for a newer LemonSees release", when: "only when you press the button (Settings → About)", enabled: false },
         { id: "uptime", target: "your monitored URLs", purpose: "uptime checks", when: "for configured monitors", enabled: true },
         ...integrations.filter((i) => i.enabled).map((i) => ({ id: i.id, target: i.name, purpose: i.type === "wazuh" ? "import agents/alerts" : "forward alerts", when: "configured integration", enabled: true })),
       ],

@@ -37,6 +37,12 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `docs/ROADMAP.md` | Roadmap |
 | `docs/TESTING.md` | Help us test LemonSees (beta) |
 | `docs/VALIDATION.md` | Validation on real servers |
+| `docs/compliance/ACCESSIBILITY.md` | Accessibility (WCAG 2.2, EN 301 549) |
+| `docs/compliance/CRA.md` | Cyber Resilience Act (Regulation (EU) 2024/2847): readiness of LemonSees |
+| `docs/compliance/GDPR.md` | GDPR (Regulation (EU) 2016/679): using LemonSees with personal data |
+| `docs/compliance/ISO27001.md` | ISO/IEC 27001:2022 Annex A: alignment table |
+| `docs/compliance/NIS2.md` | NIS2 (Directive (EU) 2022/2555): what LemonSees can support |
+| `docs/compliance/README.md` | Standards and regulations: where LemonSees stands |
 | `docs/features/ssh-hygiene.md` | SSH hygiene across the fleet |
 | `docs/legal/PRIVACY.md` | Privacy |
 | `docs/legal/TRADEMARKS.md` | Names and logos |
@@ -84,6 +90,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `server/terminal.js` | Інтерактивний термінал (/ws/term): міст між WebSocket і SSH-shell. |
 | `server/threats.js` | Threat intelligence: аналіз auth.log / journald на предмет SSH-атак. |
 | `server/tls.js` | HTTPS для веб-режиму: власний сертифікат (LEMONSEES_TLS_CERT / LEMONSEES_TLS_KEY) |
+| `server/updates.js` | Ручна перевірка оновлень (CRA Annex I 2(c): користувача можна повідомити про оновлення безпеки). |
 | `server/uptime.js` | Uptime-моніторинг сайтів/ендпоінтів. HTTP-перевірки з двигуна (fetch), |
 | `server/vault.js` | Сховище секретів: AES-256-GCM для паролів, passphrase, токенів інтеграцій у конфігу. |
 | `server/vulns.js` | Аналіз вразливостей: config/exposure-скан хоста по SSH (у стилі легкого Lynis). |
@@ -152,6 +159,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/authfallback.test.js` | JS-відповідник пошуку підозрілих входів (server/authfallback.js) мусить поводитись так само, як Rust-ядро. |
 | `test/core.test.js` | Тести Rust-ядра (WASM) та його інтеграції. Якщо .wasm не зібрано (npm run build:core) — тести ядра пропускаються, |
 | `test/csp.test.js` | CSP (PSB §5.1): жодного 'unsafe-inline' ні для скриптів, ні для стилів; nonce для стилів випадковий на кожну відповідь. |
+| `test/erase.test.js` | «Стерти всі дані» (CRA Annex I 2(m), GDPR ст. 17) і видалення старих закритих інцидентів (GDPR ст. 5(1)(e)). |
 | `test/hardening.test.js` | Регресійні тести на виправлення з аналізу CodeQL (chore/security-triage). |
 | `test/hygiene-alerts-e2e.test.js` | Наскрізно: скан → порівняння з попереднім → інциденти, з планувальником. Справжнє Rust-ядро, фейковий SSH-хост, фейковий Express. |
 | `test/hygiene-nocore.test.js` | Ті самі наскрізні сценарії гігієни (скан → порівняння → інциденти → планувальник), але БЕЗ Rust-ядра. |
@@ -164,4 +172,5 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/suspects.test.js` | Підозрілі входи: серйозність, дедуплікація, збір журналу (одне джерело), наскрізно через ядро. |
 | `test/terminal.test.js` | Термінал (/ws/term): завеликий кадр чи порушення протоколу не повинні зупиняти двигун. |
 | `test/tls.test.js` | HTTPS-режим: самопідписаний сертифікат має бути SHA-256 / RSA-2048, з SAN і чесним терміном дії (PSB §2.1). |
+| `test/updates.test.js` | Ручна перевірка оновлень: порівняння версій за SemVer і вибір релізу за каналом (PSB versioning §2). |
 | `test/version.test.js` | PSB versioning §1.4: одна правда про версію; `--version` друкує номер і коміт і нічого не створює й не запускає. |

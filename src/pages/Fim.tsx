@@ -80,7 +80,7 @@ export default function FimPage() {
               {loading && !data ? (
                 <div className="skeleton h-72" />
               ) : (
-                <div className="overflow-x-auto">
+                <div tabIndex={0} role="region" aria-label={t("Результати перевірки цілісності")} className="overflow-x-auto">
                   <table className="data-table w-full text-left text-[14px]">
                     <thead>
                       <tr className="border-b border-[var(--hairline)] text-[12.5px] text-muted-foreground">

@@ -102,7 +102,7 @@ export default function WazuhPage({ go }: { go: Nav }) {
 
         <Panel>
           <SectionHeader icon={Server} title={t("Агенти")} sub={t("З API менеджера Wazuh")} />
-          <div className="overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label={t("Агенти Wazuh")} className="overflow-x-auto">
             <table className="data-table w-full text-left text-[14px]">
               <thead>
                 <tr className="border-b border-[var(--hairline)] text-[12.5px] text-muted-foreground">

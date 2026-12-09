@@ -39,15 +39,18 @@ function throttled(ip) {
   return a.length >= 10;
 }
 
-export function mountAuth(app, { secure }) {
+export function mountAuth(app, { secure, audit = () => {} }) {
   app.post("/api/auth/login", (req, res) => {
     const ip = req.socket.remoteAddress || "?";
     if (!authEnabled()) return res.json({ ok: true });
     if (throttled(ip)) return res.status(429).json({ error: "Too many attempts" });
     if (!safeEqual(req.body?.token || "", TOKEN)) {
       attempts.get(ip).push(Date.now());
+      // CRA Annex I 2(d): спроби несанкціонованого доступу записуються. Не більше 10 на адресу за 10 хв (throttled вище)
+      audit("auth.fail", ip, {});
       return res.status(401).json({ error: "Invalid token" });
     }
+    audit("auth.login", ip, {});
     const sid = crypto.randomBytes(32).toString("hex");
     sessions.set(sid, Date.now() + TTL);
     res.setHeader("Set-Cookie", `${COOKIE}=${sid}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${TTL / 1000}${secure ? "; Secure" : ""}`);

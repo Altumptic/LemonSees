@@ -21,7 +21,11 @@ Principles: agentless first, local-first, no telemetry, calm UI, privacy by defa
 | **M4 · Easy to adopt** | Host import from `~/.ssh/config` (shipped in v3.4.0), headless CLI, package managers | In progress |
 | **M5 · Independent trust** | External security review; signed Windows and macOS builds | Considering |
 
-## Shipped (v3.2 to v3.5)
+## Shipped (v3.2 to v3.7)
+
+- **Standards and regulations** (v3.7): CRA, GDPR, NIS2, ISO/IEC 27001 and WCAG pages with evidence and gaps ([compliance/](compliance/README.md)); erase all data; manual update check; retention for closed incidents; support e-mail.
+- **Altumptic brand design and accessibility** (v3.7): brand palette and typefaces; no WCAG 2.2 A/AA violation found by axe-core on 36 pages in both themes; Polish translation complete.
+- **Encryption at rest, strict CSP, SSH hygiene without the core** (v3.6): see the changelog. First real-host validation (Kali, OpenSSH 10.3).
 
 - **Rust → WebAssembly core** for the hot paths: SSH auth-log analysis (IPv4 and IPv6, three timestamp formats,
   suspicious logins, hourly histogram), linear-time rules with `group_by`, FIM diff with critical paths.
@@ -41,7 +45,7 @@ Principles: agentless first, local-first, no telemetry, calm UI, privacy by defa
 
 ## Next (M2): validation on real servers
 
-- Run LemonSees against real servers from at least five distributions (Debian, Ubuntu, RHEL family, Alpine, Arch).
+- Run LemonSees against real servers from at least five distributions (Debian, Ubuntu, RHEL family, Alpine, Arch). One done: Kali with OpenSSH 10.3 ([VALIDATION.md](VALIDATION.md)).
 - Compare what LemonSees reports with what the logs contain. Record the differences as issues.
 - Publish redacted results in `docs/VALIDATION.md`: versions tested, counts matched, and open differences.
 - Measure time from install to the first useful screen.
@@ -74,6 +78,8 @@ It is a **beta feature that has not yet been validated on a real fleet**: see [M
 ## Considering (M5): independent trust
 
 - **Independent security review** of the engine and the SSH path. Until one is complete the status stays `AUDIT:NONE`.
+- **Manual accessibility review** with a screen reader, and German and French translations.
+- **A stated support period** of the length the CRA expects, before 11 December 2027.
 - **Code signing:** Authenticode for Windows and notarization for macOS, when a certificate is available.
 - **Reproducible builds** for the WebAssembly core, with the hash published in each release.
 - **Pin GitHub Actions by commit SHA**, `npm ci --ignore-scripts` in the gate, Electron fuses.

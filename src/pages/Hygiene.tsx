@@ -182,7 +182,7 @@ export default function HygienePage() {
 
           <Panel className="mb-6">
             <SectionHeader icon={Lock} title={t("Налаштування sshd")} sub={t("Глобальні значення; блоки Match не враховуються")} />
-            <div className="overflow-x-auto">
+            <div tabIndex={0} role="region" aria-label={t("Налаштування sshd")} className="overflow-x-auto">
               <table className="data-table w-full text-left text-[14px]">
                 <thead>
                   <tr className="border-b border-[var(--hairline)] text-[12.5px] text-muted-foreground">
@@ -227,7 +227,7 @@ export default function HygienePage() {
             {keyRows.length === 0 ? (
               <div className="py-6 text-center text-[14.5px] text-muted-foreground">{t("Немає даних")}</div>
             ) : (
-              <div className="overflow-x-auto">
+              <div tabIndex={0} role="region" aria-label={t("Ключі")} className="overflow-x-auto">
                 <table className="data-table w-full text-left text-[14px]">
                   <thead>
                     <tr className="border-b border-[var(--hairline)] text-[12.5px] text-muted-foreground">

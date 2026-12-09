@@ -76,7 +76,7 @@ export default function SecurityPage() {
         lede={t("Реальна оцінка стану хоста по SSH. Нічого не встановлюється на сервер.")}
         action={
           <div className="flex items-center gap-2">
-            <select
+            <select aria-label={t("Хост")}
               value={active ?? ""}
               onChange={(e) => setHostId(e.target.value)}
               className="mono rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[13px] outline-none focus:border-[var(--hairline-strong)]"

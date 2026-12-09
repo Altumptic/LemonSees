@@ -106,7 +106,7 @@ export default function PrivacyPage() {
           <div className="mb-4 flex flex-wrap gap-2">
             {PRESETS.map((p) => (
               <GhostButton key={p.label} active={form.type === p.type && form.host === p.host && form.port === p.port} onClick={() => setForm({ ...form, type: p.type, host: p.host, port: p.port })}>
-                {p.label} <span className="text-[12px] opacity-60">{p.hint}</span>
+                {p.label} <span className="text-[12px]">{p.hint}</span>
               </GhostButton>
             ))}
             <GhostButton active={form.type === "none"} onClick={() => setForm({ ...form, type: "none" })}>
@@ -167,7 +167,7 @@ export default function PrivacyPage() {
           {hosts.length === 0 ? (
             <div className="py-6 text-center text-[14.5px] text-muted-foreground">{t("Ще немає хостів.")}</div>
           ) : (
-            <div className="overflow-x-auto">
+            <div tabIndex={0} role="region" aria-label={t("Закріплені ключі хостів")} className="overflow-x-auto">
               <table className="data-table w-full text-left text-[14px]">
                 <thead>
                   <tr className="border-b border-[var(--hairline)] text-[12.5px] text-muted-foreground">
@@ -213,7 +213,7 @@ export default function PrivacyPage() {
             {t("Усе, куди LemonSees може звертатися з цього ПК. Телеметрії й аналітики немає — нічого не надсилається в Altumptic.")}{" "}
             <span className="font-medium text-foreground">{t("Маршрут")}: {outbound?.route === "direct" ? t("напряму") : outbound?.route}</span>
           </p>
-          <div className="overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label={t("Вихідні зʼєднання")} className="overflow-x-auto">
             <table className="data-table w-full text-left text-[14px]">
               <thead>
                 <tr className="border-b border-[var(--hairline)] text-[12.5px] text-muted-foreground">

@@ -117,7 +117,7 @@ export default function ReportsPage() {
         lede={t("Зводить постуру, комплаєнс, вразливості, загрози та інциденти в звіт із мапінгом на CIS / NIST / ISO / GDPR.")}
         action={
           <div className="flex items-center gap-2">
-            <select value={active ?? ""} onChange={(e) => setHostId(e.target.value)} className="mono rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[13px] outline-none focus:border-[var(--hairline-strong)]">
+            <select aria-label={t("Хост")} value={active ?? ""} onChange={(e) => setHostId(e.target.value)} className="mono rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[13px] outline-none focus:border-[var(--hairline-strong)]">
               {hosts.map((h) => <option key={h.id} value={h.id} className="bg-[var(--ink)]">{h.name}</option>)}
             </select>
             <PrimaryButton onClick={generate} disabled={loading}><Play className="h-3 w-3" /> {loading ? t("Генерую…") : t("Згенерувати звіт")}</PrimaryButton>

@@ -83,11 +83,13 @@ export default function Containers() {
         </div>
 
         <SelectRow
+          label={t("Фільтр за хостом")}
           value={hostFilter}
           onChange={setHostFilter}
           options={[["all", t("Всі хости")], ...hosts.map((h) => [h.id, h.name] as const)]}
         />
         <SelectRow
+          label={t("Фільтр за станом")}
           value={stateFilter}
           onChange={setStateFilter}
           options={[
@@ -219,13 +221,16 @@ function SelectRow({
   value,
   onChange,
   options,
+  label,
 }: {
+  label: string;
   value: string;
   onChange: (v: string) => void;
   options: ReadonlyArray<readonly [string, string]>;
 }) {
   return (
     <select
+      aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       className="rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[13px] text-muted-foreground outline-none focus:border-[var(--hairline-strong)] font-medium"

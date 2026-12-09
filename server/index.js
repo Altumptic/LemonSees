@@ -35,11 +35,14 @@ import {
   saveMonitors,
   sanitizeMonitor,
   pruneAudit,
+  expireIncidents,
+  eraseAllData,
   loadFimBaselines,
   saveFimBaselines,
 } from "./config.js";
 import { scanFim, diffFim } from "./fim.js";
 import { mountAuth, isAuthed, authEnabled } from "./auth.js";
+import { checkForUpdates } from "./updates.js";
 import https from "node:https";
 import { mountExtensions } from "./extensions.js";
 import { createGuard, buildCsp, securityHeaders } from "./guard.js";
@@ -158,6 +161,19 @@ scheduleSweep(45000);
 // Ретеншн журналу аудиту — раз на 6 год
 setInterval(() => pruneAudit(loadSoc().retentionDays || 90), 6 * 3600 * 1000);
 setTimeout(() => pruneAudit(loadSoc().retentionDays || 90), 60000);
+
+// Ретеншн закритих інцидентів (Налаштування → SOC; 0 — не видаляти) — раз на 6 год
+function expireOldIncidents() {
+  const days = loadSoc().incidentRetentionDays;
+  const kept = expireIncidents(incidents, days);
+  if (kept.length === incidents.length) return;
+  const n = incidents.length - kept.length;
+  incidents = kept;
+  saveIncidents(incidents);
+  audit("incidents.expire", "closed", { removed: n, days });
+}
+setInterval(expireOldIncidents, 6 * 3600 * 1000);
+setTimeout(expireOldIncidents, 90000);
 const pollers = new Map(); // id -> Poller
 const hostStates = new Map(); // id -> state
 
@@ -294,8 +310,39 @@ app.get("/api/info", (req, res) =>
   res.json({ version: VERSION, commit: BUILD.commit, builtAt: BUILD.builtAt, channel: BUILD.channel, auth: authEnabled(), authed: isAuthed(req), platform: process.platform, web: !process.versions.electron, vendor: "Altumptic", core: core.info() }),
 );
 const TLS = await loadTls(CONFIG_DIR);
-mountAuth(app, { secure: !!TLS || process.env.LEMONSEES_SECURE_COOKIE === "1" });
+mountAuth(app, { secure: !!TLS || process.env.LEMONSEES_SECURE_COOKIE === "1", audit });
 app.get("/api/audit/verify", (req, res) => res.json(verifyAudit()));
+
+// Ручна перевірка оновлень: лише за запитом аналітика, через мережеву політику (проксі, kill switch)
+app.post("/api/updates/check", async (req, res) => {
+  try {
+    const r = await checkForUpdates();
+    audit("updates.check", r.latest?.version ?? "none", { newer: r.newer });
+    res.json(r);
+  } catch (e) {
+    res.status(502).json({ error: "Не вдалося перевірити оновлення", detail: String(e.message || e).slice(0, 200) });
+  }
+});
+
+// Стерти всі дані й налаштування (CRA Annex I 2(m), GDPR ст. 17). Потрібна точна фраза підтвердження в тілі запиту.
+export const ERASE_PHRASE = "ERASE ALL DATA";
+app.post("/api/data/erase", (req, res) => {
+  if (req.body?.confirm !== ERASE_PHRASE) return res.status(400).json({ error: `Потрібне підтвердження: ${ERASE_PHRASE}` });
+  for (const id of [...conns.keys()]) {
+    try {
+      stopHost(id);
+    } catch {
+      /* ignore */
+    }
+  }
+  const result = eraseAllData();
+  res.on("finish", () => {
+    // Electron перезапускає застосунок (ключ ОС-сховища створиться заново); вебрежим зупиняє двигун
+    if (typeof globalThis.__lemonseesRelaunch === "function") globalThis.__lemonseesRelaunch();
+    else setTimeout(() => process.exit(0), 100);
+  });
+  res.json({ ok: result.left.length === 0, removed: result.removed.length, left: result.left, restarting: typeof globalThis.__lemonseesRelaunch === "function" });
+});
 // Імпорт хостів з ~/.ssh/config цієї машини: лише читання фіксованого файлу (див. server/sshconfig.js), лише з сесією
 app.get("/api/ssh-config", (req, res) => res.json(readSshConfig()));
 // SSH-гігієна парку: після mountAuth, тож усі маршрути /api/hygiene/* лише з сесією

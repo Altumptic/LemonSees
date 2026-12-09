@@ -204,7 +204,7 @@ function Brand({ compact }: { compact: boolean }) {
       <BrandMark className="h-8 w-8 shrink-0" />
       {!compact && (
         <div className="min-w-0 leading-tight">
-          <div className="serif text-[19px] font-semibold tracking-[-0.01em] text-[var(--fg-display)]">LemonSees</div>
+          <div className="brand-word text-[19px] text-[var(--fg-display)]">LemonSees</div>
           <div className="text-[12px] text-muted-foreground">by Altumptic</div>
         </div>
       )}

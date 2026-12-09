@@ -1,5 +1,49 @@
 # Changelog
 
+## v3.7.0-rc.1 — 2026-12-09 (release candidate)
+
+Pre-release: it becomes 3.7.0 after a public soak of at least 7 days (PSB versioning §4.2) if no problem is found. It
+supersedes 3.6.0-rc.1, which never became stable because this release adds features (an RC takes fixes only); everything
+from 3.6.0-rc.1 is included.
+
+### Added
+- **Standards and regulations pages** (`docs/compliance/`): the EU Cyber Resilience Act (Annex I, line by line), GDPR,
+  NIS2, ISO/IEC 27001:2022 Annex A and WCAG 2.2, each with evidence and gaps. Alignment only: no certificate, no audit.
+- **Erase all data** (*Settings → Backup*): deletes every file LemonSees keeps on this machine, the vault key last, after a
+  typed confirmation; the desktop app restarts from a clean state. Files you put in the folder yourself are kept.
+  (CRA Annex I 2(m), GDPR Art. 17.)
+- **Check for updates** (*Settings → About*): only when you press it, through your proxy and kill switch, never offers a
+  pre-release to a stable user, downloads nothing. Listed in the outbound inventory. (CRA Annex I 2(c).)
+- **Keep closed incidents for N days** (*Settings → SOC*): closed incidents older than that are deleted; open ones never
+  are. Off by default, so an upgrade deletes nothing by itself. (GDPR storage limitation.)
+- **Support contact:** altumptic@gmail.com for support, test results and vulnerability reports, in SECURITY.md,
+  `/.well-known/security.txt`, the README, the issue chooser and the About screen.
+- **Polish translation completed** (all 1015 interface strings). Russian and Chinese stay partial and say so in the
+  language list.
+
+### Changed
+- **Altumptic brand design:** the paper and ink palette, the clay accent and the brand typefaces (Outfit for text,
+  Newsreader for headings, Syne for the wordmark), in the light and dark themes.
+- **Accessibility:** no WCAG 2.2 A/AA violation found by axe-core on any of the 36 pages in either theme (one logo
+  exempt). Contrast, names for lists, switches and sliders, keyboard access to scrolling tables. Details in
+  [docs/compliance/ACCESSIBILITY.md](docs/compliance/ACCESSIBILITY.md).
+
+### Security
+- **Rust core: `serde_json` 1.0.154 → 1.0.157, `serde` 1.0.229 → 1.0.230.** Fixes RUSTSEC-2026-0650 (parsing a deeply
+  nested JSON value could overflow the stack), RUSTSEC-2026-0649 and RUSTSEC-2026-0659; the old `serde` releases were
+  yanked. Affects the WebAssembly core of all earlier 3.x releases. The core parses only input built by the engine itself
+  (log text is passed as plain text, not JSON), so no exploitation path is known; it is fixed anyway.
+- Failed and successful sign-ins to the web UI are now written to the audit log (CRA Annex I 2(d)); at most 10 failures
+  per address per 10 minutes, as before.
+- SECURITY.md describes the steps and clocks the maintainer follows if a vulnerability is exploited (CRA Article 14).
+
+### Known issues
+- A new advisory for `glob` (GHSA-c6wh-w8c3-cv3g, moderate) affects build tools only (`electron-builder`); the shipped
+  engine has no known vulnerability (`npm audit --omit=dev`: 0). It is not forced to a new major version because that
+  could break installer packaging.
+- Not validated beyond the one real host in [docs/VALIDATION.md](docs/VALIDATION.md). Windows and macOS builds are not
+  code-signed (EX-003). `AUDIT:NONE`.
+
 ## v3.6.0-rc.1 — 2026-12-02 (release candidate)
 
 Pre-release: it becomes 3.6.0 after a public soak of at least 7 days (PSB versioning §4.2) if no problem is found.

@@ -80,6 +80,11 @@ Secrets never appear in logs, API responses (masked as `••••••`), ba
 
 All of the above honour the proxy / Tor route and the kill switch.
 
+**Erasing everything.** *Settings → Backup → Erase all data* removes every file LemonSees created in the configuration
+directory (data, generated TLS certificate, then the vault key) after a typed confirmation, and restarts or stops the
+engine. Files it did not create are left alone. Blocks already written to an SSD may survive deletion; because the data
+files are encrypted and the key is destroyed, what remains is unreadable without an earlier copy of the key.
+
 ## 4. Network privacy & fail-closed behaviour (PSB P4)
 
 * **Route:** global or per-host SOCKS5 (incl. Tor) or HTTP CONNECT proxy, or a bastion (jump host) chained over SSH.

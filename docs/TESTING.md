@@ -30,7 +30,8 @@ It only reads data. See [features/ssh-hygiene.md](features/ssh-hygiene.md) for w
 
 ## What to report
 
-Open an issue with the details below. Please **do not** attach raw logs or real IP addresses.
+Open an issue, or write to altumptic@gmail.com, with the details below. Please **do not** attach raw logs or real IP
+addresses. A security problem goes to [SECURITY.md](../SECURITY.md), not to a public issue.
 
 - Distribution and version (`cat /etc/os-release`), OpenSSH version (`ssh -V`).
 - Whether logs come from journald, `/var/log/auth.log`, `/var/log/secure`, or elsewhere.

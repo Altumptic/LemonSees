@@ -1,0 +1,39 @@
+# Accessibility (WCAG 2.2, EN 301 549)
+
+**No conformance claim.** Automated testing finds only part of accessibility problems, and no manual or third-party audit
+has been done. This page says what was tested, what was fixed and what is known to be missing.
+
+## What was tested (2026-12-09, version 3.7.0-rc.1)
+
+- Tool: axe-core 4.10.3, rules tagged WCAG 2.0, 2.1 and 2.2 at levels A and AA.
+- Scope: all 36 pages of the interface in demo mode, in the light and in the dark theme (72 runs), at the default
+  interface scale.
+- Result: **no violation** in either theme, with one exception that WCAG itself allows: the "P" in the PagerDuty logo on
+  the Integrations page (logotypes have no contrast requirement, success criterion 1.4.3).
+
+## What was fixed for this release
+
+| Problem found | Success criterion | Fix |
+|---|---|---|
+| The brand orange had a contrast of 4.0:1 for text and white button labels | 1.4.3 Contrast (minimum) | Text and buttons use a darker clay (`#984b2a`, at least 4.6:1 on every surface); the lighter brand clay stays for charts only |
+| Secondary text drawn at 60–70 % opacity (down to 3.1:1) | 1.4.3 | Opacity removed; one muted colour that passes on every surface |
+| White labels on chart tiles and MITRE heat cells | 1.4.3 | Labels sit on their own surface, or heat cells stay light enough for dark text |
+| 20 drop-down lists without a name | 4.1.2 Name, role, value | Every list has a label |
+| Rule and playbook switches without a name | 4.1.2 | Switches are named after their rule and announce on/off |
+| Sliders without a name | 1.3.1, 4.1.2 | Each slider is named by its visible label |
+| Scrollable tables and logs not reachable by keyboard | 2.1.1 Keyboard | They take focus and have a name |
+
+## Known limits
+
+- **Not tested with a screen reader** (NVDA, JAWS, VoiceOver) or by people who use assistive technology.
+- Charts carry their numbers in nearby text and tooltips, but there is no table alternative for every chart yet.
+- The world map on the Threats page is visual; the same data is in the "Top attacking IPs" list.
+- Reflow at 400 % zoom (1.4.10) was not checked systematically; the interface has its own scale setting (80–150 %).
+- One axe rule (target size, 2.5.8) gives a false result because the interface scale uses CSS `zoom`; the buttons are
+  40 px or larger.
+
+## Re-running the check
+
+Start the UI (`npm run dev`), turn on demo mode, load `axe-core` into the page and run it on each route with the tags
+above. Report a problem through [SECURITY.md](../../SECURITY.md#support-test-reports-and-questions) or
+altumptic@gmail.com.

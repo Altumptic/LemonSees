@@ -89,7 +89,7 @@ export default function ThreatsPage() {
             <GhostButton active={live} onClick={() => setLive((v) => !v)}>
               <Radio className={`h-3 w-3 ${live ? "text-[var(--success)]" : ""}`} /> {live ? t("Наживо") : t("Пауза")}
             </GhostButton>
-            <select
+            <select aria-label={t("Хост")}
               value={active ?? ""}
               onChange={(e) => setHostId(e.target.value)}
               className="mono rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[13px] outline-none focus:border-[var(--hairline-strong)]"
