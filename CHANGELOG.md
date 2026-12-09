@@ -29,6 +29,10 @@ from 3.6.0-rc.1 is included.
   [docs/compliance/ACCESSIBILITY.md](docs/compliance/ACCESSIBILITY.md).
 
 ### Security
+- **Rust core: `serde_json` 1.0.154 → 1.0.157, `serde` 1.0.229 → 1.0.230.** Fixes RUSTSEC-2026-0650 (parsing a deeply
+  nested JSON value could overflow the stack), RUSTSEC-2026-0649 and RUSTSEC-2026-0659; the old `serde` releases were
+  yanked. Affects the WebAssembly core of all earlier 3.x releases. The core parses only input built by the engine itself
+  (log text is passed as plain text, not JSON), so no exploitation path is known; it is fixed anyway.
 - Failed and successful sign-ins to the web UI are now written to the audit log (CRA Annex I 2(d)); at most 10 failures
   per address per 10 minutes, as before.
 - SECURITY.md describes the steps and clocks the maintainer follows if a vulnerability is exploited (CRA Article 14).
