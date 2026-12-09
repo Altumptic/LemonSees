@@ -153,9 +153,12 @@ export function Treemap({ items, height = 260 }: { items: Cell[]; height?: numbe
         >
           {r.w > 64 && r.h > 36 && (
             <>
-              <div className="truncate text-[13px] font-medium text-white">{r.it.label}</div>
-              <div className="num text-[12px] text-white/85">
-                {r.it.value.toLocaleString()} · {Math.round((r.it.value / total) * 100)}%
+              {/* Підпис на власній підкладці: читається на будь-якому кольорі плитки (WCAG 2.2 AA, контраст ≥ 4.5:1) */}
+              <div className="inline-block max-w-full rounded-md bg-[var(--surface)] px-1.5 py-0.5 shadow-[var(--shadow-card)]">
+                <div className="truncate text-[13px] font-medium text-[var(--fg-display)]">{r.it.label}</div>
+                <div className="num text-[12px] text-muted-foreground">
+                  {r.it.value.toLocaleString()} · {Math.round((r.it.value / total) * 100)}%
+                </div>
               </div>
             </>
           )}
@@ -182,7 +185,7 @@ export function Funnel({ steps }: { steps: { label: string; value: number; color
                 className="absolute inset-y-0 left-1/2 flex -translate-x-1/2 items-center justify-center rounded-lg transition-all"
                 style={{ width: `${Math.max(8, pct)}%`, background: s.color ?? `color-mix(in oklab, var(--primary) ${92 - i * 13}%, var(--surface))` }}
               >
-                <span className="num text-[13px] font-semibold text-white">{s.value}</span>
+                <span className="num rounded-md bg-[var(--surface)] px-1.5 text-[13px] font-semibold text-[var(--fg-display)]">{s.value}</span>
               </div>
             </div>
             <div className="num w-12 shrink-0 text-right text-[12.5px] text-muted-foreground">{conv !== null ? `${conv}%` : ""}</div>
@@ -212,7 +215,7 @@ export function CalendarHeatmap({ counts, weeks = 20, lang = "uk", color = "var(
   const fmt = new Intl.DateTimeFormat(loc, { day: "numeric", month: "short" });
   const monthFmt = new Intl.DateTimeFormat(loc, { month: "short" });
   return (
-    <div className="overflow-x-auto pb-1">
+    <div tabIndex={0} role="region" aria-label="heatmap" className="overflow-x-auto pb-1">
       <div className="inline-grid gap-[4px]" style={{ gridTemplateRows: "16px repeat(7, 15px)", gridAutoFlow: "column", gridAutoColumns: "15px" }}>
         {Array.from({ length: weeks }, (_, wk) => {
           const first = days[wk * 7];

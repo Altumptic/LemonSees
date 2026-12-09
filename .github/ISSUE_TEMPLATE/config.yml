@@ -9,3 +9,6 @@ contact_links:
   - name: Test on your servers
     url: https://github.com/Altumptic/LemonSees/blob/main/docs/TESTING.md
     about: Help us test LemonSees on real Linux servers and send redacted results.
+  - name: E-mail Altumptic
+    url: mailto:altumptic@gmail.com
+    about: Support, test reports and private notes. Never send passwords, keys or raw logs.

@@ -73,7 +73,7 @@ export default function CommandPalette({ items, onClose }: { items: PaletteItem[
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={onKey}
             placeholder={t("Куди перейти? Наприклад: процеси, інциденти, тема")}
-            className="h-[60px] w-full bg-transparent text-[16.5px] outline-none placeholder:text-muted-foreground/70"
+            className="h-[60px] w-full bg-transparent text-[16.5px] outline-none placeholder:text-muted-foreground"
           />
           <kbd className="rounded-md border border-[var(--hairline)] bg-[var(--surface-raised)] px-1.5 py-0.5 text-[11.5px] text-muted-foreground">Esc</kbd>
         </div>

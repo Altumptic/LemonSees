@@ -80,7 +80,7 @@ export default function CompliancePage() {
         lede={t("CIS / NIST / ISO контролі. Автоматичні перевіряються по SSH, решту атестує аналітик.")}
         action={
           <div className="flex items-center gap-2">
-            <select
+            <select aria-label={t("Хост")}
               value={active ?? ""}
               onChange={(e) => setHostId(e.target.value)}
               className="mono rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[13px] outline-none focus:border-[var(--hairline-strong)]"

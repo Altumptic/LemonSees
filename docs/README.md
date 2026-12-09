@@ -30,6 +30,7 @@ Start here. Pick the path that matches what you want to do.
 |---|---|
 | [ROADMAP.md](ROADMAP.md) | Shipped, next, planned, considered, and out of scope |
 | [features/ssh-hygiene.md](features/ssh-hygiene.md) | SSH hygiene across the fleet: how it works, limits, HTTP API |
+| [compliance/README.md](compliance/README.md) | CRA, GDPR, NIS2, ISO/IEC 27001 and WCAG: what is met, what is not, with evidence |
 | [PERFORMANCE.md](PERFORMANCE.md) | Benchmarks, method, and honest limits |
 | [../CHANGELOG.md](../CHANGELOG.md) | What changed in each release |
 

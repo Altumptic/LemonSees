@@ -1,0 +1,29 @@
+# NIS2 (Directive (EU) 2022/2555): what LemonSees can support
+
+NIS2 places duties on essential and important entities, not on tools. LemonSees cannot make an entity compliant. It can
+supply evidence and controls for some of the measures in **Article 21(2)**, and its own release evidence helps with the
+supply-chain checks an entity must do on its suppliers (Article 21(2)(d) and (3)). Not legal advice.
+
+| Article 21(2) measure | What LemonSees provides | What it does not |
+|---|---|---|
+| (a) Risk analysis and security policies | Posture, vulnerability and SSH hygiene findings per host, exportable | Policies, risk register |
+| (b) Incident handling | Incidents from brute-force, suspicious logins, SSH changes, file integrity and custom rules; notifications to your channels; MITRE ATT&CK mapping | An incident response plan or a reporting workflow to the CSIRT |
+| (c) Business continuity, backup | Encrypted backup of LemonSees' own configuration | Backup of your servers |
+| (d) Supply chain security | For LemonSees itself: SBOM, Sigstore-signed checksums, build provenance, disclosure policy, threat model | An assessment of your other suppliers |
+| (e) Security in development and maintenance, vulnerability handling and disclosure | Vulnerability view per host; for LemonSees itself: [SECURITY.md](../../SECURITY.md) and PSB | Patch management on your hosts (LemonSees changes nothing on them) |
+| (f) Assessing the effectiveness of measures | Trends, compliance views, audit log with chain verification | Audits |
+| (g) Cyber hygiene and training | SSH hygiene: weak and unknown keys, root and password login, stale keys | Training |
+| (h) Cryptography | Finds weak SSH keys; uses AES-256-GCM, SHA-256 and TLS itself | A cryptography policy |
+| (i) Access control, asset management | Inventory of hosts and of SSH keys per account, with an expected-keys list | Identity management, HR security |
+| (j) Multi-factor authentication | Flags password authentication and empty passwords on SSH | MFA itself |
+
+## Reporting (Article 23)
+
+An entity must give an early warning within 24 hours of becoming aware of a significant incident, a notification within
+72 hours and a final report within one month. LemonSees timestamps incidents and keeps a verifiable audit trail, which
+helps to establish "becoming aware"; sending the reports is outside the product.
+
+## Is Altumptic itself in scope?
+
+On Altumptic's reading, no: by size the lab is below the thresholds for essential and important entities
+([ALT-101](https://altumptic.com/research/altumptic-standards-iso-gdpr-nis2-cra-status-2026)).

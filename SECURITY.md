@@ -9,7 +9,8 @@ Please **do not open public GitHub issues** for security problems. Report privat
 **[GitHub private vulnerability reporting](https://github.com/Altumptic/LemonSees/security/advisories/new)**.
 The report stays visible only to maintainers until a fix and advisory are published.
 
-If you need to send encrypted material, mention it in the advisory and we will agree a channel. Our public key:
+You can also write to **[altumptic@gmail.com](mailto:altumptic@gmail.com)** (subject: `LemonSees security`). For anything sensitive, encrypt the
+message with the key below or send only a short note and we will move to a private advisory. Our public key:
 
 | | |
 |---|---|
@@ -21,6 +22,18 @@ Please include the affected version, steps to reproduce and the impact. We aim t
 Preferred languages: English, Ukrainian.
 
 Every LemonSees instance also serves this contact information at `/.well-known/security.txt`.
+
+## Support, test reports and questions
+
+| What | Where |
+|---|---|
+| Vulnerability | Private advisory (above) or altumptic@gmail.com, encrypted if sensitive |
+| Results of testing on your servers | [docs/TESTING.md](docs/TESTING.md), then an issue or altumptic@gmail.com |
+| Bug or problem | [Issues](https://github.com/Altumptic/LemonSees/issues) or altumptic@gmail.com |
+| Questions and ideas | [Discussions](https://github.com/Altumptic/LemonSees/discussions) or altumptic@gmail.com |
+
+Altumptic will never ask you for passwords, SSH keys, tokens or payments by e-mail or chat. Do not send raw logs or real
+IP addresses: redact them first.
 
 ## Evidence
 
@@ -34,9 +47,28 @@ Product class under the Altumptic Product Security Baseline: **PSB-B**. Independ
 
 | Version | Supported |
 |---|---|
-| 3.6.x (rc until 2026-12-10, then stable) | ✅ latest — all fixes |
-| 3.5.x, 3.4.x | ⚠️ security and data-loss fixes until 90 days after 3.6.0 ships |
-| < 3.4 | ❌ — please upgrade |
+| 3.7.x — release candidate from 2026-12-09, stable not before 2026-12-16 | ✅ latest: all fixes |
+| 3.6.0-rc.1 (pre-release) | ❌ superseded by 3.7.0-rc.1: pre-releases get no backports |
+| 3.4.x | ⚠️ security and data-loss fixes until 90 days after 3.7.0 is released |
+| < 3.4 | ❌ please upgrade |
+
+LemonSees is a beta. A support period of the length the EU Cyber Resilience Act expects (Article 13(8)) is not promised
+yet; see [docs/compliance/CRA.md](docs/compliance/CRA.md#support-period-article-138).
+
+## If a vulnerability is being exploited
+
+What the maintainer does, in order. The clocks are those of Article 14 of the Cyber Resilience Act, followed even though
+the Act may not apply to LemonSees ([CRA.md](docs/compliance/CRA.md)).
+
+1. **Within 24 hours** of becoming aware: confirm, open a private GitHub Security Advisory, and send an early warning
+   (where the CRA applies, through the EU single reporting platform).
+2. **Within 72 hours:** a notification with what is affected, the severity, and any mitigation users can apply now.
+3. **As soon as a fix exists:** a PATCH release (no soak time; the notes say why), the advisory published with an
+   identifier, and a line in the CHANGELOG "Security" section.
+4. **Within 14 days of the fix:** a final report: cause, impact, fix, and what changes so it does not happen again.
+
+Users are told through the advisory, the release notes and the Discussions page. There is no automatic update channel:
+the *Check for updates* button in Settings shows whether a fix is available.
 
 ## Hardening notes for operators
 

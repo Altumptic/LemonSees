@@ -235,6 +235,7 @@ export type SocConfig = {
   suspectThreshold?: number; // скільки невдалих спроб з однієї адреси перед успішним входом робить його підозрілим
   notifyDowntime?: boolean; // desktop-сповіщення про даунтайм моніторів
   retentionDays?: number; // скільки днів тримати аудит
+  incidentRetentionDays?: number; // через скільки днів видаляти закриті інциденти; 0 — не видаляти
   sweepMinutes?: number; // як часто перевіряти брутфорс
 };
 

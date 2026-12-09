@@ -62,7 +62,7 @@ export default function ConnectionsPage() {
 
           <Panel>
             <SectionHeader icon={Radio} title={t("Слухаючі сокети")} sub={t("Сервіси, що приймають зʼєднання")} />
-            <div className="overflow-auto rounded-lg border border-[var(--hairline)]">
+            <div tabIndex={0} role="region" aria-label={t("Зʼєднання")} className="overflow-auto rounded-lg border border-[var(--hairline)]">
               <table className="data-table w-full text-left text-[13.5px]">
                 <tbody>
                   {data.listening.map((c, i) => (
@@ -83,7 +83,7 @@ export default function ConnectionsPage() {
             {data.established.length === 0 ? (
               <div className="py-4 text-center text-[14.5px] text-muted-foreground">{t("Активних зʼєднань немає")}</div>
             ) : (
-              <div className="max-h-96 overflow-auto rounded-lg border border-[var(--hairline)]">
+              <div tabIndex={0} role="region" aria-label={t("Порти, що слухають")} className="max-h-96 overflow-auto rounded-lg border border-[var(--hairline)]">
                 <table className="data-table w-full text-left text-[13.5px]">
                   <thead>
                     <tr className="border-b border-[var(--hairline)] bg-[color-mix(in_oklab,var(--foreground)_3%,transparent)]">

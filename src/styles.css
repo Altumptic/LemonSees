@@ -1,8 +1,11 @@
 @import "tailwindcss";
 
 /* Self-hosted variable fonts — жодних мережевих запитів, миттєвий старт в Electron */
-@import "@fontsource-variable/dm-sans";
-@import "@fontsource-variable/source-serif-4";
+/* Шрифти бренду Altumptic (altumptic.com): Outfit — текст, Newsreader — заголовки сторінок, Syne — словесний знак.
+   Локальні файли, жодних мережевих запитів. Ліцензія SIL OFL 1.1. */
+@import "@fontsource-variable/outfit";
+@import "@fontsource-variable/newsreader";
+@import "@fontsource-variable/syne";
 @import "@fontsource-variable/jetbrains-mono";
 
 @theme inline {
@@ -14,55 +17,58 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
-  --font-sans: "DM Sans Variable", "DM Sans", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
-  --font-serif: "Source Serif 4 Variable", "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-sans: "Outfit Variable", "Outfit", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-serif: "Newsreader Variable", "Newsreader", "Iowan Old Style", Georgia, serif;
+  --font-brand: "Syne Variable", "Outfit Variable", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Consolas, monospace;
   --font-display: var(--font-serif);
 }
 
-/* ---- Ivory — кремова тема (за замовчуванням) ---- */
+/* ---- Paper — світла тема бренду Altumptic (за замовчуванням) ----
+   Кольори з altumptic.com: canvas #ece7dd, paper #f2eee6, ink #191c1a, clay #c96d42, clay-ink #a4532f.
+   Текст і кнопки використовують clay-ink, трохи темніший за сайтовий #a4532f, щоб контраст лишався ≥ 4.5:1 і на фоні сайдбару (WCAG 2.2 AA); чистий clay лишається для графіки (≥ 3:1). */
 :root {
   color-scheme: light;
   --radius: 0.875rem;
   --zoom: 1;
 
-  --ink: #f0eee6; /* фон оболонки / сайдбар */
-  --background: #faf9f5; /* полотно сторінки */
-  --surface: #fffefb; /* картки */
-  --surface-raised: #f5f4ee; /* підняті / вкладені */
-  --code-bg: #f3f1ea;
+  --ink: #ece7dd; /* фон оболонки / сайдбар (canvas) */
+  --background: #f2eee6; /* полотно сторінки (paper) */
+  --surface: #fffdf9; /* картки */
+  --surface-raised: #ebe6dc; /* підняті / вкладені */
+  --code-bg: #e9e4d9;
 
-  --foreground: #1f1e1d;
-  --fg-display: #141413;
-  --muted-foreground: #6b6963;
-  --text-disabled: #a3a199;
+  --foreground: #191c1a;
+  --fg-display: #111311;
+  --muted-foreground: #565a53;
+  --text-disabled: #5f625b;
 
-  /* Глиняний акцент (clay) */
-  --primary: #c15f3c;
-  --primary-hover: #a94f30;
-  --primary-foreground: #fffefb;
+  /* Глина бренду: clay-ink для тексту й кнопок */
+  --primary: #984b2a;
+  --primary-hover: #7f3e22;
+  --primary-foreground: #fffdf9;
   --accent-subtle: color-mix(in oklab, var(--primary) 11%, transparent);
   --interactive: #3e5c9a;
   --ring: color-mix(in oklab, var(--primary) 40%, transparent);
 
-  --success: #4f7a3a;
-  --warning: #a8741a;
-  --danger: #b4322a;
-  --info: #56688c;
-  --sev-high: #c8642a;
+  --success: #3d6a2c;
+  --warning: #855a10;
+  --danger: #a52e27;
+  --info: #4b5d80;
+  --sev-high: #a8521f;
 
-  /* Категоріальна палітра графіків (тепла, розрізнювана) */
-  --c1: #c15f3c;
+  /* Категоріальна палітра графіків (тепла, розрізнювана); перший колір — clay бренду */
+  --c1: #c96d42;
   --c2: #56688c;
   --c3: #4f7a3a;
   --c4: #b8862b;
   --c5: #8a5a83;
   --c6: #3f7f7a;
 
-  --hairline: #e8e5da;
-  --hairline-strong: #d6d2c4;
+  --hairline: #e0dacd;
+  --hairline-strong: #cdc5b5;
 
-  --muted: rgba(31, 30, 29, 0.035);
+  --muted: rgba(25, 28, 26, 0.035);
   --hover: rgba(31, 30, 29, 0.05);
   --modal-bg: #fffefb;
   --topbar-bg: color-mix(in oklab, var(--background) 86%, transparent);
@@ -76,37 +82,38 @@
 /* ---- Graphite — тепла темна тема ---- */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ink: #1a1917;
-  --background: #1f1e1c;
-  --surface: #262624;
-  --surface-raised: #2e2d2a;
-  --code-bg: #1a1917;
+  /* Ink — темна тема бренду: чорнило Altumptic як полотно, глина світліша для контрасту */
+  --ink: #141614;
+  --background: #191c1a;
+  --surface: #212422;
+  --surface-raised: #2a2d2a;
+  --code-bg: #141614;
 
-  --foreground: #ecebe4;
-  --fg-display: #faf9f5;
-  --muted-foreground: #a6a399;
-  --text-disabled: #6e6c65;
+  --foreground: #ece7dd;
+  --fg-display: #f6f2ea;
+  --muted-foreground: #a8aba2;
+  --text-disabled: #979a93;
 
-  --primary: #d97757;
-  --primary-hover: #e48a6c;
-  --primary-foreground: #1a1917;
+  --primary: #e0875c;
+  --primary-hover: #eb9a73;
+  --primary-foreground: #141614;
   --interactive: #8fa7d9;
 
   --success: #84ad6c;
   --warning: #d9a441;
-  --danger: #e2654f;
+  --danger: #f08a75;
   --info: #94a2bf;
   --sev-high: #e08a4f;
 
-  --c1: #d97757;
+  --c1: #e0875c;
   --c2: #8fa3c9;
   --c3: #8fb574;
   --c4: #d9ac52;
   --c5: #b98bb2;
   --c6: #6fb0a8;
 
-  --hairline: #34332f;
-  --hairline-strong: #46443f;
+  --hairline: #323632;
+  --hairline-strong: #454a45;
 
   --muted: rgba(250, 249, 245, 0.035);
   --hover: rgba(250, 249, 245, 0.055);
@@ -233,6 +240,13 @@
 @utility serif {
   font-family: var(--font-serif);
   font-optical-sizing: auto;
+}
+
+/* Словесний знак бренду (Syne), як на altumptic.com */
+@utility brand-word {
+  font-family: var(--font-brand);
+  font-weight: 650;
+  letter-spacing: -0.015em;
 }
 
 @utility irid-text {

@@ -41,7 +41,10 @@ is in [security/SECURITY-NOTES.md](../security/SECURITY-NOTES.md#3-secrets--data
 - Secrets are encrypted (AES-256-GCM). Since v3.6.0-rc.1 so are the incidents, the audit log, the file-integrity baselines
   and the parsed SSH hygiene results; the key is in the OS keychain, a passphrase or a key file (see SECURITY-NOTES).
 - The raw `authorized_keys` text is processed in memory and not stored. Only the parsed result is kept.
-- The audit log is retained for a configurable number of days (*Settings → retention*), then pruned.
+- The audit log is retained for a configurable number of days (*Settings → retention*), then pruned. Closed incidents
+  can be deleted after a number of days you choose (*Settings → SOC → Keep closed incidents*; off by default).
+- **Erase all data** (*Settings → Backup*) deletes every file LemonSees keeps on this machine, the vault key last, after
+  you type a confirmation phrase. Nothing changes on your servers. See [compliance/GDPR.md](../compliance/GDPR.md).
 - UI preferences live in your browser's local storage and contain no secrets.
 - **Import from `~/.ssh/config`** reads that one file on the machine that runs LemonSees, only when you open the import dialog. It lists host names, addresses, users, ports and key *paths*; it checks that key files exist but never opens them. Nothing is sent anywhere, and nothing is stored until you choose to add a host.
 
@@ -52,6 +55,7 @@ is in [security/SECURITY-NOTES.md](../security/SECURITY-NOTES.md#3-secrets--data
 | Your servers (SSH) | Commands that read data; terminal input you type | For hosts you add |
 | `ipwho.is` | **Attacker** IP addresses, to look up country and ISP | Only if you turn on geo-IP. **Off by default.** That provider's own privacy policy applies. |
 | `api.ipify.org` | Nothing about you except the request itself; it returns the public IP the servers see | Only when you press the check button |
+| `api.github.com` | A request for the list of LemonSees releases (no identifier, no data about your hosts); GitHub sees the IP it comes from, or your proxy's | Only when you press *Check for updates* in Settings → About. Respects the proxy and kill switch. Nothing is downloaded or installed |
 | Your uptime URLs | An HTTP request | For monitors you add |
 | Integrations (Datadog, Slack, Teams, Telegram, webhooks, Splunk, Elastic, Syslog, PagerDuty, Wazuh) | Incident and alert details, including host names and source IP addresses | Only for integrations you configure |
 
@@ -64,14 +68,16 @@ the servers and services you contact.
 If you use LemonSees on systems that process personal data, you are the party that decides the purpose and means. In
 practice, that means you should have a lawful basis and a legitimate purpose for monitoring, inform the people affected
 where the law requires it, keep access to the LemonSees machine under control, and not keep data longer than needed (use
-the retention setting and delete exports you no longer need).
+the retention settings, erase what you no longer need and delete exports). [compliance/GDPR.md](../compliance/GDPR.md)
+explains which features support which GDPR duty.
 
 When you export an SSH hygiene report, key comments are masked by default because they often contain names or email
 addresses. Include them only if you need to.
 
 ## What Altumptic sees
 
-- **The software:** nothing.
+- **The software:** nothing. The optional update check asks GitHub for the list of releases; it carries no identifier.
+- **E-mail you send** to altumptic@gmail.com: read by the maintainer only to answer you, and not shared.
 - **This repository:** GitHub processes visits, issues, discussions and downloads under
   [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
   Do not put server logs, IP addresses or secrets in issues. [TESTING.md](../TESTING.md) shows how to redact.

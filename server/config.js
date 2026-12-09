@@ -288,7 +288,7 @@ export function sanitizeIncident(input, existing = null) {
 
 /* ---------------- SOC-конфіг (пороги, автоінциденти) ---------------- */
 
-const SOC_DEFAULTS = { autoIncidents: true, bruteThreshold: 300, suspectThreshold: 10, suspectAllow: [], hygieneHours: 24, notifyDowntime: true, retentionDays: 90, sweepMinutes: 5 };
+const SOC_DEFAULTS = { autoIncidents: true, bruteThreshold: 300, suspectThreshold: 10, suspectAllow: [], hygieneHours: 24, notifyDowntime: true, retentionDays: 90, incidentRetentionDays: 0, sweepMinutes: 5 };
 
 export function loadSoc() {
   try {
@@ -341,6 +341,8 @@ export function saveSoc(cfg) {
     hygieneHours: Number.isFinite(parseInt(cfg.hygieneHours, 10)) ? Math.max(0, Math.min(168, parseInt(cfg.hygieneHours, 10))) : SOC_DEFAULTS.hygieneHours,
     notifyDowntime: cfg.notifyDowntime !== false,
     retentionDays: Math.max(7, Math.min(3650, parseInt(cfg.retentionDays, 10) || SOC_DEFAULTS.retentionDays)),
+    // 0 — закриті інциденти зберігаються без обмеження (за замовчуванням: оновлення не видаляє нічиїх даних саме собою)
+    incidentRetentionDays: Number.isFinite(parseInt(cfg.incidentRetentionDays, 10)) ? Math.max(0, Math.min(3650, parseInt(cfg.incidentRetentionDays, 10))) : 0,
     sweepMinutes: Math.max(1, Math.min(120, parseInt(cfg.sweepMinutes, 10) || SOC_DEFAULTS.sweepMinutes)),
   };
   fs.mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 });
@@ -541,3 +543,50 @@ export function migrateAtRest() {
 }
 
 migrateAtRest();
+
+/* ---------------- Видалення старих закритих інцидентів (GDPR ст. 5(1)(e)) ---------------- */
+
+/** Повертає інциденти без закритих, що не оновлювались довше за `days` днів. Відкриті й у роботі не чіпає ніколи. */
+export function expireIncidents(list, days, now = Date.now()) {
+  if (!days || days <= 0) return list;
+  const cutoff = now - days * 86_400_000;
+  return list.filter((i) => i.status !== "closed" || (i.updatedAt ?? i.createdAt ?? now) >= cutoff);
+}
+
+/* ---------------- Стерти всі дані (CRA Annex I 2(m), GDPR ст. 17) ---------------- */
+
+/** Файли й теки, які створює LemonSees у каталозі конфігурації. Чужих файлів у теці не чіпаємо. */
+const OWN_FILES = ["hosts.json", "dbs.json", "incidents.json", "attestations.json", "audit.jsonl", "soc.json", "monitors.json", "fim-baseline.json", "ssh-hygiene.json", "network.json", "integrations.json", "rules.json", "agents.json"];
+const OWN_PATTERN = /^(hosts|dbs|incidents|attestations|audit|soc|monitors|fim-baseline|ssh-hygiene|network|integrations|rules|agents)\.(json|jsonl)\.(locked|tmp)-[0-9]+$/;
+const KEY_FILES = [".vault.key", "vault.key.os"];
+
+/**
+ * Видаляє всі дані й налаштування LemonSees: файли даних, згенерований TLS-сертифікат і, ОСТАННІМ, ключ сховища.
+ * Зашифровані файли, яких не вдалося видалити з диска фізично, без ключа не прочитати. Повертає імена видаленого.
+ */
+export function eraseAllData(dir = CONFIG_DIR) {
+  const removed = [];
+  const rm = (name) => {
+    const p = path.join(dir, name);
+    try {
+      if (!fs.existsSync(p)) return;
+      fs.rmSync(p, { recursive: true, force: true });
+      removed.push(name);
+    } catch {
+      /* файл зайнятий: повідомимо через залишок нижче */
+    }
+  };
+  let entries = [];
+  try {
+    entries = fs.readdirSync(dir);
+  } catch {
+    return { removed, left: [] };
+  }
+  for (const f of OWN_FILES) rm(f);
+  for (const f of entries) if (OWN_PATTERN.test(f)) rm(f);
+  rm("tls");
+  for (const f of KEY_FILES) rm(f);
+  const ours = new Set([...OWN_FILES, ...KEY_FILES, "tls"]);
+  const left = fs.readdirSync(dir).filter((f) => ours.has(f) || OWN_PATTERN.test(f));
+  return { removed, left };
+}

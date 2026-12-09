@@ -72,7 +72,7 @@ export default function TrafficPage() {
         lede={t("Пропускна здатність rx/tx, активні зʼєднання й топ віддалених вузлів. Дані з /proc/net/dev по SSH.")}
         action={
           <div className="flex items-center gap-2">
-            <select value={active ?? ""} onChange={(e) => setHostId(e.target.value)} className="mono rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[13px] outline-none focus:border-[var(--hairline-strong)]">
+            <select aria-label={t("Хост")} value={active ?? ""} onChange={(e) => setHostId(e.target.value)} className="mono rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[13px] outline-none focus:border-[var(--hairline-strong)]">
               {hosts.map((x) => <option key={x.id} value={x.id} className="bg-[var(--ink)]">{x.name}</option>)}
             </select>
             <GhostButton onClick={() => active && loadPeers(active)} disabled={peersLoading}>

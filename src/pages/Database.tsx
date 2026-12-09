@@ -496,7 +496,7 @@ function DataBrowser({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <select aria-label={t("Таблиця")}
           value={cur ? `${cur.schema}.${cur.name}` : ""}
           onChange={(e) => setCur(tables.find((tb) => `${tb.schema}.${tb.name}` === e.target.value) ?? null)}
           className="mono min-w-[160px] rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[13px] outline-none focus:border-[var(--hairline-strong)]"
@@ -612,7 +612,7 @@ function QueryConsole({ db, prefill }: { db: DbConn; prefill: string }) {
           spellCheck={false}
           className="mono min-h-[120px] w-full resize-y rounded-lg border border-[var(--hairline)] bg-[var(--code-bg)] p-3 text-[14px] leading-relaxed outline-none focus:border-[var(--hairline-strong)] focus:ring-1 focus:ring-[var(--ring)]"
         />
-        <div className="pointer-events-none absolute bottom-2 right-3 text-[12px] text-muted-foreground/60 font-medium">
+        <div className="pointer-events-none absolute bottom-2 right-3 text-[12px] text-muted-foreground font-medium">
           Ctrl+Enter
         </div>
       </div>
@@ -673,8 +673,9 @@ function ResultGrid({
   onEdit?: (e: { r: number; c: string } | null) => void;
   onSave?: (r: number, c: string, v: string) => void;
 }) {
+  const { t } = useI18n();
   return (
-    <div className="overflow-auto rounded-lg border border-[var(--hairline)]">
+    <div tabIndex={0} role="region" aria-label={t("Результат запиту")} className="overflow-auto rounded-lg border border-[var(--hairline)]">
       <table className="data-table w-full border-collapse text-left text-[14px]">
         <thead>
           <tr className="border-b border-[var(--hairline)] bg-[color-mix(in_oklab,var(--foreground)_3%,transparent)]">
@@ -714,7 +715,7 @@ function ResultGrid({
                         className="mono w-full min-w-[80px] rounded border border-[var(--primary)]/50 bg-[var(--code-bg)] px-1 py-0.5 text-[14px] outline-none"
                       />
                     ) : (
-                      <span className={nullish ? "text-muted-foreground/50 italic" : ""}>{text}</span>
+                      <span className={nullish ? "text-muted-foreground italic" : ""}>{text}</span>
                     )}
                   </td>
                 );
@@ -772,7 +773,7 @@ function EnginePicker({ value, onPick }: { value: string; onPick: (id: string) =
                         ? "border-[var(--primary)]/60 bg-[color-mix(in_oklab,var(--primary)_14%,transparent)] text-[var(--primary)]"
                         : usable
                           ? "border-[var(--hairline)] text-foreground/90 hover:border-[var(--hairline-strong)]"
-                          : "border-[var(--hairline)] text-muted-foreground/70"
+                          : "border-[var(--hairline)] text-muted-foreground"
                     }`}
                     title={usable ? e.label : t("Поки без драйвера / хмарна")}
                   >

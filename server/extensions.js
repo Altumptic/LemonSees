@@ -211,6 +211,7 @@ export function mountExtensions(app, ctx) {
         { id: "ssh", target: "your servers (SSH)", purpose: "telemetry, scans, terminal", when: "always, for configured hosts", enabled: ctx.hosts().length > 0 },
         { id: "geoip", target: GEO_PROVIDER, purpose: "country/ISP of attacker IPs", when: "opt-in (Settings → SOC)", enabled: null },
         { id: "egress", target: "https://api.ipify.org", purpose: "show which IP servers see", when: "only when you press the button", enabled: false },
+        { id: "updates", target: "https://api.github.com", purpose: "check for a newer LemonSees release", when: "only when you press the button (Settings → About)", enabled: false },
         { id: "uptime", target: "your monitored URLs", purpose: "uptime checks", when: "for configured monitors", enabled: (ctx.monitorCount?.() ?? 0) > 0 },
         ...integrations.filter((i) => i.enabled).map((i) => ({ id: i.id, target: i.name, purpose: CATALOG[i.type].dir === "in" ? "import agents/alerts" : "forward alerts", when: "configured integration", enabled: true })),
       ],

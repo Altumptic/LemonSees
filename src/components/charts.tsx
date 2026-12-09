@@ -354,7 +354,7 @@ export function Donut({
               </span>
               <span className="num shrink-0 text-muted-foreground">
                 {it.value}
-                <span className="ml-1.5 text-[12px] opacity-70">{total ? Math.round((it.value / total) * 100) : 0}%</span>
+                <span className="ml-1.5 text-[12px]">{total ? Math.round((it.value / total) * 100) : 0}%</span>
               </span>
             </li>
           ))}

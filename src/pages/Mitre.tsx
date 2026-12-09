@@ -50,7 +50,7 @@ export default function MitrePage() {
                   <div key={tac.id} className="flex flex-col gap-1.5">
                     <div className={`rounded-xl px-2.5 py-2.5 ${tac.count ? "bg-[var(--fg-display)] text-[var(--background)]" : "bg-[var(--surface-raised)] text-muted-foreground"}`}>
                       <div className="text-[12.5px] font-semibold leading-tight">{tac.name}</div>
-                      <div className="mt-1 flex items-center justify-between text-[11px] opacity-75">
+                      <div className="mt-1 flex items-center justify-between text-[11px]">
                         <span className="mono">{tac.id}</span>
                         <span className="num">{tac.count}</span>
                       </div>
@@ -59,16 +59,17 @@ export default function MitrePage() {
                       .filter((tech) => tech.tactic === tac.id)
                       .map((tech) => {
                         const hit = tac.techniques.find((x) => x.t.id === tech.id)?.count ?? 0;
-                        const a = hit ? 18 + (hit / max) * 70 : 0;
+                        // Насиченість до 50%: на таких тонах темний текст має контраст ≥ 4.5:1 (WCAG 2.2 AA), білий не потрібен
+                        const a = hit ? 14 + (hit / max) * 36 : 0;
                         return (
                           <button
                             key={tech.id}
                             onClick={() => hit && setFocus(tech.id)}
-                            className={`rounded-lg border px-2 py-2 text-left transition-transform ${hit ? "border-transparent hover:-translate-y-0.5" : "border-[var(--hairline)] opacity-70"}`}
+                            className={`rounded-lg border px-2 py-2 text-left transition-transform ${hit ? "border-transparent hover:-translate-y-0.5" : "border-dashed border-[var(--hairline-strong)]"}`}
                             style={{ background: hit ? `color-mix(in oklab, var(--primary) ${a}%, var(--surface))` : "var(--surface)" }}
                           >
-                            <div className={`text-[12px] leading-snug ${hit && a > 50 ? "text-white" : ""}`}>{tech.name}</div>
-                            <div className={`mono mt-1 flex justify-between text-[10.5px] ${hit && a > 50 ? "text-white/80" : "text-muted-foreground"}`}>
+                            <div className={`text-[12px] leading-snug ${hit ? "font-medium text-[var(--fg-display)]" : "text-muted-foreground"}`}>{tech.name}</div>
+                            <div className={`mono mt-1 flex justify-between text-[10.5px] ${hit ? "text-[var(--fg-display)]" : "text-muted-foreground"}`}>
                               <span>{tech.id}</span>
                               {hit > 0 && <span className="num">×{hit}</span>}
                             </div>

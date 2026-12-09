@@ -72,8 +72,10 @@ export default function RulesPage() {
             {rules.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-4 py-3.5">
                 <button
+                  type="button"
                   role="switch"
                   aria-checked={r.enabled}
+                  aria-label={`${t("Правило увімкнено")}: ${r.name}`}
                   onClick={() => persist(rules.map((x) => (x.id === r.id ? { ...x, enabled: !x.enabled } : x)))}
                   className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${r.enabled ? "bg-[var(--primary)]" : "bg-[var(--hairline-strong)]"}`}
                 >
@@ -202,7 +204,7 @@ function RuleForm({ initial, hosts, onClose, onSave }: { initial: Partial<Detect
           </div>
         </L>
         <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[var(--surface-raised)] p-3 sm:col-span-2">
-          <select value={testHost} onChange={(e) => setTestHost(e.target.value)} className={`${inputCls} w-auto`}>
+          <select aria-label={t("Хост для перевірки")} value={testHost} onChange={(e) => setTestHost(e.target.value)} className={`${inputCls} w-auto`}>
             {hosts.map((h) => (
               <option key={h.id} value={h.id}>{h.name}</option>
             ))}

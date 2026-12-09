@@ -72,6 +72,11 @@ if (!gotLock) {
     }
   }
   process.env.SHOK_CONFIG_DIR = configDir;
+  // Після «Стерти всі дані» двигун просить перезапуск: новий запуск починається з чистого стану й нового ключа
+  globalThis.__lemonseesRelaunch = () => {
+    app.relaunch();
+    app.exit(0);
+  };
 
   // Міграція конфігу зі старого імені (ШОК → LemonSees), щоб не втратити хости
   try {

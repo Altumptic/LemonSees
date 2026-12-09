@@ -161,6 +161,8 @@ export const api = {
 
   outbound: () => req<{ route: string; killSwitch: boolean; telemetry: string; items: { id: string; target: string; purpose: string; when: string; enabled: boolean | null }[] }>("/api/security/outbound"),
   backupExport: (settings: unknown, passphrase: string) => req<Record<string, unknown>>("/api/backup/export", { method: "POST", body: JSON.stringify({ settings, passphrase }) }),
+  checkUpdates: () => req<{ current: string; channel: string; checkedAt: string; newer: boolean; latest: { version: string; url: string; publishedAt: string; prerelease: boolean } | null }>("/api/updates/check", { method: "POST" }),
+  eraseAllData: (confirm: string) => req<{ ok: boolean; removed: number; left: string[]; restarting: boolean }>("/api/data/erase", { method: "POST", body: JSON.stringify({ confirm }) }),
   backupImport: (blob: unknown, passphrase: string) => req<{ settings: Record<string, unknown>; soc: SocConfig | null; exportedAt: string }>("/api/backup/import", { method: "POST", body: JSON.stringify({ blob, passphrase }) }),
 
   // Інтеграції
