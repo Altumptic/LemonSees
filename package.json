@@ -161,7 +161,7 @@
     "selfsigned": "^5.5.0",
     "sql.js": "^1.16.0",
     "ssh2": "^1.16.0",
-    "undici": "^6.29.1",
+    "undici": "^6.29.2",
     "ws": "^8.23.0"
   },
   "devDependencies": {
