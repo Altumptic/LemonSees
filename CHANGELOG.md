@@ -1,5 +1,20 @@
 # Changelog
 
+## v3.7.0-rc.2 — 2026-12-09 (release candidate)
+
+Pre-release: dependency updates on top of 3.7.0-rc.1, no new features and no change in behaviour. The 7-day public soak
+(PSB versioning §4.2) restarts with this candidate.
+
+### Changed
+- **Dependencies** (Dependabot #41 #43 #46 #49–#54, applied together): `ioredis` 6.1.1, `mongodb` 7.10.0, `mysql2`
+  3.26.4, `sql.js` 1.17.0, `undici` 6.29.2, `ws` 8.23.1, `lucide-react` 1.89.0; build tools `electron` 45.7.0, `vite`
+  8.4.2, `@vitejs/plugin-react` 6.3.1, type packages; release workflow `sigstore/cosign-installer` 4.1.4.
+  `npm audit --omit=dev`: 0 vulnerabilities. THIRD-PARTY-LICENSES.md regenerated.
+
+### Known issues
+- Same as 3.7.0-rc.1 below (build-tool `glob` advisory, validation on one real host, unsigned Windows/macOS builds,
+  `AUDIT:NONE`).
+
 ## v3.7.0-rc.1 — 2026-12-09 (release candidate)
 
 Pre-release: it becomes 3.7.0 after a public soak of at least 7 days (PSB versioning §4.2) if no problem is found. It
