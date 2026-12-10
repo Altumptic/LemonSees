@@ -189,7 +189,7 @@ Keyboard: <kbd>Ctrl</kbd>+<kbd>K</kbd> search · <kbd>Ctrl</kbd>+<kbd>B</kbd> si
 
 ## 🔐 Security
 
-Altumptic Product Security Baseline class **PSB-B**. Read before deploying:
+Strata, the Altumptic Product Security Baseline, class **PSB-B**. Read before deploying:
 
 - [Security design notes](docs/security/SECURITY-NOTES.md) — trust boundaries, cryptography, data inventory, known limits
 - [Threat model & non-goals](docs/security/THREAT-MODEL.md)
