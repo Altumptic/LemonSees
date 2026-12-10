@@ -69,7 +69,7 @@ server; no data is sent to Altumptic.
   Elastic/OpenSearch, Syslog CEF, PagerDuty. In: **Wazuh** agents and alerts.
 - **Optional agent** — one read-only `sh` script, no root, pull (over SSH) or push (HTTPS + per-agent token).
 - **Comfortable** — clickable breadcrumbs, global host switcher, alerts inbox, <kbd>Ctrl</kbd>+<kbd>K</kbd> palette,
-  `g`-shortcuts, customisable overview, Ivory & Graphite themes, 80–150 % UI scale, EN · UK · RU · PL · ZH.
+  `g`-shortcuts, customisable overview, Paper & Ink themes (Altumptic brand, WCAG 2.2 AA contrast), 80–150 % UI scale, EN · UK · RU · PL · ZH.
 
 <table>
 <tr>
@@ -86,7 +86,7 @@ server; no data is sent to Altumptic.
 </tr>
 <tr>
 <td><img src=".github/assets/screens/compliance.png" alt="Compliance" /><br/><sub><b>Compliance</b> evidence</sub></td>
-<td><img src=".github/assets/screens/overview-dark.png" alt="Graphite theme" /><br/><sub><b>Graphite</b> theme</sub></td>
+<td><img src=".github/assets/screens/overview-dark.png" alt="Ink theme" /><br/><sub><b>Ink</b> (dark) theme</sub></td>
 </tr>
 </table>
 
