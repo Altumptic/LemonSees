@@ -41,7 +41,7 @@ IP addresses: redact them first.
 - [Threat model and non-goals](docs/security/THREAT-MODEL.md)
 - [Verify a release](docs/security/VERIFY.md) — SHA256SUMS, Sigstore signature, GitHub attestation, SBOM
 
-Product class under the Altumptic Product Security Baseline: **PSB-B**. Independent audit: **none yet** (`AUDIT:NONE`).
+Product class under Strata, the Altumptic Product Security Baseline: **PSB-B**. Independent audit: **none yet** (`AUDIT:NONE`).
 
 ## Supported versions
 
