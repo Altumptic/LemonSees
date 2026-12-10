@@ -118,36 +118,37 @@ async function shots() {
 /* ---------------- Галерея Product Hunt ---------------- */
 
 const GALLERY = [
-  { file: "01-overview", shot: "overview", kicker: "Agentless SOC platform", title: "The calm SOC.", sub: "Agentless security operations over SSH — SIEM, EDR, NDR, CTI, SOAR and GRC in one quiet, beautiful console." },
+  { file: "01-overview", shot: "overview", kicker: "Agentless SOC platform", title: "The calm SOC.", sub: "Security operations over the SSH login you already have — SIEM, EDR, NDR, CTI, SOAR and GRC views in one quiet console. Nothing installed on your servers." },
   { file: "02-analytics", shot: "analytics", kicker: "SOC analytics", title: "See the shape of every alert.", sub: "Alert volume by severity, MTTA / MTTR, activity heatmaps and analyst workload — out of the box." },
   { file: "03-mitre", shot: "mitre", kicker: "MITRE ATT&CK", title: "Every incident, mapped.", sub: "Detections land on the ATT&CK matrix automatically, so you see which attack stages are hot." },
   { file: "04-threats", shot: "threats", kicker: "Threat intelligence", title: "Who is knocking, and from where.", sub: "Brute-force sources with geo-IP, targeted usernames and successful logins you should double-check." },
-  { file: "05-compliance", shot: "compliance", kicker: "GRC", title: "Compliance you can show an auditor.", sub: "CIS, NIST, ISO 27001 and GDPR controls — automated over SSH, attested by humans, exported as reports." },
+  { file: "05-compliance", shot: "compliance", kicker: "GRC", title: "Evidence, not badges.", sub: "CIS, NIST, ISO 27001 and GDPR controls — checked over SSH, attested by people, exported as reports. Alignment, not certification." },
   { file: "07-privacy", shot: "privacy", kicker: "Privacy by design", title: "Your IP stays yours.", sub: "Route SSH and every outbound call through Tor, a VPN gateway or a proxy — with a kill switch, no DNS leaks and AES-256 secrets at rest." },
   { file: "08-integrations", shot: "integrations", kicker: "Works alone. Plays well with others.", title: "Datadog, Slack, Wazuh and more.", sub: "Forward alerts to Datadog, Splunk, Elastic, Syslog CEF, PagerDuty or chat — or pull agents and alerts from the Wazuh you already run." },
   { file: "09-flow", shot: "analytics-flow", kicker: "Deeper analytics", title: "Follow every alert to its end.", sub: "Sankey flows, response SLA gauges, handling funnels and a half-year activity calendar — built in, no plugins." },
-  { file: "06-dark", shot: "overview-dark", kicker: "Web · Windows · Linux", title: "Runs where you work.", sub: "Self-host the web app, or grab the portable desktop build. Ivory and Graphite themes, scales to any screen." },
+  { file: "06-dark", shot: "overview-dark", kicker: "Web · Windows · Linux · macOS", title: "Runs where you work.", sub: "Self-host the web app, or install the desktop app for Windows, Linux or macOS. Paper and Ink themes, WCAG 2.2 AA contrast." },
 ];
 
 function galleryHtml(g, img) {
   const dark = g.shot.includes("dark");
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-  @font-face{font-family:Serif;src:url("${path.join(ROOT, "node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2").replace(/\\/g, "/")}") format("woff2");font-weight:200 900}
-  @font-face{font-family:Sans;src:url("${path.join(ROOT, "node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2").replace(/\\/g, "/")}") format("woff2");font-weight:100 1000}
+  @font-face{font-family:Serif;src:url("${path.join(ROOT, "node_modules/@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2").replace(/\\/g, "/")}") format("woff2");font-weight:200 800}
+  @font-face{font-family:Sans;src:url("${path.join(ROOT, "node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2").replace(/\\/g, "/")}") format("woff2");font-weight:100 900}
+  @font-face{font-family:Brand;src:url("${path.join(ROOT, "node_modules/@fontsource-variable/syne/files/syne-latin-wght-normal.woff2").replace(/\\/g, "/")}") format("woff2");font-weight:400 800}
   *{box-sizing:border-box}html,body{margin:0;width:1270px;height:760px;overflow:hidden}
-  body{background:${dark ? "#1a1917" : "#f0eee6"};font-family:Sans,system-ui;color:${dark ? "#ecebe4" : "#1f1e1d"};position:relative}
-  .glow{position:absolute;inset:0;background:radial-gradient(60% 55% at 85% 10%, ${dark ? "rgba(217,119,87,.18)" : "rgba(193,95,60,.14)"}, transparent 70%)}
+  body{background:${dark ? "#141614" : "#ece7dd"};font-family:Sans,system-ui;color:${dark ? "#ece7dd" : "#191c1a"};position:relative}
+  .glow{position:absolute;inset:0;background:radial-gradient(60% 55% at 85% 10%, ${dark ? "rgba(224,135,92,.16)" : "rgba(201,109,66,.13)"}, transparent 70%)}
   .copy{position:absolute;left:64px;top:64px;width:400px}
-  .brand{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:600;letter-spacing:-.01em}
+  .brand{display:flex;align-items:center;gap:12px;font-family:Brand,Sans;font-size:17px;font-weight:650;letter-spacing:-.01em}
   .brand img{width:36px;height:36px}
-  .kicker{margin-top:56px;color:${dark ? "#d97757" : "#c15f3c"};font-size:16px;font-weight:600;letter-spacing:.01em}
-  h1{font-family:Serif;font-weight:500;font-size:52px;line-height:1.06;letter-spacing:-.02em;margin:14px 0 0;color:${dark ? "#faf9f5" : "#141413"}}
-  p{font-size:19px;line-height:1.5;color:${dark ? "#a6a399" : "#6b6963"};margin:22px 0 0}
-  .foot{position:absolute;left:64px;bottom:56px;font-size:14px;color:${dark ? "#a6a399" : "#6b6963"}}
+  .kicker{margin-top:56px;color:${dark ? "#e0875c" : "#984b2a"};font-size:16px;font-weight:600;letter-spacing:.01em}
+  h1{font-family:Serif;font-weight:500;font-size:52px;line-height:1.06;letter-spacing:-.02em;margin:14px 0 0;color:${dark ? "#f6f2ea" : "#111311"}}
+  p{font-size:19px;line-height:1.5;color:${dark ? "#a8aba2" : "#565a53"};margin:22px 0 0}
+  .foot{position:absolute;left:64px;bottom:56px;font-size:14px;color:${dark ? "#a8aba2" : "#565a53"}}
   .shot{position:absolute;left:510px;top:70px;width:1080px;border-radius:18px;overflow:hidden;
-    box-shadow:0 40px 80px -30px rgba(31,30,29,${dark ? ".8" : ".35"}),0 0 0 1px ${dark ? "#34332f" : "#e2dfd3"}}
-  .bar{height:30px;background:${dark ? "#262624" : "#fffefb"};display:flex;align-items:center;gap:7px;padding:0 14px;border-bottom:1px solid ${dark ? "#34332f" : "#e8e5da"}}
-  .bar i{width:10px;height:10px;border-radius:50%;background:${dark ? "#46443f" : "#d6d2c4"}}
+    box-shadow:0 40px 80px -30px rgba(20,16,10,${dark ? ".8" : ".3"}),0 0 0 1px ${dark ? "#323632" : "#d6cfc1"}}
+  .bar{height:30px;background:${dark ? "#212422" : "#fffdf9"};display:flex;align-items:center;gap:7px;padding:0 14px;border-bottom:1px solid ${dark ? "#323632" : "#e0dacd"}}
+  .bar i{width:10px;height:10px;border-radius:50%;background:${dark ? "#454a45" : "#cdc5b5"}}
   .shot img{display:block;width:100%}
   </style></head><body><div class="glow"></div>
   <div class="copy">
