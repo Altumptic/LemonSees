@@ -33,7 +33,7 @@ test("homebrew cask: both dmg checksums, stable livecheck, zap lists only the co
   assert.ok(!/auto_updates/.test(c));
   const zap = [...c.matchAll(/^\s*zap\s+trash:\s*(.+)$/gm)];
   assert.equal(zap.length, 1);
-  assert.equal(zap[0][1].trim(), '"~/Library/Application Support/lemonsees/config"');
+  assert.equal(zap[0][1].trim(), '"~/Library/Application Support/LemonSees/config"');
 });
 
 test("AUR: PKGBUILD and .SRCINFO carry the same version, source and checksum; no sandbox switch-off", () => {
@@ -181,5 +181,16 @@ test("CLI: writes files, exits 1 and writes nothing on a pre-release or when --o
     assert.equal(run(["--version", V, "--sums", path.join(out, "missing"), "--out", out]).status, 1);
   } finally {
     fs.rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test("docs/INSTALL.md and packaging READMEs: every relative link points to an existing file", () => {
+  for (const doc of ["docs/INSTALL.md", "packaging/README.md", "packaging/linux/README.md"]) {
+    const dir = path.dirname(path.join(root, doc));
+    const text = fs.readFileSync(path.join(root, doc), "utf8");
+    for (const m of text.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)) {
+      if (/^[a-z]+:/i.test(m[1])) continue;
+      assert.ok(fs.existsSync(path.join(dir, m[1])), `${doc}: broken link ${m[1]}`);
+    }
   }
 });

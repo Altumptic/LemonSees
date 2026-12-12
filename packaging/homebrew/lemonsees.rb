@@ -24,7 +24,7 @@ cask "lemonsees" do
   app "LemonSees.app"
 
   # Only LemonSees' own settings and data (hosts, incidents, vault key). Nothing else is touched.
-  zap trash: "~/Library/Application Support/lemonsees/config"
+  zap trash: "~/Library/Application Support/LemonSees/config"
 
   caveats <<~EOS
     This build is not code-signed or notarized (documented exception in docs/security/SECURITY-NOTES.md).

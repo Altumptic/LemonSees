@@ -104,8 +104,8 @@ then open <http://127.0.0.1:5199>. To listen on a network you must set an access
 
 ### Docker
 
-Container deployment (image, compose, reverse proxy, Tor sidecar) is described in [deploy/WEB.md](deploy/WEB.md).
-Quick local start from a source checkout:
+The `Dockerfile` in the repository root builds the image (data volume `/data`); network settings are in the README
+section "Web mode on a network". Quick local start from a source checkout:
 
 ```bash
 docker build -t lemonsees .
@@ -154,8 +154,8 @@ Web mode and Docker stop the engine instead of restarting.
 
 **Where the data is** (desktop app, not portable): the `config` folder inside the Electron profile directory. From
 the code (`electron/main.js`, `server/config.js`) and Electron's defaults, this is expected to be
-`%APPDATA%\lemonsees\config` on Windows, `~/Library/Application Support/lemonsees/config` on macOS and
-`~/.config/lemonsees/config` on Linux. These paths are derived, not checked on a released build: if you are unsure,
+`%APPDATA%\LemonSees\config` on Windows, `~/Library/Application Support/LemonSees/config` on macOS and
+`~/.config/LemonSees/config` on Linux (Electron names the profile folder after `productName`). These paths are derived, not checked on a released build: if you are unsure,
 use the in-app erase above. Web mode uses `SHOK_CONFIG_DIR` (default `./config`); the Docker image uses `/data`.
 Manual deletion of files is not secure erasure on SSD or journalled disks; the secrets are encrypted with the vault
 key, which is why the in-app erase removes the key last.
