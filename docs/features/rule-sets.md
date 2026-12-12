@@ -22,7 +22,7 @@ metadata:
 rules:
   - id: ssh-root-accepted       # required: [a-z0-9][a-z0-9._-]{0,37}
     name: Успішний вхід root по SSH   # required, <= 120
-    pattern: sshd.*Accepted \S+ for root from   # required, <= 500 bytes, Rust regex syntax
+    pattern: sshd.*Accepted \S+ for root from   # required, <= 500 characters, Rust regex syntax
     source: journal             # journal (default) | file
     path: /var/log/auth.log     # only with source: file; absolute
     threshold: 1                # integer 1..1000000, default 1
@@ -41,11 +41,11 @@ Limits: file 256 KiB, 100 rules per file, 200 rules stored in total (the Rust co
 
 ## Export
 
-Rules page, **Export set**: choose rules, set a name and optional author, download `lemonsees-rules.yaml`. The ids in the file are the local ids without a namespace prefix.
+Rules page, **Export rule set**: choose rules, set a name and optional author, download `lemonsees-rules.yaml`. The ids in the file are the local ids without a namespace prefix.
 
 ## Import
 
-Rules page, **Import set**, pick a file. The engine parses and validates it and shows a preview. Nothing is saved yet. Each rule is one of:
+Rules page, **Import rule set**, pick a file. The engine parses and validates it and shows a preview. Nothing is saved yet. Each rule is one of:
 
 | Status | Meaning | Selected by default |
 |---|---|---|

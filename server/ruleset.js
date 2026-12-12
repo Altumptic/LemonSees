@@ -24,7 +24,7 @@ const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const RULE_KEYS = ["id", "name", "source", "path", "pattern", "threshold", "windowMin", "groupBy", "severity", "technique", "category"];
 const META_KEYS = ["name", "author", "version", "created", "sha256", "description"];
 const TOP_KEYS = ["apiVersion", "kind", "metadata", "rules"];
-const BAD_CHARS = /[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩﻿]/;
+const BAD_CHARS = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/;
 const ID_RE = /^[a-z0-9][a-z0-9._-]{0,37}$/;
 const MAX_DEPTH = 6;
 

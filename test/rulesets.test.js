@@ -297,3 +297,11 @@ test("a rule that is valid for the Rust engine but not for JS (inline flag) can 
   const res = await call("PUT /api/rules", { rules: [{ id: "ci", name: "ci", pattern: "(?i)root", threshold: 1, windowMin: 5 }] });
   assert.equal(res.status, 200);
 });
+
+test("hidden characters (soft hyphen, word joiner, C1, line separator, bidi isolates) are rejected in text fields", () => {
+  for (const ch of ["­", "⁠", "\u0085", " ", "⁦", "​", "‮", "﻿"]) {
+    const p = rs.parseRuleSet(file(`  - {id: x, name: "A${ch}B", pattern: foo}\n`));
+    assert.equal(p.rules[0].rule, null, `U+${ch.codePointAt(0).toString(16)}`);
+    assert.match(p.rules[0].error, /приховані/);
+  }
+});
