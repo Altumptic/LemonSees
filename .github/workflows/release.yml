@@ -153,7 +153,7 @@ jobs:
             echo
             echo '### Rust core (WebAssembly) checksum'
             echo
-            echo 'Built on the Linux runner of this workflow; rebuild and compare as described in docs/security/VERIFY.md. Bit-for-bit reproducibility is NOT claimed unless the "WASM reproducibility" CI job is green.'
+            echo 'Built on the Linux runner of this workflow; rebuild and compare as described in docs/security/VERIFY.md. Bit-for-bit reproducibility is NOT claimed.'
             echo
             echo '```'
             cat artifacts/*-core.wasm.sha256

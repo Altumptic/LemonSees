@@ -8,13 +8,13 @@
 //   GrantFileProtocolExtraPrivileges stays OFF: the UI is loaded from http://127.0.0.1, never from file://.
 //   EnableCookieEncryption / LoadBrowserProcessSpecificV8Snapshot: left at the Electron default (no change of behaviour).
 //
-// This hook cannot be proven without a real packaged build: see "Caveats" in docs/security/VERIFY.md.
+// This hook cannot be proven without a real packaged build: see the "Caveat" at the end of docs/security/VERIFY.md, section 8.
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
 const { FuseV1Options, FuseVersion, flipFuses, getCurrentFuseWire } = require("@electron/fuses");
 
-/** The fuse configuration. Exported so a unit test can pin it (test/fuses.test.js). */
+/** The fuse configuration. Exported so a unit test can pin it (test/supplychain.test.js). */
 const fuseConfig = Object.freeze({
   version: FuseVersion.V1,
   [FuseV1Options.RunAsNode]: false, // ELECTRON_RUN_AS_NODE: the executable cannot be used as a plain Node interpreter
