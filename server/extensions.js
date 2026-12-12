@@ -17,7 +17,7 @@ import {
 import { setNetConfig, egressCheck, getNetConfig, proxyEnabled } from "./netproxy.js";
 import { vaultInfo, encryptBackup, decryptBackup } from "./vault.js";
 import { GEO_PROVIDER } from "./geoip.js";
-import { CATALOG, sanitizeIntegration, dispatch, wazuhPull } from "./integrations.js";
+import { CATALOG, sanitizeIntegration, dispatch, wazuhPull, integrationDestinations } from "./integrations.js";
 import { AGENT_VERSION, installCommand, uninstallCommand, statusCommand, parseStatus, newAgentToken, sanitizeSample } from "./agent.js";
 import { authEnabled } from "./auth.js";
 
@@ -213,7 +213,7 @@ export function mountExtensions(app, ctx) {
         { id: "egress", target: "https://api.ipify.org", purpose: "show which IP servers see", when: "only when you press the button", enabled: false },
         { id: "updates", target: "https://api.github.com", purpose: "check for a newer LemonSees release", when: "only when you press the button (Settings → About)", enabled: false },
         { id: "uptime", target: "your monitored URLs", purpose: "uptime checks", when: "for configured monitors", enabled: (ctx.monitorCount?.() ?? 0) > 0 },
-        ...integrations.filter((i) => i.enabled).map((i) => ({ id: i.id, target: i.name, purpose: CATALOG[i.type].dir === "in" ? "import agents/alerts" : "forward alerts", when: "configured integration", enabled: true })),
+        ...integrations.filter((i) => i.enabled).map((i) => ({ id: i.id, target: `${i.name} → ${integrationDestinations(i).join(", ") || "?"}`, purpose: CATALOG[i.type].dir === "in" ? "import agents/alerts (read-only)" : "forward alerts", when: CATALOG[i.type].dir === "in" ? "every 5 min + on Test (configured integration)" : "on matching events (configured integration)", enabled: true })),
       ],
     });
   });
@@ -259,7 +259,7 @@ export function mountExtensions(app, ctx) {
       if (CATALOG[i.type].dir === "in") {
         const r = await wazuhPull(i.config);
         wazuhCache.set(i.id, r);
-        setStatus(i.id, { ok: true, info: `${r.agents.length} agents · ${r.alerts.length} alerts` });
+        setStatus(i.id, { ok: true, info: `${r.agents.length} agents · ${r.alerts.length} alerts${r.truncated ? " (truncated)" : ""}` });
         return res.json({ ok: true, agents: r.agents.length, alerts: r.alerts.length });
       }
       const [r] = await dispatch([i], { kind: "test", severity: "info", title: "LemonSees test", text: "Тестова подія від LemonSees by Altumptic — інтеграція працює." }, { force: true, onStatus: setStatus });
@@ -281,6 +281,7 @@ export function mountExtensions(app, ctx) {
         setStatus(i.id, { ok: true, info: `${r.agents.length} agents · ${r.alerts.length} alerts` });
         for (const a of r.alerts) {
           if (a.level < 12 || knownAlerts.has(a.id)) continue;
+          if (knownAlerts.size >= 5000) knownAlerts.delete(knownAlerts.values().next().value);
           knownAlerts.add(a.id);
           ctx.addIncident({
             title: `Wazuh: ${a.rule}${a.agent ? ` (${a.agent})` : ""}`,
