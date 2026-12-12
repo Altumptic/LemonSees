@@ -490,3 +490,24 @@ test("kill switch: with an unreachable proxy, Wazuh pulls and ntfy/Matrix sends 
     await m.close();
   }
 });
+
+test("ntfy and Matrix: a redirect is refused and the token never reaches the redirect target", async () => {
+  const target = await mock((r, res) => send(res, 200, {}));
+  const m = await mock((r, res) => {
+    res.writeHead(307, { location: target.url + "/steal" });
+    res.end();
+  });
+  try {
+    const n = sanitizeIntegration({ type: "ntfy", config: { url: m.url + "/t", token: "tk_redirect_secret" } });
+    const x = sanitizeIntegration({ type: "matrix", config: { homeserver: m.url, roomId: "!a:b", token: "syt_redirect_secret" } });
+    const out = await dispatch([n, x], EV, { force: true });
+    for (const o of out) {
+      assert.equal(o.ok, false);
+      assert.match(o.error, /перенаправлення заборонено/);
+    }
+    assert.equal(target.reqs.length, 0);
+  } finally {
+    await m.close();
+    await target.close();
+  }
+});
