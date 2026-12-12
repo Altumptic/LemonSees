@@ -1,0 +1,166 @@
+name: Docker image
+
+# Web-mode image: ghcr.io/altumptic/lemonsees (linux/amd64 + linux/arm64).
+#   • tag vX.Y.Z[-rc.N]  -> smoke test, multi-arch build, push to GHCR, cosign keyless signature,
+#                           buildkit provenance (mode=max) and SBOM attestations, CycloneDX SBOM signed as an attestation
+#   • workflow_dispatch  -> dry run: same smoke test and multi-arch build, NOTHING is pushed, nothing is signed
+# There is no pull_request trigger on purpose: a workflow that can push packages must not run on untrusted code.
+# A pre-release (any tag with a "-") only gets its exact version tag, never "latest" (PSB versioning 2).
+# Verification: docs/deploy/WEB.md ("Verify the image") and docs/security/VERIFY.md.
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/altumptic/lemonsees
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write # push to GHCR; the login step below runs only for a tag
+      id-token: write # OIDC token for keyless cosign (no long-lived secrets)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compute version, tags and build metadata
+        id: meta
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          PKG=$(node -p "require('./package.json').version")
+          PUSH=false
+          if [ "$REF_TYPE" = "tag" ]; then
+            [ "$REPO" = "Altumptic/LemonSees" ] || { echo "::error::images are published only from Altumptic/LemonSees"; exit 1; }
+            echo "$REF_NAME" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$' || { echo "::error::tag $REF_NAME is not vX.Y.Z or vX.Y.Z-(alpha|beta|rc).N"; exit 1; }
+            node scripts/check-version.mjs "$REF_NAME"   # tag == package.json == lockfile == CHANGELOG (Strata 1.1)
+            V="${REF_NAME#v}"
+            PUSH=true
+            TAGS="$IMAGE:$V"
+            case "$V" in *-*) ;; *) TAGS="$TAGS"$'\n'"$IMAGE:latest" ;; esac   # only a stable release becomes latest
+          else
+            V="$PKG"
+            TAGS="lemonsees:dry-run"
+          fi
+          {
+            echo "version=$V"
+            echo "push=$PUSH"
+            echo "commit=$(git rev-parse HEAD)"
+            echo "date=$(git show -s --format=%cI HEAD)"
+            echo "tags<<EOF"
+            echo "$TAGS"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          echo "Tags: $TAGS (push=$PUSH)"
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Smoke test on amd64 before anything is published: the image starts read-only, as non-root, and reports healthy.
+      - name: Build amd64 image for the smoke test
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: lemonsees:smoke
+          build-args: |
+            VERSION=${{ steps.meta.outputs.version }}
+            COMMIT=${{ steps.meta.outputs.commit }}
+            BUILD_DATE=${{ steps.meta.outputs.date }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=min
+      - name: Smoke test (read-only, cap_drop ALL, non-root, HEALTHCHECK)
+        run: |
+          set -euo pipefail
+          docker run -d --name smoke --init --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+            -e LEMONSEES_TOKEN=smoke-test-token-not-a-secret -p 127.0.0.1:5199:5199 lemonsees:smoke
+          for i in $(seq 1 30); do
+            S=$(docker inspect --format '{{.State.Health.Status}}' smoke)
+            [ "$S" = healthy ] && break
+            sleep 3
+          done
+          docker logs smoke
+          [ "$S" = healthy ] || { echo "::error::container is $S"; exit 1; }
+          [ "$(docker exec smoke id -u)" != 0 ] || { echo "::error::runs as root"; exit 1; }
+          docker exec smoke node server/index.js --version
+          curl -fsS http://127.0.0.1:5199/api/info | grep -q '"vendor":"Altumptic"'
+          docker rm -f smoke
+
+      - name: Log in to GHCR
+        if: steps.meta.outputs.push == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build multi-arch image (push only for a tag)
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: ${{ steps.meta.outputs.push == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          provenance: mode=max
+          sbom: true
+          build-args: |
+            VERSION=${{ steps.meta.outputs.version }}
+            COMMIT=${{ steps.meta.outputs.commit }}
+            BUILD_DATE=${{ steps.meta.outputs.date }}
+          cache-from: type=gha
+
+      - name: CycloneDX SBOM of the pushed image (syft)
+        if: steps.meta.outputs.push == 'true'
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+          registry-username: ${{ github.actor }}
+          registry-password: ${{ secrets.GITHUB_TOKEN }}
+          format: cyclonedx-json
+          output-file: lemonsees-image.cdx.json
+          upload-artifact: true
+          upload-release-assets: false
+          dependency-snapshot: false
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        if: steps.meta.outputs.push == 'true'
+
+      - name: Sign the image and attach the SBOM (cosign keyless, by digest)
+        if: steps.meta.outputs.push == 'true'
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          cosign sign --yes "$IMAGE@$DIGEST"
+          cosign attest --yes --type cyclonedx --predicate lemonsees-image.cdx.json "$IMAGE@$DIGEST"
+
+      - name: Verify what was just published
+        if: steps.meta.outputs.push == 'true'
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          ID="^https://github\.com/Altumptic/LemonSees/\.github/workflows/docker\.yml@refs/tags/v"
+          OIDC=https://token.actions.githubusercontent.com
+          cosign verify "$IMAGE@$DIGEST" --certificate-identity-regexp "$ID" --certificate-oidc-issuer "$OIDC" > /dev/null
+          cosign verify-attestation "$IMAGE@$DIGEST" --type cyclonedx --certificate-identity-regexp "$ID" --certificate-oidc-issuer "$OIDC" > /dev/null
+          echo "Signed and attested: $IMAGE@$DIGEST ($REF_NAME)"

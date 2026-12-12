@@ -5,10 +5,13 @@
 services:
   lemonsees:
     build: .
+    # To run a published image instead of building: image: ghcr.io/altumptic/lemonsees:<exact version>  (docs/deploy/WEB.md)
     restart: unless-stopped
+    init: true # PID 1 must forward SIGTERM: the engine installs no signal handler of its own
     environment:
       LEMONSEES_TOKEN: ${LEMONSEES_TOKEN:?set LEMONSEES_TOKEN in .env}
       LEMONSEES_ALLOWED_HOSTS: ${LEMONSEES_ALLOWED_HOSTS:-}
+      LEMONSEES_MASTER_KEY: ${LEMONSEES_MASTER_KEY:-} # empty = key file in the data volume; see docs/deploy/WEB.md before setting
     ports:
       - "127.0.0.1:5199:5199"
     volumes:
@@ -17,6 +20,7 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
   tor:
     profiles: ["tor"]
     build: ./deploy/tor

@@ -3,10 +3,62 @@
 // Скан SSH-гігієни (лише читання, див. docs/features/ssh-hygiene.md); вивід — текст або JSON; код виходу — за найгіршою знахідкою.
 //   0 — немає знахідок не нижче порога · 1 — є знахідки · 2 — помилка (двигун недоступний, токен, хост не знайдено)
 // Токен — лише зі змінної середовища LEMONSEES_TOKEN (не з аргументів: аргументи видно в `ps`).
+// Підкоманда `health` — перевірка живості для Docker HEALTHCHECK (в образі немає curl): GET /api/info на loopback, нічого не пише.
+import http from "node:http";
+import https from "node:https";
 const SEV = ["critical", "high", "medium", "low", "info"];
 const USAGE = `Usage: lemonsees-check <host-name-or-id|all> [--json] [--fail-on critical|high|medium|low|info|never] [--url http://127.0.0.1:5199]
+       lemonsees-check health [--url http://127.0.0.1:5199]   probe GET /api/info (Docker HEALTHCHECK); exit 0 healthy, 1 not
 Env: LEMONSEES_TOKEN (needed when the engine requires it), LEMONSEES_URL
 Exit: 0 clean at the threshold, 1 findings at or above it, 2 error`;
+
+const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
+
+/** Адреса перевірки живості за середовищем контейнера: завжди loopback, схема — за налаштуванням TLS двигуна. */
+export function healthUrl(env = process.env) {
+  const port = Number(env.LEMONSEES_PORT || env.SHOK_PORT || 5199);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid LEMONSEES_PORT");
+  const tls = env.LEMONSEES_TLS === "self" || (env.LEMONSEES_TLS_CERT && env.LEMONSEES_TLS_KEY);
+  return `${tls ? "https" : "http"}://127.0.0.1:${port}`;
+}
+
+/**
+ * Живість двигуна: GET /api/info має дати 200 і JSON з рядком version (ендпоїнт публічний, токен не надсилається).
+ * Самопідписаний сертифікат приймається лише для loopback; для інших адрес перевірка TLS звичайна.
+ * @returns {Promise<{ok: boolean, detail: string}>}
+ */
+export function checkHealth(baseUrl, timeoutMs = 4000) {
+  return new Promise((resolve) => {
+    let u;
+    try {
+      u = new URL("/api/info", baseUrl);
+    } catch {
+      return resolve({ ok: false, detail: "bad url" });
+    }
+    if (u.protocol !== "http:" && u.protocol !== "https:") return resolve({ ok: false, detail: "bad url" });
+    const opts = { timeout: timeoutMs, headers: { accept: "application/json" } };
+    if (u.protocol === "https:" && LOOPBACK.has(u.hostname)) opts.rejectUnauthorized = false;
+    const req = (u.protocol === "https:" ? https : http).get(u, opts, (res) => {
+      let body = "";
+      res.setEncoding("utf8");
+      res.on("data", (c) => {
+        if (body.length < 65536) body += c;
+      });
+      res.on("end", () => {
+        if (res.statusCode !== 200) return resolve({ ok: false, detail: `HTTP ${res.statusCode}` });
+        try {
+          const j = JSON.parse(body);
+          resolve(typeof j.version === "string" ? { ok: true, detail: `LemonSees ${j.version}` } : { ok: false, detail: "not a LemonSees engine" });
+        } catch {
+          resolve({ ok: false, detail: "not JSON" });
+        }
+      });
+      res.on("error", (e) => resolve({ ok: false, detail: e.message }));
+    });
+    req.on("timeout", () => req.destroy(new Error("timeout")));
+    req.on("error", (e) => resolve({ ok: false, detail: e.message || e.code || "error" }));
+  });
+}
 
 export function parseArgs(argv) {
   const o = { target: null, json: false, failOn: "high", url: process.env.LEMONSEES_URL || "http://127.0.0.1:5199" };
@@ -40,6 +92,17 @@ async function call(base, path, init, cookie) {
 }
 
 export async function run(argv, out = console) {
+  if (argv[0] === "health") {
+    const i = argv.indexOf("--url");
+    let r;
+    try {
+      r = await checkHealth(i > 0 ? argv[i + 1] : healthUrl());
+    } catch (e) {
+      r = { ok: false, detail: e.message }; // Docker знає лише коди 0 і 1: помилка налаштування теж «unhealthy»
+    }
+    (r.ok ? out.log : out.error)(r.ok ? `healthy: ${r.detail}` : `unhealthy: ${r.detail}`);
+    return r.ok ? 0 : 1;
+  }
   const o = parseArgs(argv);
   if (o.help) {
     out.log(USAGE);

@@ -160,6 +160,8 @@ docker run -d --name lemonsees -p 5199:5199 \
 | `LEMONSEES_SECURE_COOKIE` | — | `1` behind a TLS-terminating reverse proxy |
 | `SHOK_CONFIG_DIR` | `./config` | Data directory |
 
+Production setup (reverse proxy with TLS, backups, upgrade and rollback, systemd): [docs/deploy/WEB.md](docs/deploy/WEB.md). Never publish port 5199 to the internet directly.
+
 ## 🕶️ Keep your IP private
 
 1. Start Tor (or your VPN, or `ssh -D 1080 bastion`).
