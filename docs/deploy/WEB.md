@@ -25,13 +25,14 @@ umask 077
 cat > .env <<EOF
 LEMONSEES_TOKEN=$(openssl rand -hex 24)
 LEMONSEES_ALLOWED_HOSTS=lemonsees.example.com
+LEMONSEES_SECURE_COOKIE=1
 LEMONSEES_MASTER_KEY=$(openssl rand -base64 33)
 EOF
 docker compose up -d --build lemonsees
 docker compose ps                            # STATUS becomes "healthy" within about 30 s
 ```
 
-Put the three `.env` values in your password manager now. `docker-compose.yml` publishes the engine on
+Put the token and the master key in your password manager now. `docker-compose.yml` publishes the engine on
 `127.0.0.1:5199` only, runs it read-only, as a non-root user, with every Linux capability dropped, and requires
 `LEMONSEES_TOKEN` (compose refuses to start without it). See [Keys and backups](#keys-and-backups) before you set
 `LEMONSEES_MASTER_KEY`.
@@ -45,7 +46,7 @@ Then add the reverse proxy below and open `https://lemonsees.example.com`. For a
 docker run -d --name lemonsees --init --restart unless-stopped \
   --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 \
   -p 127.0.0.1:5199:5199 \
-  -e LEMONSEES_TOKEN -e LEMONSEES_ALLOWED_HOSTS=lemonsees.example.com -e LEMONSEES_MASTER_KEY \
+  -e LEMONSEES_TOKEN -e LEMONSEES_ALLOWED_HOSTS=lemonsees.example.com -e LEMONSEES_SECURE_COOKIE=1 -e LEMONSEES_MASTER_KEY \
   -v lemonsees-data:/data \
   lemonsees
 ```
@@ -92,7 +93,7 @@ please [report it](../../SECURITY.md). Other release files: [../security/VERIFY.
 
 | Property | Value |
 |---|---|
-| Base | `node:22-alpine`, pinned by digest in the `Dockerfile` (updated by hand or by Dependabot) |
+| Base | `node:22-alpine`, pinned by digest in the `Dockerfile` (refreshed by hand; Dependabot is not configured for Docker) |
 | User | `1000:1000` (the `node` user), never root |
 | Port | `5199`, binds `0.0.0.0` **inside** the container; publish it on loopback only |
 | Data | `/data` (`SHOK_CONFIG_DIR`), declared as a volume, owned by `1000:1000` |

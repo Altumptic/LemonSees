@@ -236,3 +236,25 @@ test("health: does not send a token or cookie to the engine", async () => {
   srv.close();
   assert.ok(!seen.cookie && !seen.authorization);
 });
+
+/* ---------------- consistency checks ---------------- */
+
+test("Dockerfile: the Rust image is the toolchain the core pins", () => {
+  const pinned = read("core/rust-toolchain.toml").match(/channel = "([^"]+)"/)[1];
+  assert.match(dockerfile, new RegExp(`^ARG RUST_IMAGE=rust:${pinned.replace(/\./g, "\\.")}-alpine@sha256:`, "m"));
+});
+
+test("docs do not claim Dependabot covers Docker unless it is configured", () => {
+  const configured = /package-ecosystem:\s*docker\b/.test(read(".github/dependabot.yml"));
+  if (!configured) assert.ok(!/by Dependabot|Dependabot \(docker/i.test(web + dockerfile), "Dependabot is not configured for docker");
+});
+
+test("compose passes every variable the guide tells a Docker user to set", () => {
+  for (const v of ["LEMONSEES_TOKEN", "LEMONSEES_ALLOWED_HOSTS", "LEMONSEES_SECURE_COOKIE", "LEMONSEES_MASTER_KEY"]) assert.match(svc, new RegExp(`^ {6}${v}:`, "m"), v);
+});
+
+test("README Docker example publishes on loopback, never on all interfaces", () => {
+  const block = read("README.md").match(/### Docker\n\n```bash\n([\s\S]*?)```/)[1];
+  assert.match(block, /-p 127\.0\.0\.1:5199:5199/);
+  assert.ok(!/-p 5199:5199/.test(block));
+});

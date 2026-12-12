@@ -11,6 +11,8 @@ services:
     environment:
       LEMONSEES_TOKEN: ${LEMONSEES_TOKEN:?set LEMONSEES_TOKEN in .env}
       LEMONSEES_ALLOWED_HOSTS: ${LEMONSEES_ALLOWED_HOSTS:-}
+      LEMONSEES_SECURE_COOKIE: ${LEMONSEES_SECURE_COOKIE:-} # 1 behind a TLS reverse proxy (docs/deploy/WEB.md)
+      LEMONSEES_TLS: ${LEMONSEES_TLS:-} # "self" = HTTPS with a generated self-signed certificate
       LEMONSEES_MASTER_KEY: ${LEMONSEES_MASTER_KEY:-} # empty = key file in the data volume; see docs/deploy/WEB.md before setting
     ports:
       - "127.0.0.1:5199:5199"

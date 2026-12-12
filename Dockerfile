@@ -7,7 +7,7 @@
 # Full guide (reverse proxy with TLS, backups, upgrade): docs/deploy/WEB.md
 #
 # Base images are pinned by digest (the multi-arch index digest, read from the Docker Hub registry API on 2026-12-12).
-# Dependabot (docker ecosystem) can propose updates; to refresh by hand, read the header docker-content-digest of
+# Dependabot is not configured for these ARG-defined images (.github/dependabot.yml): refresh by hand, read the header docker-content-digest of
 #   GET https://registry-1.docker.io/v2/library/node/manifests/22-alpine   (Accept: application/vnd.oci.image.index.v1+json)
 ARG NODE_IMAGE=node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498
 ARG RUST_IMAGE=rust:1.94.1-alpine@sha256:77237dd363a0b127bb5ef532c2d64c0deb380b738e43a9c4bdac73398d6d0a08

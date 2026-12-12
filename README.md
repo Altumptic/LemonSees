@@ -141,7 +141,7 @@ npm start
 
 ```bash
 docker build -t lemonsees .
-docker run -d --name lemonsees -p 5199:5199 \
+docker run -d --name lemonsees --init -p 127.0.0.1:5199:5199 \
   -e LEMONSEES_TOKEN="$(openssl rand -hex 24)" \
   -e LEMONSEES_MASTER_KEY="a long passphrase" \
   -e LEMONSEES_TLS=self \
