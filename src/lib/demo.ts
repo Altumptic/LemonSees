@@ -7,6 +7,8 @@ import type {
   ConnectionsReport,
   Container,
   ControlResult,
+  ExpectedImportResult,
+  HygieneHistory,
   HostState,
   Incident,
   IpIntel,
@@ -296,16 +298,19 @@ function threats(): ThreatReport {
 
 /* ---------------- Імпорт з ~/.ssh/config (демо) ---------------- */
 function sshConfigDemo(): SshConfigView {
-  const base = { userSource: "config" as const, keySource: "config" as const, keyExists: true, proxyJump: "", ready: true, reasons: [] as string[] };
+  const base = { userSource: "config" as const, keySource: "config" as const, keyExists: true, proxyJump: "", jump: { state: "none" as const }, ready: true, reasons: [] as string[] };
   return {
     path: "~/.ssh/config",
     found: true,
     skipped: 2,
-    warnings: ["Include is not followed; only ~/.ssh/config itself is read."],
+    includedFiles: 2,
+    warnings: ["An Include points outside ~/.ssh and was not read."],
     entries: [
+      { ...base, alias: "bastion", host: "bastion.example.org", user: "ops", port: 22, keyPath: "/home/analyst/.ssh/id_ed25519" },
       { ...base, alias: "web-prod-03", host: "10.20.0.13", user: "deploy", port: 22, keyPath: "/home/analyst/.ssh/id_ed25519" },
       { ...base, alias: "staging", host: "staging.example.org", user: "ubuntu", port: 2222, keyPath: "/home/analyst/.ssh/id_ed25519" },
-      { ...base, alias: "db-replica", host: "10.20.1.6", user: "postgres", port: 22, keyPath: "/home/analyst/.ssh/id_ed25519", proxyJump: "bastion" },
+      { ...base, alias: "db-replica", host: "10.20.1.6", user: "postgres", port: 22, keyPath: "/home/analyst/.ssh/id_ed25519", proxyJump: "bastion", jump: { state: "batch" as const, spec: "bastion", via: "bastion" } },
+      { ...base, alias: "cache-01", host: "10.20.2.9", user: "deploy", port: 22, keyPath: "/home/analyst/.ssh/id_ed25519", proxyJump: "vpn-gw.example.net", jump: { state: "unresolved" as const, spec: "vpn-gw.example.net" } },
       { ...base, alias: "legacy-gw", host: "198.51.100.20", user: "root", port: 22, keyPath: "/home/analyst/.ssh/id_rsa", ready: false, reasons: ["ProxyCommand is not supported"] },
       { ...base, alias: "backup-nas", host: "nas.example.org", user: "backup", userSource: "local" as const, port: 22, keyPath: "", keySource: "none" as const, keyExists: false, ready: false, reasons: ["No key found: add IdentityFile or place a key in ~/.ssh"] },
     ],
@@ -410,6 +415,64 @@ function hygieneView(): HygieneView {
         ? null
         : { generated_ms: NOW(), hosts_total: hosts.length, hosts_scanned: hosts.filter((h) => !h.error).length, keys_total: keysTotal, unique_keys: byFp.size, expected_declared: exp.size > 0, stale_days: hygStale, by_severity, findings, on_many_hosts: many, shared_users: shared, truncated: false },
   };
+}
+
+/** Історія сканів (демо): два скани з типовими змінами, щоб показати, як виглядає порівняння. */
+function hygieneHistory(): HygieneHistory {
+  if (hygScannedAt === null) return { limit: 10, hosts: [] };
+  const to = hygScannedAt;
+  const from = to - 24 * 3600_000;
+  const empty = { comparable: true, skipped: [] as string[], added: [], removed: [], settings: [] };
+  const scans = (n: number) => Array.from({ length: n }, (_, i) => ({ at: to - i * 24 * 3600_000, keys: 2, sshd_source: "sshd -T", truncated: false }));
+  return {
+    limit: 10,
+    hosts: [
+      {
+        id: "h_db01",
+        name: "db-primary",
+        scans: scans(3),
+        diff: {
+          from,
+          to,
+          ...empty,
+          added: [{ user: "backup", fingerprint: FP.old, key_type: "ssh-rsa", bits: 1024, path: "/home/backup/.ssh/authorized_keys" }],
+          settings: [{ key: "permitrootlogin", from: "no", to: "yes", direction: "worse" as const }],
+        },
+      },
+      {
+        id: "h_web02",
+        name: "web-prod-02",
+        scans: scans(2),
+        diff: { from, to, ...empty, removed: [{ user: "ops", fingerprint: FP.bob, key_type: "ssh-rsa", bits: 2048, path: "/home/ops/.ssh/authorized_keys" }], settings: [{ key: "maxauthtries", from: "10", to: "4", direction: "better" as const }] },
+      },
+      { id: "h_web01", name: "web-prod-01", scans: scans(2), diff: { from, to, ...empty } },
+    ],
+  };
+}
+
+/** Імпорт очікуваних ключів (демо): розуміє лише рядки SHA256:…, приватний ключ відхиляє; ключі повного формату потребують справжнього двигуна. */
+function hygieneImportDemo(b: { text?: string; mode?: "merge" | "replace"; apply?: boolean }): ExpectedImportResult {
+  const mode: "merge" | "replace" = b.mode === "replace" ? "replace" : "merge";
+  const lines = String(b.text ?? "").split(/\r?\n/);
+  const base = { mode, applied: false, rejected: null as string | null, entries: 0, errors: [] as { line: number; code: string }[], errorCount: 0, skipped: 0, lines: lines.length };
+  if (lines.some((l) => /PRIVATE KEY-----|^PuTTY-User-Key-File/i.test(l))) return { ...base, rejected: "private-key", error: "Файл відхилено" };
+  const found: ExpectedKey[] = [];
+  lines.forEach((raw, i) => {
+    const l = raw.trim();
+    if (!l || l.startsWith("#")) return void base.skipped++;
+    const m = /^(SHA256:[A-Za-z0-9+/]{43})(?:\s+(.*))?$/.exec(l);
+    if (!m) return void base.errors.push({ line: i + 1, code: "unrecognised" });
+    if (found.some((f) => f.fingerprint === m[1])) return void base.errors.push({ line: i + 1, code: "duplicate" });
+    found.push({ fingerprint: m[1], owner: (m[2] ?? "").slice(0, 80), purpose: "", hosts: [] });
+  });
+  const have = new Set(hygExpected.map((e) => e.fingerprint));
+  const added = found.filter((f) => !have.has(f.fingerprint)).length;
+  const res = { ...base, entries: found.length, errorCount: base.errors.length, added, kept: found.length - added, removed: mode === "replace" ? hygExpected.filter((e) => !found.some((f) => f.fingerprint === e.fingerprint)).length : 0, total: 0 };
+  res.total = mode === "replace" ? found.length : hygExpected.length + added;
+  if (!b.apply) return { ...res, preview: found.map((f) => ({ fingerprint: f.fingerprint, owner: f.owner, source: "fingerprint" as const })) };
+  if (mode === "replace" && base.errors.length) return { ...res, error: "У файлі є помилки: виправ їх або використай режим merge" };
+  hygExpected = mode === "replace" ? found.map((f) => hygExpected.find((e) => e.fingerprint === f.fingerprint) ?? f) : [...hygExpected, ...found.filter((f) => !have.has(f.fingerprint))];
+  return { ...res, applied: true, view: hygieneView() };
 }
 
 function posture(id: string): SecurityPosture {
@@ -645,7 +708,10 @@ export async function demoRequest(method: string, url: string, body?: unknown): 
     return { ok: true };
   }
   if (p === "/api/ssh-config" && method === "GET") return sshConfigDemo();
+  if (p === "/api/ssh-config/probe" && method === "GET") return { found: true, bytes: 1840 };
   if (p === "/api/hygiene" && method === "GET") return hygieneView();
+  if (p === "/api/hygiene/history" && method === "GET") return hygieneHistory();
+  if (p === "/api/hygiene/expected/import" && method === "POST") return hygieneImportDemo(body as { text?: string; mode?: "merge" | "replace"; apply?: boolean });
   if (p === "/api/hygiene/scan" && method === "POST") {
     hygScannedAt = NOW();
     return hygieneView();

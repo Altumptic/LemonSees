@@ -62,7 +62,7 @@ import { newIncidents } from "./suspects.js";
 import { core } from "./core/index.js";
 import { mountHygiene } from "./hygiene.js";
 import { handleTerminal } from "./terminal.js";
-import { readSshConfig } from "./sshconfig.js";
+import { readSshConfig, probeSshConfig } from "./sshconfig.js";
 import { scanVulns } from "./vulns.js";
 import { geoLookup } from "./geoip.js";
 import { collectProcesses, collectPersistence } from "./edr.js";
@@ -344,7 +344,9 @@ app.post("/api/data/erase", (req, res) => {
   res.json({ ok: result.left.length === 0, removed: result.removed.length, left: result.left, restarting: typeof globalThis.__lemonseesRelaunch === "function" });
 });
 // Імпорт хостів з ~/.ssh/config цієї машини: лише читання фіксованого файлу (див. server/sshconfig.js), лише з сесією
-app.get("/api/ssh-config", (req, res) => res.json(readSshConfig()));
+app.get("/api/ssh-config", (req, res) => res.json(readSshConfig({ knownHosts: hosts.map((h) => ({ id: h.id, name: h.name, host: h.host, user: h.user, port: h.port })) })));
+// Лише stat (є файл чи ні), без читання вмісту: для пропозиції імпорту при першому запуску
+app.get("/api/ssh-config/probe", (req, res) => res.json(probeSshConfig()));
 // SSH-гігієна парку: після mountAuth, тож усі маршрути /api/hygiene/* лише з сесією
 const hygiene = mountHygiene(app, { hosts: () => hosts, conns, audit, version: VERSION, addIncident, incidents: () => incidents });
 ext = mountExtensions(app, {

@@ -21,7 +21,8 @@ Open **Endpoints · EDR → SSH hygiene** and press **Scan fleet**. You see:
   `X11Forwarding`, and where the value came from.
 - **Keys** per host and account: type, size, SHA-256 fingerprint, comment, when it was last used, and whether it is on your
   expected list.
-- **Expected keys:** you mark the keys that should exist. From then on, any other key is a finding.
+- **Expected keys:** you mark the keys that should exist, or import them from a file. From then on, any other key is a finding.
+- **Change history:** the last scans of each host are kept, and the page shows what changed between the latest two.
 - **Export** of the report as Markdown, CSV or JSON. Key comments are masked unless you ask for them.
 
 ## Goals and non-goals
@@ -113,6 +114,53 @@ You keep a list of keys that should exist: fingerprint, owner, purpose, and opti
 lives in local configuration with the rest of the LemonSees data. With no list, the "unknown key" check is off and the page
 says so. The UI offers **Mark as expected** next to every key.
 
+### Import from a file
+
+**Import from file** in the expected-keys panel reads a file you choose in the browser and sends its text to the local
+engine (the engine never reads a path from the client). Two line formats are accepted, mixed freely:
+
+- an `authorized_keys` / `.pub` line: optional options (quoted values may contain spaces), the key type, the base64 key and
+  an optional comment, which becomes the owner;
+- a bare fingerprint `SHA256:<43 base64 characters>`, optionally followed by an owner.
+
+Rules, all enforced on the server (`server/keyimport.js`):
+
+- **Fingerprints are computed with SHA-256** over the decoded key, the same value `ssh-keygen -lf` prints. The key must be
+  strict base64, its first length-prefixed field must equal the declared key type, and the decoded key is at most 4 KiB.
+  Supported types: `ssh-ed25519`, `ssh-rsa`, `ssh-dss`, `ecdsa-sha2-nistp256/384/521`, `sk-ssh-ed25519@openssh.com`,
+  `sk-ecdsa-sha2-nistp256@openssh.com`.
+- **Private keys are refused.** If any line contains a PEM/OpenSSH/PuTTY private-key header, the whole file is rejected: nothing
+  is parsed or stored, even the public keys in the same file.
+- **Caps:** 256 KiB per file, 5000 lines, 8192 characters per line, 2000 keys in total (as for the list itself).
+- **Nothing is dropped silently.** An invalid line is reported with its line number and a reason code (bad base64, type
+  mismatch, MD5 fingerprint, certificate, duplicate, and so on). The text of a bad line is never echoed back, so a secret that
+  ended up in the file cannot leak into a response or the audit log. Comments and blank lines are counted as skipped.
+- **Not supported:** MD5 fingerprints and OpenSSH certificates (reported as errors).
+- **Preview first.** A request without `apply: true` only parses and returns counts and a preview. **Add to the list** (merge)
+  keeps existing records untouched and appends new fingerprints; **Replace the list** makes the file authoritative but keeps
+  the owner, purpose and hosts of keys that stay. Replace is refused while the file has errors; merge applies the valid lines.
+- Imported keys are not tied to any host (an empty host list means "allowed on every host"). Narrow them afterwards if needed.
+- The audit log records the mode and counts only, never fingerprints.
+
+## Change history
+
+After every successful scan (manual or scheduled) a compact snapshot of the host is stored: sshd source and settings, and for
+each key the account, path, type, size and fingerprint. **Key comments are not stored.** The data lives in the same sealed
+file as the rest of the hygiene state (`ssh-hygiene.json`, `LSENC2` when the vault is on).
+
+- **Bounded:** the last 10 scans per host, at most 500 keys per snapshot (a larger one is marked truncated and its keys are
+  never compared), and at most 100 000 keys across the whole history; beyond that the oldest snapshots are dropped first, but
+  every host keeps its latest scan. History of a host that no longer exists is removed on the next scan.
+- **A failed scan adds nothing**, so an unreachable host never shows up as "all keys removed".
+- **The comparison reuses the alert logic** (`compareScans` in `server/hygienealerts.js`) with the same guards against
+  false changes: settings are compared only when both scans came from the same known source (`sshd -T` or file); keys are not
+  compared when either scan was truncated; accounts whose `authorized_keys` could not be read in one of the scans are skipped.
+  Whatever could not be compared is listed under `skipped` and shown on the page instead of being presented as "no change".
+- The page lists, for each host, new keys, removed keys, and settings that got **worse**, **better** or just **changed**
+  (`PermitRootLogin`, `PasswordAuthentication`, `PermitEmptyPasswords`, `X11Forwarding`, `MaxAuthTries` above 6,
+  `PubkeyAuthentication` off). Only the latest two scans are compared in the view.
+- This view is informational. Incidents for a new key or a worse setting are still raised by the scan itself, as before.
+
 ## Privacy
 
 - Usernames, hostnames and fingerprints stay on the analyst's machine. Nothing is sent to third parties; there is no telemetry.
@@ -136,9 +184,11 @@ All routes require an authenticated session.
 | `GET /api/hygiene` | Current view: hosts, keys, expected list, and the judged report |
 | `POST /api/hygiene/scan` | Scan all hosts, or `{ "hostIds": [...] }`. One scan at a time (409 otherwise). |
 | `PUT /api/hygiene/expected` | Replace the expected list and optionally `staleDays` |
+| `POST /api/hygiene/expected/import` | `{ text, mode: "merge" \| "replace", apply }`: parse a file's text; stores only with `apply: true` |
+| `GET /api/hygiene/history[?hostId=]` | Last scans per host and the diff between the latest two |
 | `GET /api/hygiene/export?format=md\|csv\|json&comments=0\|1` | Download the report |
 
-Audit-log entries: `hygiene.scan`, `hygiene.expected`, `hygiene.export`.
+Audit-log entries: `hygiene.scan`, `hygiene.expected`, `hygiene.expected.import`, `hygiene.export`.
 
 ## Known limits
 
@@ -152,7 +202,9 @@ Audit-log entries: `hygiene.scan`, `hygiene.expected`, `hygiene.export`.
   `LogLevel` must be at least `INFO` (the default) for the key fingerprint to be logged.
 - **POSIX shell and Linux only**, like the rest of LemonSees.
 - **Without the Rust core a JavaScript mirror (`server/sshfallback.js`) does the analysis.** It is checked against the Rust code on generated data (`test/sshfallback.test.js`); the Rust core stays the reference and is faster.
-- **Change alerts depend on the baseline.** A key added before the first scan is not "new". Removed keys and other setting changes are not alerted.
+- **Change alerts depend on the baseline.** A key added before the first scan is not "new". Removed keys and other setting changes are not alerted; they appear only in the history view.
+- **History is short and local.** Ten scans per host, no comments, no raw text. Only the latest two are diffed in the UI.
+- **The expected-keys import trusts the file's owner field** (a comment becomes the owner) and does not verify that a fingerprint belongs to a person.
 - **Not validated on a real fleet yet.** The scripts were run under a strict POSIX shell with stub commands, and the
   parsers are tested with real keys and fuzzed, but a run on real servers from several distributions is the next
   milestone ([ROADMAP.md](../ROADMAP.md)).
@@ -161,7 +213,7 @@ Audit-log entries: `hygiene.scan`, `hygiene.expected`, `hygiene.export`.
 
 - **Key on several hosts is `info`, not `medium`.** The first design said "medium", which would flag every admin's
   personal key. The risky case is the same key under several accounts, which stays `medium`.
-- **The expected list is edited in the UI only** for now. Importing it from a file is on the roadmap.
+- **The expected list can be edited in the UI or imported from a file.** The import is a parse-and-preview step first; a private key in the file rejects the whole file.
 - **Stale threshold defaults to 180 days**, configurable from 7 to 3650.
 - **Parsed results are stored, raw text is not**, so the judgement can be repeated without a scan and without keeping
   `authorized_keys` content on disk.
@@ -171,5 +223,35 @@ Audit-log entries: `hygiene.scan`, `hygiene.expected`, `hygiene.export`.
 - Core (Rust): parsers for `sshd -T`, config files with `Match` and defaults, `authorized_keys` lines with options and
   quoting, fingerprints against `ssh-keygen`, key sizes, usage matching, every finding, caps, and garbage input.
 - Core: randomized robustness test and two `cargo-fuzz` targets (`ssh_keys`, `ssh_judge`), run in CI.
+- Node (`test/keyimport.test.js`): fingerprints against `ssh-keygen`, options and quoting, every error code, private-key refusal, caps, a fuzz loop, merge and replace, and the HTTP route (preview, apply, audit without fingerprints).
+- Node (`test/hygiene-history.test.js`): the diff and its guards, bounds of the history, a failed host, sealed storage, and the API.
 - Node: read-only guarantee for the scripts, nonce protection against forged markers, incomplete output, end to end
   through the core, unreachable hosts, expected-list validation, export masking and CSV formula neutralisation.
+
+## Importing hosts from ~/.ssh/config
+
+This is part of getting hosts into LemonSees, so it is described here. It reads one fixed file on the machine that runs
+LemonSees (`~/.ssh/config`), only on request, and never reads key contents (only `stat` on an `IdentityFile`).
+
+- **First run.** If there are no hosts yet and the file exists, the Hosts page offers the import. The offer is based on a
+  `stat` only (`GET /api/ssh-config/probe`); the file is parsed only after you press the button. "Not now" is remembered in
+  the browser.
+- **Include.** Supported, with limits: files are inlined where the `Include` stood (as OpenSSH does, so an `Include` inside a
+  `Host` block continues that block). Relative paths are resolved against `~/.ssh`; `~/` and absolute paths are accepted.
+  Every included file is resolved with `realpath` and must lie inside the real `~/.ssh` directory, so a symbolic link that
+  points outside is refused, and so is any path outside `~/.ssh`. Wildcards (`*`, `?`) work only in the file name, not in
+  directory components, and a missing match is silent, as in OpenSSH. `$VAR` and `%` tokens are not expanded and give a
+  warning. Limits: depth 4, 32 files, 1 MiB per file, 4 MiB in total, 512 `Include` lines; cycles are skipped. Every skip is
+  shown as a warning with a fixed text (no file names). `~/.ssh/config` itself may be a symbolic link (dotfile setups),
+  included files may not leave `~/.ssh`.
+- **ProxyJump to bastion.** LemonSees has one bastion field per host (`jumpHostId`). A single-hop `ProxyJump` is matched
+  by address, user and port (the hop's own `Host` blocks apply, including `User` from wildcard blocks):
+  - **known:** an existing LemonSees host matches, and its id is used;
+  - **batch:** another importable entry of the same file matches; it is imported first and then used as the bastion
+    (if you untick it, the host is imported without a bastion and the dialog says so);
+  - **unresolved:** no match, or a dependency cycle: no bastion is set and nothing is invented; set it by hand;
+  - **unsupported:** several hops (`a,b`) or a malformed value: also set by hand.
+  The match is by address, user and port only, not by name.
+- **Still not imported:** `Match` blocks (not evaluated), `ProxyCommand`, `%` tokens in `HostName`, multi-hop chains.
+- Tests: `test/sshconfig.test.js`, `test/sshconfig-include.test.js` (real temporary `~/.ssh`, including symbolic links
+  that escape; these tests are skipped on a system where links cannot be created).

@@ -32,6 +32,9 @@ import type {
   IpIntel,
   FimReport,
   HygieneView,
+  HygieneHistory,
+  ExpectedImportResult,
+  SshConfigProbe,
   ExpectedKey,
   SshConfigView,
   NetworkConfig,
@@ -67,6 +70,19 @@ async function req<T>(url: string, init?: RequestInit): Promise<T> {
   }
   if (!r.ok) throw new Error((data as { error?: string }).error || `HTTP ${r.status}`);
   return data as T;
+}
+
+/** Як req, але відповідь із помилкою HTTP теж повертається (з полем error): потрібно, коли тіло помилки несе деталі розбору. */
+async function reqLoose<T extends { error?: string }>(url: string, init?: RequestInit): Promise<T> {
+  if (settingsStore.value.demo) return req<T>(url, init);
+  const r = await fetch(url, { headers: { "Content-Type": "application/json" }, ...init });
+  const data = (await r.json().catch(() => ({}))) as T;
+  if (r.status === 401) {
+    store.setAuth(false);
+    throw new AuthError("Unauthorized");
+  }
+  if (!r.ok && !data.error) data.error = `HTTP ${r.status}`;
+  return data;
 }
 
 export const api = {
@@ -146,10 +162,13 @@ export const api = {
 
   // Імпорт хостів з ~/.ssh/config
   sshConfig: () => req<SshConfigView>("/api/ssh-config"),
+  sshConfigProbe: () => req<SshConfigProbe>("/api/ssh-config/probe"),
 
   // SSH-гігієна парку
   hygiene: () => req<HygieneView>("/api/hygiene"),
   hygieneScan: (hostIds?: string[]) => req<HygieneView>("/api/hygiene/scan", { method: "POST", body: JSON.stringify({ hostIds }) }),
+  hygieneHistory: () => req<HygieneHistory>("/api/hygiene/history"),
+  hygieneImport: (text: string, mode: "merge" | "replace", apply: boolean) => reqLoose<ExpectedImportResult>("/api/hygiene/expected/import", { method: "POST", body: JSON.stringify({ text, mode, apply }) }),
   hygieneExpected: (expected: ExpectedKey[], staleDays?: number) => req<HygieneView>("/api/hygiene/expected", { method: "PUT", body: JSON.stringify({ expected, staleDays }) }),
 
   // Приватність і мережа

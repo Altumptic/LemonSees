@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useIntent } from "@/lib/intent";
 import { SshConfigImport } from "@/components/SshConfigImport";
 import { Cpu, HardDrive, MemoryStick, Server, Pencil, Trash2, Plug } from "lucide-react";
@@ -33,9 +33,37 @@ const EMPTY: HostInput = {
 const ROW_TINT = "hover:bg-[color-mix(in_oklab,var(--foreground)_3%,transparent)]";
 const HEAD_TINT = "bg-[color-mix(in_oklab,var(--foreground)_3%,transparent)]";
 
+const OFFER_DISMISSED = "ls.sshImportOfferDismissed";
+const offerDismissed = () => {
+  try {
+    return localStorage.getItem(OFFER_DISMISSED) === "1";
+  } catch {
+    return false;
+  }
+};
+
 export default function Hosts() {
-  const { hosts } = useAppState();
+  const { hosts, connected } = useAppState();
   const { t } = useI18n();
+  // Перший запуск: хостів ще немає, а ~/.ssh/config є. Запит лише перевіряє наявність файлу (stat); вміст читається після кліку.
+  const [offer, setOffer] = useState(false);
+  const noHosts = connected && hosts.length === 0;
+  useEffect(() => {
+    if (!noHosts || offerDismissed()) return;
+    let live = true;
+    api.sshConfigProbe().then((p) => live && setOffer(p.found)).catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [noHosts]);
+  const dismissOffer = () => {
+    try {
+      localStorage.setItem(OFFER_DISMISSED, "1");
+    } catch {
+      /* без збереження пропозиція зʼявиться знову: це не критично */
+    }
+    setOffer(false);
+  };
   const [editing, setEditing] = useState<HostState | null>(null);
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -59,6 +87,16 @@ export default function Hosts() {
         {hosts.length === 0 ? (
           <div className="py-12 text-center text-[14.5px] text-muted-foreground">
             {t("Поки що порожньо. Натисни «Додати хост» і вкажи адресу сервера.")}
+            {offer && (
+              <div role="region" aria-label={t("Імпорт з ~/.ssh/config")} className="mx-auto mt-6 max-w-lg rounded-xl border border-[var(--hairline-strong)] p-5 text-left">
+                <p className="text-[14.5px] font-medium text-[var(--foreground)]">{t("На цьому ПК знайдено файл ~/.ssh/config. Імпортувати з нього хости?")}</p>
+                <p className="mt-1 text-[13px]">{t("Файл ще не відкривався: його вміст читається лише після натискання.")}</p>
+                <div className="mt-4 flex gap-2">
+                  <PrimaryButton onClick={() => setImporting(true)}>{t("Переглянути й імпортувати")}</PrimaryButton>
+                  <GhostButton onClick={dismissOffer}>{t("Не зараз")}</GhostButton>
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <div className="overflow-hidden rounded-lg border border-[var(--hairline)]">

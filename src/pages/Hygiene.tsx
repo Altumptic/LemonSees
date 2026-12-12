@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Download, FileKey2, KeyRound, Lock, ScanSearch, ShieldAlert, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, FileKey2, History, KeyRound, Lock, ScanSearch, ShieldAlert, Trash2, Upload } from "lucide-react";
 import { api, useAppState } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
-import { fmtWhen, type ExpectedKey, type HygieneFinding, type HygieneKey, type HygieneSeverity, type HygieneView } from "@/lib/types";
+import { fmtWhen, type ExpectedKey, type HygieneFinding, type HygieneHistory, type HygieneKey, type HygieneSeverity, type HygieneView } from "@/lib/types";
+import { ExpectedImport } from "@/components/ExpectedImport";
 import { EmptyState, GhostButton, Kpi, PageHeader, Panel, Pill, PrimaryButton, SectionHeader } from "@/components/ui";
 
 /** Локалізовані назви й поради за кодом знахідки. Невідомий код показує англійський текст з ядра. */
@@ -36,6 +37,20 @@ const SEV: Record<HygieneSeverity, { c: string; label: string }> = {
 };
 const SEV_ORDER: HygieneSeverity[] = ["critical", "high", "medium", "low", "info"];
 
+/** Чого історія не змогла порівняти (коди з server/hygienealerts.js). */
+const SKIPPED: Record<string, string> = {
+  incomplete: "один зі сканів неповний",
+  "settings-source": "налаштування не порівняно: різні джерела (sshd -T чи файл)",
+  "keys-truncated": "ключі не порівняно: один зі сканів обрізано",
+  "keys-unreadable": "ключі деяких акаунтів не читалися в одному зі сканів і пропущені",
+  error: "порівняти не вдалося",
+};
+const DIRECTION: Record<"worse" | "better" | "changed", { c: string; label: string }> = {
+  worse: { c: "var(--danger)", label: "гірше" },
+  better: { c: "var(--success)", label: "краще" },
+  changed: { c: "var(--text-disabled)", label: "змінено" },
+};
+
 const shortFp = (fp: string) => `${fp.slice(0, 17)}…`;
 const daysAgo = (ms: number) => Math.max(0, Math.floor((Date.now() - ms) / 86_400_000));
 
@@ -60,9 +75,12 @@ export default function HygienePage() {
   const [filter, setFilter] = useState<HygieneSeverity | "all">("all");
   const [mark, setMark] = useState<{ fp: string; owner: string; purpose: string } | null>(null);
   const [comments, setComments] = useState(false);
+  const [hist, setHist] = useState<HygieneHistory | null>(null);
+  const [importing, setImporting] = useState(false);
 
   const load = useCallback(() => {
     api.hygiene().then(setView).catch((e) => setErr(e.message));
+    api.hygieneHistory().then(setHist).catch(() => setHist(null));
   }, []);
   useEffect(load, [load]);
 
@@ -71,7 +89,10 @@ export default function HygienePage() {
     setErr("");
     api
       .hygieneScan()
-      .then(setView)
+      .then((v) => {
+        setView(v);
+        api.hygieneHistory().then(setHist).catch(() => setHist(null));
+      })
       .catch((e) => setErr(e.message))
       .finally(() => setLoading(false));
   };
@@ -173,6 +194,61 @@ export default function HygienePage() {
                       </div>
                       {(f.params.users || f.params.hosts) && <div className="mono mt-1 text-[12.5px] text-muted-foreground">{[f.params.users, f.params.hosts].filter(Boolean).join(" · ")}</div>}
                       <p className="mt-1 text-[13.5px] text-muted-foreground">{t(tx.fix)}</p>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Panel>
+
+          <Panel className="mb-6">
+            <SectionHeader icon={History} title={t("Історія змін")} sub={hist ? `${t("Останні скани кожного хоста, до")} ${hist.limit}` : undefined} />
+            {!hist || hist.hosts.length === 0 ? (
+              <p className="py-2 text-[14px] text-muted-foreground">{t("Історії ще немає. Після другого скану тут зʼявиться, що змінилося: новий чи вилучений ключ, кращі або гірші налаштування sshd.")}</p>
+            ) : (
+              <ul className="divide-y divide-[var(--hairline)]">
+                {hist.hosts.map((h) => {
+                  const d = h.diff;
+                  const changes = d ? d.added.length + d.removed.length + d.settings.length : 0;
+                  return (
+                    <li key={h.id} className="py-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="mono text-[13.5px] font-medium">{h.name}</span>
+                        <span className="text-[12.5px] text-muted-foreground">
+                          {h.scans.length} {t("сканів")}
+                          {d ? ` · ${fmtWhen(d.from)} → ${fmtWhen(d.to)}` : ` · ${fmtWhen(h.scans[0].at)}`}
+                        </span>
+                      </div>
+                      {!d && <p className="mt-1 text-[13px] text-muted-foreground">{t("Потрібен ще один скан, щоб було з чим порівняти.")}</p>}
+                      {d && d.comparable && changes === 0 && <p className="mt-1 text-[13px] text-muted-foreground">{t("Змін між двома останніми сканами немає.")}</p>}
+                      {d && (
+                        <ul className="mt-1.5 space-y-1 text-[13.5px]">
+                          {d.added.map((k) => (
+                            <li key={`a-${k.user}-${k.fingerprint}`} className="flex flex-wrap items-center gap-2">
+                              <Pill color="var(--danger)" dot>{t("новий ключ")}</Pill>
+                              <span className="mono text-[12.5px]">{k.user}</span>
+                              <span className="mono text-[12.5px] text-muted-foreground" title={k.fingerprint}>{k.key_type.replace("ssh-", "")}{k.bits ? ` ${k.bits}` : ""} · {shortFp(k.fingerprint)}</span>
+                            </li>
+                          ))}
+                          {d.removed.map((k) => (
+                            <li key={`r-${k.user}-${k.fingerprint}`} className="flex flex-wrap items-center gap-2">
+                              <Pill color="var(--info)" dot>{t("ключ вилучено")}</Pill>
+                              <span className="mono text-[12.5px]">{k.user}</span>
+                              <span className="mono text-[12.5px] text-muted-foreground" title={k.fingerprint}>{k.key_type.replace("ssh-", "")}{k.bits ? ` ${k.bits}` : ""} · {shortFp(k.fingerprint)}</span>
+                            </li>
+                          ))}
+                          {d.settings.map((s) => (
+                            <li key={`s-${s.key}`} className="flex flex-wrap items-center gap-2">
+                              <Pill color={DIRECTION[s.direction].c} dot>{t(DIRECTION[s.direction].label)}</Pill>
+                              <span className="mono text-[12.5px]">{s.key}</span>
+                              <span className="mono text-[12.5px] text-muted-foreground">{s.from} → {s.to}</span>
+                            </li>
+                          ))}
+                          {d.skipped.map((c) => (
+                            <li key={c} className="text-[12.5px] text-muted-foreground">{t(SKIPPED[c] ?? "частину змін не порівняно")}</li>
+                          ))}
+                        </ul>
+                      )}
                     </li>
                   );
                 })}
@@ -284,7 +360,7 @@ export default function HygienePage() {
 
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <Panel>
-              <SectionHeader icon={FileKey2} title={t("Очікувані ключі")} sub={`${view?.expected.length ?? 0}`} />
+              <SectionHeader icon={FileKey2} title={t("Очікувані ключі")} sub={`${view?.expected.length ?? 0}`} right={<GhostButton onClick={() => setImporting(true)}><Upload className="h-4 w-4" /> {t("Імпорт з файлу")}</GhostButton>} />
               {(view?.expected.length ?? 0) === 0 ? (
                 <p className="py-2 text-[14px] text-muted-foreground">{t("Список порожній: перевірку «невідомий ключ» вимкнено. Познач ключі, які мають бути, і вона ввімкнеться.")}</p>
               ) : (
@@ -339,6 +415,15 @@ export default function HygienePage() {
             </Panel>
           </div>
         </>
+      )}
+      {importing && (
+        <ExpectedImport
+          onClose={() => setImporting(false)}
+          onDone={(v) => {
+            setView(v);
+            setImporting(false);
+          }}
+        />
       )}
     </>
   );

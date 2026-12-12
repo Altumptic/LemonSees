@@ -18,7 +18,29 @@ const TEXT: Record<string, string> = {
   "Include is not followed; only ~/.ssh/config itself is read.": "Include не відкриваються: читається лише сам ~/.ssh/config.",
   "Match blocks are not evaluated; hosts that depend on them may be incomplete.": "Блоки Match не обчислюються: хости, що від них залежать, можуть бути неповними.",
   "The file could not be read.": "Файл не вдалося прочитати.",
+  "An Include points outside ~/.ssh and was not read.": "Include вказує за межі ~/.ssh і не був прочитаний.",
+  "Include supports wildcards (* and ?) only in the file name, not in directories.": "Include: шаблони (* і ?) працюють лише в імені файлу, не в теках.",
+  "Include uses a variable or token that LemonSees does not expand.": "Include містить змінну чи токен, які LemonSees не розкриває.",
+  "An Include cycle was skipped.": "Цикл Include пропущено.",
+  "Include limits (depth, number of files or total size) were reached; some included files were not read.": "Досягнуто меж Include (глибина, кількість файлів чи сумарний розмір): частину файлів не прочитано.",
+  "An included file could not be read.": "Файл, підключений через Include, не вдалося прочитати.",
 };
+
+/** Рядок про бастіон для запису: що буде зроблено з ProxyJump. `selected` — чи вибрано в цьому імпорті хост-стрибок. */
+function jumpNote(e: SshConfigEntry, selected: (alias: string) => boolean, t: (s: string) => string): { text: string; tone: "ok" | "warn" } | null {
+  const j = e.jump;
+  if (!j || j.state === "none") return null;
+  const head = `ProxyJump ${e.proxyJump}: `;
+  if (j.state === "known") return { text: `${head}${t("бастіон: уже доданий хост")} «${j.via ?? ""}»`, tone: "ok" };
+  if (j.state === "batch") {
+    return selected(j.via ?? "")
+      ? { text: `${head}${t("бастіон: імпортується разом із")} «${j.via}»`, tone: "ok" }
+      : { text: `${head}${t("хост-стрибок не вибрано, тож цей хост імпортується без бастіона")}`, tone: "warn" };
+  }
+  if (j.state === "unsupported") return { text: `${head}${t("кілька стрибків або непідтримуваний запис: бастіон не призначається, налаштуй його вручну")}`, tone: "warn" };
+  if (j.reason === "cycle") return { text: `${head}${t("залежність від себе чи цикл: бастіон не призначається")}`, tone: "warn" };
+  return { text: `${head}${t("стрибкового хоста немає ні серед твоїх хостів, ні в цьому імпорті: бастіон не призначається, налаштуй його вручну")}`, tone: "warn" };
+}
 
 export function SshConfigImport({ onClose }: { onClose: () => void }) {
   const { hosts } = useAppState();
@@ -55,12 +77,23 @@ export function SshConfigImport({ onClose }: { onClose: () => void }) {
       return n;
     });
 
+  const isPicked = (alias: string) => importable.some((e) => e.alias === alias) && picked.has(alias);
+
   const run = async () => {
     setBusy(true);
     const res: Record<string, string> = {};
-    for (const e of chosen) {
+    const ids = new Map<string, string>(); // аліас → id вже створеного хоста
+    const pending = [...chosen];
+    // Хост-стрибок імпортується раніше за залежні від нього: сервер гарантує, що циклів серед "batch" немає
+    while (pending.length) {
+      const i = pending.findIndex((e) => !(e.jump.state === "batch" && e.jump.via && pending.some((p) => p.alias === e.jump.via)));
+      const e = pending.splice(i < 0 ? 0 : i, 1)[0];
+      let jumpHostId = "";
+      if (e.jump.state === "known") jumpHostId = e.jump.hostId ?? "";
+      else if (e.jump.state === "batch" && e.jump.via) jumpHostId = ids.get(e.jump.via) ?? "";
       try {
-        await api.addHost({ name: e.alias, host: e.host, port: e.port, user: e.user, authType: "key", keyPath: e.keyPath, passphrase: "", password: "", interval: 5 });
+        const h = await api.addHost({ name: e.alias, host: e.host, port: e.port, user: e.user, authType: "key", keyPath: e.keyPath, passphrase: "", password: "", interval: 5, jumpHostId });
+        ids.set(e.alias, h.id);
         res[e.alias] = "ok";
       } catch (x) {
         res[e.alias] = (x as Error).message;
@@ -103,7 +136,10 @@ export function SshConfigImport({ onClose }: { onClose: () => void }) {
                       {e.keySource === "default" && <span>· {t("ключ за замовчуванням")}</span>}
                     </div>
                   )}
-                  {e.proxyJump && <div className="mt-0.5 text-[12.5px] text-muted-foreground">ProxyJump {e.proxyJump}: {t("не імпортується, налаштуй бастіон вручну")}</div>}
+                  {(() => {
+                    const n = jumpNote(e, isPicked, t);
+                    return n && <div className={`mt-0.5 text-[12.5px] ${n.tone === "warn" ? "text-[var(--warning)]" : "text-muted-foreground"}`}>{n.text}</div>;
+                  })()}
                   {!e.ready && e.reasons.map((r) => <div key={r} className="mt-0.5 text-[12.5px] text-[var(--warning)]">{t(TEXT[r] ?? r)}</div>)}
                   {done[e.alias] && done[e.alias] !== "ok" && <div className="mt-0.5 text-[12.5px] text-[var(--danger)]">{done[e.alias]}</div>}
                 </div>
@@ -113,6 +149,7 @@ export function SshConfigImport({ onClose }: { onClose: () => void }) {
         </ul>
       )}
 
+      {view && (view.includedFiles ?? 0) > 0 && <p className="mt-3 text-[12.5px] text-muted-foreground">{t("Прочитано файлів Include")}: {view.includedFiles}</p>}
       {view && view.warnings.map((w) => <p key={w} className="mt-3 text-[12.5px] text-muted-foreground">{t(TEXT[w] ?? w)}</p>)}
       {view && view.skipped > 0 && <p className="mt-1 text-[12.5px] text-muted-foreground">{view.skipped} {t("шаблонів із * чи ? не показано як хости")}</p>}
 

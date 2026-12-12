@@ -6,7 +6,8 @@ import crypto from "node:crypto";
 import { core } from "./core/index.js";
 import { parseHost as jsParse, judge as jsJudge } from "./sshfallback.js";
 import { loadHygiene, saveHygiene, loadSoc } from "./config.js";
-import { driftIncidents } from "./hygienealerts.js";
+import { driftIncidents, compareScans } from "./hygienealerts.js";
+import { parseExpectedFile, mergeExpected } from "./keyimport.js";
 
 const MAX_FILE_BYTES = 262144;
 const MAX_EXPECTED = 2000;
@@ -195,6 +196,68 @@ const clampDays = (v) => {
   return Number.isFinite(n) ? Math.max(7, Math.min(3650, n)) : DEFAULT_STALE_DAYS;
 };
 
+/* ------------------------- історія сканів ------------------------- */
+
+export const HISTORY_PER_HOST = 10; // останні N сканів кожного хоста
+export const HISTORY_SNAP_KEYS = 500; // ключів у одному зрізі; більше — зріз позначається обрізаним і ключі не порівнюються
+export const HISTORY_MAX_KEYS = 100_000; // загальна стеля ключів у всій історії; перевищення витісняє найстарші зрізи
+
+/** Компактний зріз хоста для історії: без коментарів ключів і без сирого тексту, лише те, що потрібно для порівняння. */
+export function snapshotOf(host) {
+  const keys = Array.isArray(host?.keys) ? host.keys : [];
+  const settings = {};
+  for (const [k, v] of Object.entries(host?.settings ?? {}).slice(0, 60)) if (/^[a-z0-9]{1,40}$/.test(k)) settings[k] = String(v).slice(0, 64);
+  return {
+    sshd_source: String(host?.sshd_source ?? "unavailable").slice(0, 32),
+    settings,
+    keys: keys.slice(0, HISTORY_SNAP_KEYS).map((k) => ({
+      user: String(k.user ?? "").slice(0, 64),
+      path: String(k.path ?? "").slice(0, 300),
+      key_type: String(k.key_type ?? "").slice(0, 40),
+      bits: Number.isFinite(k.bits) ? k.bits : null,
+      fingerprint: String(k.fingerprint ?? "").slice(0, 80),
+    })),
+    unreadable: (Array.isArray(host?.unreadable) ? host.unreadable : []).slice(0, 100).map((u) => String(u).slice(0, 300)),
+    truncated: !!host?.truncated || keys.length > HISTORY_SNAP_KEYS,
+  };
+}
+
+/**
+ * Додає зрізи успішних сканів до історії (чиста функція: повертає нову історію). `fresh` — результати скану, `validIds` — id хостів,
+ * що існують; історія зниклих хостів прибирається. Межі: HISTORY_PER_HOST зрізів на хост і HISTORY_MAX_KEYS ключів загалом.
+ */
+export function pushHistory(history, fresh, at, validIds) {
+  const valid = new Set(validIds);
+  const out = {};
+  for (const [id, list] of Object.entries(history && typeof history === "object" ? history : {})) if (valid.has(id) && Array.isArray(list)) out[id] = list.slice(-HISTORY_PER_HOST);
+  for (const e of fresh) {
+    if (e.error || !valid.has(e.id) || !Array.isArray(e.host?.keys)) continue;
+    out[e.id] = [...(out[e.id] ?? []), { at, host: snapshotOf(e.host) }].slice(-HISTORY_PER_HOST);
+  }
+  const size = () => Object.values(out).reduce((a, l) => a + l.reduce((b, s) => b + s.host.keys.length + 1, 0), 0);
+  while (size() > HISTORY_MAX_KEYS) {
+    // найстаріший зріз серед хостів, у яких їх ще більше одного
+    let victim = null;
+    for (const [id, l] of Object.entries(out)) if (l.length > 1 && (!victim || l[0].at < out[victim][0].at)) victim = id;
+    if (!victim) break;
+    out[victim].shift();
+  }
+  return out;
+}
+
+/** Підсумок історії одного хоста для API: список зрізів і зміни між двома останніми. */
+export function historyOf(list, id, name) {
+  const scans = Array.isArray(list) ? list : [];
+  const last = scans.at(-1);
+  const before = scans.at(-2);
+  return {
+    id,
+    name,
+    scans: scans.map((s) => ({ at: s.at, keys: s.host.keys.length, sshd_source: s.host.sshd_source, truncated: s.host.truncated })).reverse(),
+    diff: last && before ? { from: before.at, to: last.at, ...compareScans(before, last) } : null,
+  };
+}
+
 /* ------------------------- експорт ------------------------- */
 
 /** Імена хостів і акаунтів надходять із самого хоста: екрануємо розмітку Markdown, щоб звіт не міг містити чужі посилання чи зображення. */
@@ -307,7 +370,7 @@ export function mountHygiene(app, ctx) {
     }
 
     const keep = want ? prevHosts.filter((e) => !want.has(e.id)) : [];
-    saveHygiene({ ...st, scan: { at: Date.now(), hosts: [...keep, ...hosts] } });
+    saveHygiene({ ...st, scan: { at: Date.now(), hosts: [...keep, ...hosts] }, history: pushHistory(st.history, fresh, startedAt, ctx.hosts().map((h) => h.id)) });
     const ok = fresh.filter((h) => !h.error).length;
     ctx.audit("hygiene.scan", `${targets.length} host(s)`, { trigger, ok, failed: fresh.length - ok, raised: specs.length });
     for (const spec of specs) ctx.addIncident(spec);
@@ -359,6 +422,40 @@ export function mountHygiene(app, ctx) {
       saveHygiene({ ...st, expected, staleDays: req.body?.staleDays === undefined ? (st.staleDays ?? DEFAULT_STALE_DAYS) : clampDays(req.body.staleDays) });
       ctx.audit("hygiene.expected", `${expected.length} key(s)`, {});
       res.json(view());
+    } catch (e) {
+      res.status(400).json({ error: String(e?.message || e) });
+    }
+  });
+
+  // Історія: останні скани кожного хоста (обмежено) і що змінилося між двома останніми
+  app.get("/api/hygiene/history", (req, res) => {
+    const st = loadHygiene();
+    const only = typeof req.query?.hostId === "string" ? req.query.hostId : null;
+    const hosts = ctx.hosts().filter((h) => !only || h.id === only);
+    res.json({
+      limit: HISTORY_PER_HOST,
+      hosts: hosts.map((h) => historyOf(st.history?.[h.id], h.id, h.name)).filter((h) => h.scans.length > 0),
+    });
+  });
+
+  // Імпорт очікуваних ключів з файлу. Текст надсилає інтерфейс (файл з диска сервер не читає). Без apply: true лише розбір (попередній перегляд).
+  // Помилки рядків повертаються з номером і кодом, текст рядка не повторюється. Із помилками режим replace не застосовується.
+  app.post("/api/hygiene/expected/import", (req, res) => {
+    try {
+      const mode = req.body?.mode === "replace" ? "replace" : "merge";
+      const apply = req.body?.apply === true;
+      const parsed = parseExpectedFile(req.body?.text);
+      const summary = { mode, applied: false, rejected: parsed.rejected, entries: parsed.entries.length, errors: parsed.errors, errorCount: parsed.errorCount, skipped: parsed.skipped, lines: parsed.lines };
+      if (parsed.rejected) return res.status(400).json({ error: "Файл відхилено", ...summary });
+      const st = loadHygiene();
+      const merged = mergeExpected(st.expected ?? [], parsed.entries, mode);
+      const counts = { added: merged.added, kept: merged.kept, removed: merged.removed, total: merged.list.length };
+      if (!apply) return res.json({ ...summary, ...counts, preview: parsed.entries.slice(0, 50).map(({ fingerprint, owner, source }) => ({ fingerprint, owner, source })) });
+      if (mode === "replace" && parsed.errorCount > 0) return res.status(400).json({ error: "У файлі є помилки: виправ їх або використай режим merge", ...summary, ...counts });
+      const expected = sanitizeExpected(merged.list, ctx.hosts().map((h) => h.id));
+      saveHygiene({ ...st, expected });
+      ctx.audit("hygiene.expected.import", `${mode}: +${merged.added}`, { mode, added: merged.added, kept: merged.kept, removed: merged.removed, invalid: parsed.errorCount });
+      res.json({ ...summary, ...counts, applied: true, view: view() });
     } catch (e) {
       res.status(400).json({ error: String(e?.message || e) });
     }

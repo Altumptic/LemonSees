@@ -106,3 +106,60 @@ export function driftIncidents(prev, next, { expected = [], existing = [], now =
     return []; // порівняння ніколи не повинно ламати скан
   }
 }
+
+/* ------------------------- порівняння двох сканів для історії ------------------------- */
+
+/** Налаштування, що показуються в історії, і критерій «погано» для кожного (як в оцінці: yes небезпечне, MaxAuthTries > 6). */
+const HISTORY_SETTINGS = {
+  permitrootlogin: unsafe,
+  passwordauthentication: unsafe,
+  permitemptypasswords: unsafe,
+  x11forwarding: unsafe,
+  maxauthtries: (v) => Number(v) > 6,
+  pubkeyauthentication: (v) => v === "no",
+};
+
+const keyView = (k) => ({ user: clean(k.user), fingerprint: clean(k.fingerprint, 80), key_type: clean(k.key_type, 40), bits: k.bits ?? null, path: clean(k.path, 200) });
+
+/**
+ * Що змінилося між двома зрізами ОДНОГО хоста (`prev`, `next`: { host: { sshd_source, settings, keys, unreadable, truncated } }).
+ * Ті самі запобіжники від хибних змін, що й у driftIncidents: налаштування порівнюються лише з однаковим відомим джерелом, ключі
+ * лише коли жоден зі зрізів не обрізано, і без акаунтів, чий файл не читався в одному з них. Те, що порівняти не можна,
+ * перелічено в `skipped`, а не видається за «без змін».
+ * Повертає { comparable, skipped: [..], added: [keys], removed: [keys], settings: [{ key, from, to, direction }] },
+ * де direction: "worse" | "better" | "changed".
+ */
+export function compareScans(prev, next) {
+  const out = { comparable: false, skipped: [], added: [], removed: [], settings: [] };
+  try {
+    if (!usable(prev) || !usable(next)) {
+      out.skipped.push("incomplete");
+      return out;
+    }
+    out.comparable = true;
+    const p = prev.host;
+    const n = next.host;
+    if (p.sshd_source === n.sshd_source && n.sshd_source !== "unavailable") {
+      for (const [key, bad] of Object.entries(HISTORY_SETTINGS)) {
+        const a = p.settings?.[key];
+        const b = n.settings?.[key];
+        if (a === undefined || b === undefined || a === b) continue;
+        const direction = bad(b) && !bad(a) ? "worse" : bad(a) && !bad(b) ? "better" : "changed";
+        out.settings.push({ key, from: clean(a, 32), to: clean(b, 32), direction });
+      }
+    } else out.skipped.push("settings-source");
+    if (p.truncated || n.truncated) out.skipped.push("keys-truncated");
+    else {
+      const skip = new Set([...unreadableUsers(p), ...unreadableUsers(n)]);
+      if (skip.size) out.skipped.push("keys-unreadable");
+      const id = (k) => `${k.user}\0${k.fingerprint}`;
+      const before = new Set(p.keys.map(id));
+      const after = new Set(n.keys.map(id));
+      out.added = n.keys.filter((k) => !skip.has(k.user) && !before.has(id(k))).slice(0, 200).map(keyView);
+      out.removed = p.keys.filter((k) => !skip.has(k.user) && !after.has(id(k))).slice(0, 200).map(keyView);
+    }
+    return out;
+  } catch {
+    return { comparable: false, skipped: ["error"], added: [], removed: [], settings: [] };
+  }
+}

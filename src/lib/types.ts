@@ -90,11 +90,14 @@ export type SshConfigEntry = {
   keySource: "config" | "default" | "none";
   keyExists: boolean;
   proxyJump: string;
+  /** Як ProxyJump зіставлено з бастіоном LemonSees: known (хост уже є), batch (імпортується тією ж дією, `via` — аліас), unresolved, unsupported, none. */
+  jump: { state: "none" | "known" | "batch" | "unresolved" | "unsupported"; spec?: string; hostId?: string; via?: string; reason?: string };
   ready: boolean;
   /** Англійські причини, чому хост не можна імпортувати як є. */
   reasons: string[];
 };
-export type SshConfigView = { path: string; found: boolean; entries: SshConfigEntry[]; skipped: number; warnings: string[] };
+export type SshConfigView = { path: string; found: boolean; entries: SshConfigEntry[]; skipped: number; warnings: string[]; includedFiles?: number };
+export type SshConfigProbe = { found: boolean; bytes: number };
 
 /* ---------------- Бази даних ---------------- */
 
@@ -311,6 +314,42 @@ export type HygieneReport = {
   shared_users: HygieneShared[];
   truncated: boolean;
 };
+/** Імпорт очікуваних ключів з файлу: підсумок розбору (текст рядків із помилками ніколи не повертається, лише номер і код). */
+export type ExpectedImportResult = {
+  mode: "merge" | "replace";
+  applied: boolean;
+  rejected: string | null;
+  entries: number;
+  errors: { line: number; code: string }[];
+  errorCount: number;
+  skipped: number;
+  lines: number;
+  added?: number;
+  kept?: number;
+  removed?: number;
+  total?: number;
+  preview?: { fingerprint: string; owner: string; source: "key" | "fingerprint" }[];
+  view?: HygieneView;
+  error?: string;
+};
+export type HygieneDiffKey = { user: string; fingerprint: string; key_type: string; bits: number | null; path: string };
+export type HygieneDiff = {
+  from: number;
+  to: number;
+  comparable: boolean;
+  /** Чого не вдалося порівняти: incomplete, settings-source, keys-truncated, keys-unreadable, error. */
+  skipped: string[];
+  added: HygieneDiffKey[];
+  removed: HygieneDiffKey[];
+  settings: { key: string; from: string; to: string; direction: "worse" | "better" | "changed" }[];
+};
+export type HygieneHistoryHost = {
+  id: string;
+  name: string;
+  scans: { at: number; keys: number; sshd_source: string; truncated: boolean }[];
+  diff: HygieneDiff | null;
+};
+export type HygieneHistory = { limit: number; hosts: HygieneHistoryHost[] };
 export type HygieneView = {
   /** Завжди true: аналіз виконує ядро або його JS-дзеркало (див. `engine`). Поле лишилось для сумісності. */
   core: boolean;
