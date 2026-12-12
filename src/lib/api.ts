@@ -40,6 +40,7 @@ import type {
   IntegrationCatalog,
   WazuhData,
   DetectionRule,
+  RuleImportPreview,
   AgentView,
 } from "./types";
 import { settingsStore } from "./settings";
@@ -177,6 +178,9 @@ export const api = {
   // Правила виявлення
   rules: () => req<{ rules: DetectionRule[]; presets: Partial<DetectionRule>[] }>("/api/rules"),
   saveRules: (rules: Partial<DetectionRule>[]) => req<{ rules: DetectionRule[] }>("/api/rules", { method: "PUT", body: JSON.stringify({ rules }) }),
+  exportRules: (ids: string[], meta: { name: string; author: string }) => req<{ text: string; count: number; filename: string }>("/api/rules/export", { method: "POST", body: JSON.stringify({ ids, ...meta }) }),
+  previewRuleImport: (text: string) => req<RuleImportPreview>("/api/rules/import/preview", { method: "POST", body: JSON.stringify({ text }) }),
+  applyRuleImport: (text: string, accept: string[]) => req<{ rules: DetectionRule[]; added: number; updated: number }>("/api/rules/import/apply", { method: "POST", body: JSON.stringify({ text, accept }) }),
   testRule: (rule: Partial<DetectionRule>, hostId: string) => req<{ count: number; triggered: boolean }>("/api/rules/test", { method: "POST", body: JSON.stringify({ rule, hostId }) }),
 
   // Агенти

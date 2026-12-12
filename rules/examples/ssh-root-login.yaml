@@ -1,0 +1,22 @@
+# LemonSees detection rule set (lemonsees.rules/v1).
+# The sha256 covers the rules only; it detects accidental changes, it is not a signature.
+# Imported rules arrive DISABLED; review every pattern before enabling.
+
+apiVersion: lemonsees.rules/v1
+kind: RuleSet
+metadata:
+  name: example-ssh-root
+  version: "1"
+  created: 2026-12-12T00:00:00.000Z
+  sha256: 93d1bc2183e1b28fdaa0902e2feb1081c201849d0a46686001c799bf43d3d955
+rules:
+  - id: ssh-root-accepted
+    name: Успішний вхід root по SSH
+    source: journal
+    pattern: sshd.*Accepted \S+ for root from
+    threshold: 1
+    windowMin: 60
+    groupBy: none
+    severity: high
+    technique: T1078
+    category: credential access

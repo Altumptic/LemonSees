@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { FlaskConical, ListChecks, Pencil, Plus, ScanSearch, Trash2, Zap } from "lucide-react";
+import { Download, FlaskConical, ListChecks, Pencil, Plus, ScanSearch, Trash2, Upload, Zap } from "lucide-react";
 import { api, useAppState, useHostSelection } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useIntent } from "@/lib/intent";
 import { fmtWhen, type DetectionRule } from "@/lib/types";
+import { ExportRulesModal, ImportRulesModal } from "./RulesShare";
 import { EmptyState, GhostButton, IconBtn, Kpi, Modal, PageHeader, Panel, Pill, PrimaryButton, SectionHeader, SeverityBadge } from "@/components/ui";
 
 const SEVS = ["critical", "high", "medium", "low", "info"] as const;
@@ -17,6 +18,7 @@ export default function RulesPage() {
   const [presets, setPresets] = useState<Partial<DetectionRule>[]>([]);
   const [edit, setEdit] = useState<Partial<DetectionRule> | null>(null);
   const [err, setErr] = useState("");
+  const [share, setShare] = useState<"" | "import" | "export">("");
 
   const load = () =>
     api.rules().then((r) => {
@@ -49,9 +51,17 @@ export default function RulesPage() {
         title={t("Правила виявлення")}
         lede={t("Власні кореляційні правила поверх журналів хостів: регулярний вираз, поріг і вікно часу. Спрацювання стає інцидентом з технікою MITRE і йде в інтеграції.")}
         action={
-          <PrimaryButton onClick={() => setEdit({ ...BLANK })}>
-            <Plus className="h-4 w-4" /> {t("Нове правило")}
-          </PrimaryButton>
+          <div className="flex flex-wrap gap-2">
+            <GhostButton onClick={() => setShare("import")}>
+              <Upload className="h-4 w-4" /> {t("Імпорт набору")}
+            </GhostButton>
+            <GhostButton onClick={() => setShare("export")} disabled={rules.length === 0}>
+              <Download className="h-4 w-4" /> {t("Експорт набору")}
+            </GhostButton>
+            <PrimaryButton onClick={() => setEdit({ ...BLANK })}>
+              <Plus className="h-4 w-4" /> {t("Нове правило")}
+            </PrimaryButton>
+          </div>
         }
       />
       {err && <div className="mb-4 rounded-xl bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] px-4 py-3 text-[14px] text-[var(--danger)]">{err}</div>}
@@ -118,6 +128,8 @@ export default function RulesPage() {
         ))}
       </div>
 
+      {share === "import" && <ImportRulesModal onClose={() => setShare("")} onDone={(list) => setRules(list)} />}
+      {share === "export" && <ExportRulesModal rules={rules} onClose={() => setShare("")} />}
       {edit && <RuleForm initial={edit} hosts={hosts} onClose={() => setEdit(null)} onSave={async (r) => (await persist(r.id ? rules.map((x) => (x.id === r.id ? { ...x, ...r } : x)) : [...rules, r])) && setEdit(null)} />}
     </>
   );

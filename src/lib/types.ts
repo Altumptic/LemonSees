@@ -525,5 +525,24 @@ export type DetectionRule = {
   lastHit: number | null;
 };
 
+/** Набір правил (lemonsees.rules/v1): перегляд імпорту. Нічого не збережено, доки аналітик не підтвердить. */
+export type RuleImportItem = {
+  index: number;
+  status: "new" | "changed" | "duplicate" | "invalid";
+  reason: string;
+  id: string;
+  rule: { name: string; source: "journal" | "file"; path: string; pattern: string; threshold: number; windowMin: number; groupBy: "none" | "ip" | "user"; severity: Incident["severity"]; technique: string; category: string } | null;
+  changedFields?: string[];
+  current?: Record<string, string | number>;
+};
+export type RuleImportPreview = {
+  meta: { name: string; author: string; version: string; created: string; description: string };
+  namespace: string;
+  checksum: { present: boolean; ok: boolean | null };
+  warnings: string[];
+  items: RuleImportItem[];
+  counts: { new: number; changed: number; duplicate: number; invalid: number; importable: number };
+};
+
 export type AgentSample = { at: number; cpu: number; mem: number; disk: number; load: number; fails: number; listen: number; procs: number; fim: string };
 export type AgentView = { hostId: string; host: string; mode: "pull" | "push"; interval: number; installedAt: number; version: string; lastSeen: number | null; samples: AgentSample[] };

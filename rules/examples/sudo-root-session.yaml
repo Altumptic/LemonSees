@@ -1,0 +1,22 @@
+# LemonSees detection rule set (lemonsees.rules/v1).
+# The sha256 covers the rules only; it detects accidental changes, it is not a signature.
+# Imported rules arrive DISABLED; review every pattern before enabling.
+
+apiVersion: lemonsees.rules/v1
+kind: RuleSet
+metadata:
+  name: example-sudo-root
+  version: "1"
+  created: 2026-12-12T00:00:00.000Z
+  sha256: ebb8f85d13035599bfdafe7f1bf587f8eef7446c3cc7ee1fad9289bde2a8ea15
+rules:
+  - id: sudo-root-session
+    name: Сесію sudo відкрито від імені root
+    source: journal
+    pattern: "pam_unix\\(sudo:session\\): session opened for user root\\("
+    threshold: 1
+    windowMin: 30
+    groupBy: none
+    severity: low
+    technique: T1548
+    category: privilege-escalation

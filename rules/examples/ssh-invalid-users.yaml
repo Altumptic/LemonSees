@@ -1,0 +1,22 @@
+# LemonSees detection rule set (lemonsees.rules/v1).
+# The sha256 covers the rules only; it detects accidental changes, it is not a signature.
+# Imported rules arrive DISABLED; review every pattern before enabling.
+
+apiVersion: lemonsees.rules/v1
+kind: RuleSet
+metadata:
+  name: example-ssh-invalid-users
+  version: "1"
+  created: 2026-12-12T00:00:00.000Z
+  sha256: de89e1c706075c6b4582597a55572d1c685b1859b088d8d98a899ecf09b1c9a5
+rules:
+  - id: ssh-invalid-user-burst
+    name: Багато спроб входу з неіснуючими користувачами
+    source: journal
+    pattern: sshd.*Invalid user \S+ from
+    threshold: 10
+    windowMin: 10
+    groupBy: ip
+    severity: medium
+    technique: T1110
+    category: brute-force

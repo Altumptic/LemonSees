@@ -1,5 +1,5 @@
 // Демо-дані для модулів 3.1: мережа/приватність, інтеграції, Wazuh, правила, агенти.
-import type { AgentView, DetectionRule, Integration, NetworkConfig, SecurityStatus, WazuhData } from "./types";
+import type { AgentView, DetectionRule, Integration, NetworkConfig, RuleImportItem, RuleImportPreview, SecurityStatus, WazuhData } from "./types";
 
 const NOW = () => Date.now();
 const H = 3600000;
@@ -110,6 +110,27 @@ const PRESETS = [
   { name: "Встановлення пакетів", source: "file", path: "/var/log/dpkg.log", pattern: " install ", threshold: 1, windowMin: 60, severity: "low", technique: "T1072", category: "misconfiguration" },
 ];
 
+/** Навчальний перегляд імпорту: по одному правилу кожного стану. Це приклад, а не розбір вибраного файлу. */
+function demoRulePlan(): RuleImportPreview {
+  const base = { source: "journal" as const, path: "", groupBy: "none" as const, technique: "", category: "" };
+  const items: RuleImportItem[] = [
+    { index: 0, status: "new", reason: "", id: "demo-pack.ssh-root", rule: { ...base, name: "Успішний вхід root по SSH", pattern: "sshd.*Accepted \\S+ for root from", threshold: 1, windowMin: 60, severity: "high", technique: "T1078" } },
+    { index: 1, status: "new", reason: "", id: "demo-pack.invalid-users", rule: { ...base, name: "Багато спроб з неіснуючими користувачами", pattern: "sshd.*Invalid user \\S+ from", threshold: 10, windowMin: 10, groupBy: "ip", severity: "medium", technique: "T1110" } },
+    { index: 2, status: "changed", reason: "", id: "demo-pack.sudo", rule: { ...base, name: "Невдалі sudo", pattern: "sudo.*authentication failure", threshold: 5, windowMin: 15, severity: "high", technique: "T1548" }, changedFields: ["threshold"], current: { threshold: 3 } },
+    { index: 3, status: "duplicate", reason: "Те саме виявлення вже є: «Сплеск блокувань UFW»", id: "demo-pack.ufw", rule: { ...base, name: "UFW", pattern: "UFW BLOCK", threshold: 500, windowMin: 10, severity: "medium" } },
+    { index: 4, status: "invalid", reason: "Шаблон не підтримується рушієм (лінійні регулярні вирази): зворотні посилання недопустимі", id: "demo-pack.backref", rule: { ...base, name: "Зворотне посилання", pattern: "(a)\\1", threshold: 1, windowMin: 5, severity: "low" } },
+  ];
+  const count = (s: string) => items.filter((i) => i.status === s).length;
+  return {
+    meta: { name: "demo-pack", author: "", version: "1", created: "2026-01-01", description: "" },
+    namespace: "demo-pack",
+    checksum: { present: false, ok: null },
+    warnings: ["no-checksum"],
+    items,
+    counts: { new: count("new"), changed: count("changed"), duplicate: count("duplicate"), invalid: count("invalid"), importable: 3 },
+  };
+}
+
 function samples(base: number, k: number) {
   return Array.from({ length: 120 }, (_, i) => {
     const at = NOW() - (119 - i) * 30000;
@@ -195,6 +216,20 @@ export function demoExtRequest(method: string, p: string, body: unknown): unknow
   if (p === "/api/rules" && method === "PUT") {
     rules = ((body as { rules: DetectionRule[] }).rules || []).map((r) => ({ ...r, id: r.id || `rule_${Math.random().toString(36).slice(2, 8)}`, lastHit: r.lastHit ?? null, hosts: r.hosts ?? [] }));
     return { rules };
+  }
+  if (p === "/api/rules/export") {
+    const ids = (body as { ids?: string[] }).ids || [];
+    const chosen = rules.filter((r) => ids.includes(r.id));
+    const text = `# Demo file: in the real app this is a lemonsees.rules/v1 file with a sha256 of the rules.\napiVersion: lemonsees.rules/v1\nkind: RuleSet\nmetadata:\n  name: ${(body as { name?: string }).name || "demo"}\nrules:\n${chosen.map((r) => `  - id: ${r.id.replace(/[^a-z0-9._-]/gi, "-").toLowerCase()}\n    name: ${JSON.stringify(r.name)}\n    pattern: ${JSON.stringify(r.pattern)}\n    threshold: ${r.threshold}\n    windowMin: ${r.windowMin}\n    severity: ${r.severity}\n`).join("")}`;
+    return { text, count: chosen.length, filename: "lemonsees-rules.yaml" };
+  }
+  if (p === "/api/rules/import/preview") return demoRulePlan();
+  if (p === "/api/rules/import/apply") {
+    // Демо: файл не розбирається, застосовується навчальний набір. Усе вимкнене, як у справжньому застосунку.
+    const accept = new Set((body as { accept?: string[] }).accept || []);
+    const picked = demoRulePlan().items.filter((i) => i.rule && i.status === "new" && accept.has(i.id));
+    for (const i of picked) rules = [...rules, { ...i.rule!, id: i.id, enabled: false, hosts: [], lastHit: null }];
+    return { rules, added: picked.length, updated: 0 };
   }
   if (p === "/api/rules/test") return { count: 7, triggered: true };
   if (p === "/api/agents") return { version: "1.0.0", agents };

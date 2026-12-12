@@ -20,6 +20,7 @@ import { GEO_PROVIDER } from "./geoip.js";
 import { CATALOG, sanitizeIntegration, dispatch, wazuhPull } from "./integrations.js";
 import { AGENT_VERSION, installCommand, uninstallCommand, statusCommand, parseStatus, newAgentToken, sanitizeSample } from "./agent.js";
 import { authEnabled } from "./auth.js";
+import { exportRuleSet, previewRuleSet, RuleSetError, MAX_STORED_RULES, MAX_RULES as RULESET_MAX_RULES } from "./ruleset.js";
 
 const q = (s) => `'${String(s).replace(/'/g, "'\\''")}'`;
 
@@ -56,10 +57,13 @@ function sanitizeRule(r, existing) {
   };
   if (!rule.name) throw new Error("Вкажи назву правила");
   if (!rule.pattern) throw new Error("Вкажи шаблон (регулярний вираз)");
-  try {
-    new RegExp(rule.pattern);
-  } catch {
-    throw new Error("Некоректний регулярний вираз");
+  // Коли є ядро, воно — єдиний суддя шаблону (синтаксис Rust regex ширший за JS: (?i), \p{L}); JS-перевірка лише запасна, без ядра
+  if (!core.available()) {
+    try {
+      new RegExp(rule.pattern);
+    } catch {
+      throw new Error("Некоректний регулярний вираз");
+    }
   }
   // Ядро (Rust regex) не підтримує зворотні посилання та lookaround — відсікаємо одразу, а не під час перевірки
   if (core.available()) {
@@ -295,8 +299,8 @@ export function mountExtensions(app, ctx) {
       }
     }
   }
-  setTimeout(pullWazuh, 20000);
-  setInterval(pullWazuh, 5 * 60 * 1000);
+  setTimeout(pullWazuh, 20000).unref();
+  setInterval(pullWazuh, 5 * 60 * 1000).unref();
 
   app.get("/api/wazuh", (req, res) => {
     const agentsAll = [];
@@ -323,6 +327,57 @@ export function mountExtensions(app, ctx) {
       saveRules(rules);
       ctx.audit("rules.update", `${rules.length} rules`, {});
       res.json({ rules });
+    } catch (e) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+  /* Обмін наборами правил (lemonsees.rules/v1, див. docs/features/rule-sets.md). Імпорт: перегляд, потім явне підтвердження; усе приходить ВИМКНЕНИМ. */
+  app.post("/api/rules/export", (req, res) => {
+    try {
+      const ids = req.body?.ids;
+      if (!Array.isArray(ids) || ids.length === 0 || ids.length > RULESET_MAX_RULES) throw new RuleSetError("Вибери правила для експорту");
+      const chosen = rules.filter((r) => ids.includes(r.id));
+      const text = exportRuleSet(chosen, { name: req.body?.name || undefined, author: req.body?.author || "", version: req.body?.version || "1" });
+      ctx.audit("rules.export", `${chosen.length} rules`, {});
+      res.json({ text, count: chosen.length, filename: "lemonsees-rules.yaml" });
+    } catch (e) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+  app.post("/api/rules/import/preview", (req, res) => {
+    try {
+      res.json(previewRuleSet(req.body?.text, rules));
+    } catch (e) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+  app.post("/api/rules/import/apply", (req, res) => {
+    try {
+      // Файл розбирається й перевіряється ЗНОВУ на сервері: довіряємо лише списку id, які підтвердив аналітик
+      const plan = previewRuleSet(req.body?.text, rules);
+      const accept = new Set(Array.isArray(req.body?.accept) ? req.body.accept.filter((x) => typeof x === "string").slice(0, RULESET_MAX_RULES) : []);
+      const picked = plan.items.filter((i) => (i.status === "new" || i.status === "changed") && accept.has(i.id));
+      if (!picked.length) throw new RuleSetError("Не вибрано жодного правила для імпорту");
+      const next = rules.slice();
+      let added = 0;
+      let updated = 0;
+      for (const it of picked) {
+        const at = next.findIndex((x) => x.id === it.id);
+        // enabled: false і hosts: [] — імпорт ніколи не вмикає правило і не прив'язує його до хостів
+        const rule = sanitizeRule({ ...it.rule, enabled: false, hosts: [] }, at >= 0 ? next[at] : undefined);
+        if (at >= 0) {
+          next[at] = rule;
+          updated++;
+        } else {
+          next.push(rule);
+          added++;
+        }
+      }
+      if (next.length > MAX_STORED_RULES) throw new RuleSetError(`Забагато правил (макс. ${MAX_STORED_RULES})`);
+      rules = next;
+      saveRules(rules);
+      ctx.audit("rules.import", `${added} added, ${updated} updated`, { set: plan.namespace });
+      res.json({ rules, added, updated });
     } catch (e) {
       res.status(400).json({ error: e.message });
     }
