@@ -306,8 +306,11 @@ app.use("/api", (req, res, next) => {
 });
 app.use(express.json({ limit: "1mb" }));
 
+// Відбиток: до входу відповідь не містить версії, коміту, платформи чи стану ядра (лише те, що потрібно екрану входу).
 app.get("/api/info", (req, res) =>
-  res.json({ version: VERSION, commit: BUILD.commit, builtAt: BUILD.builtAt, channel: BUILD.channel, auth: authEnabled(), authed: isAuthed(req), platform: process.platform, web: !process.versions.electron, vendor: "Altumptic", core: core.info() }),
+  isAuthed(req)
+    ? res.json({ version: VERSION, commit: BUILD.commit, builtAt: BUILD.builtAt, channel: BUILD.channel, auth: authEnabled(), authed: true, platform: process.platform, web: !process.versions.electron, vendor: "Altumptic", core: core.info() })
+    : res.json({ auth: authEnabled(), authed: false }),
 );
 const TLS = await loadTls(CONFIG_DIR);
 mountAuth(app, { secure: !!TLS || process.env.LEMONSEES_SECURE_COOKIE === "1", audit });
@@ -1004,10 +1007,20 @@ if (fs.existsSync(DIST)) {
   app.get("/index.html", serveIndex);
   app.use(express.static(DIST, { index: false, maxAge: "1h", setHeaders: (res, p) => /[\\/]assets[\\/]/.test(p) && res.setHeader("Cache-Control", "public, max-age=31536000, immutable") }));
   app.get("*path", (req, res, next) => {
-    if (req.path.startsWith("/api") || req.path.startsWith("/ws")) return next();
+    if (req.path.startsWith("/api") || req.path.startsWith("/ws") || /\.[A-Za-z0-9]{1,8}$/.test(req.path)) return next(); // відсутній файл — 404, а не сторінка застосунку
     serveIndex(req, res);
   });
 }
+
+/* ---------------- відбиток: однакові короткі відповіді ---------------- */
+
+// Невідомий шлях/метод і помилки розбору — без «Cannot GET …», без імені фреймворку, стеку чи шляхів файлів
+app.use((req, res) => res.status(404).type("application/json").send(`{"error":"Not found"}`));
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err?.status === 413 || err?.type === "entity.too.large" ? 413 : err?.status >= 400 && err?.status < 500 ? err.status : 500;
+  res.status(status).type("application/json").send(JSON.stringify({ error: status === 413 ? "Payload too large" : status < 500 ? "Bad request" : "Internal error" }));
+});
 
 /* ---------------- WebSocket ---------------- */
 

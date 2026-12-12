@@ -6,10 +6,9 @@
 import crypto from "node:crypto";
 import dgram from "node:dgram";
 import net from "node:net";
-import tls from "node:tls";
 import os from "node:os";
 import { Agent, fetch as ufetch } from "undici";
-import { netFetch, getNetConfig, proxyEnabled } from "./netproxy.js";
+import { netFetch, getNetConfig, proxyEnabled, outboundViaProxy, connectOutbound } from "./netproxy.js";
 
 const SEV_RANK = { info: 0, low: 1, medium: 2, high: 3, critical: 4 };
 
@@ -105,17 +104,24 @@ const SENDERS = {
     const sev = { info: 1, low: 3, medium: 5, high: 8, critical: 10 }[e.severity] ?? 5;
     const msg = `<${sev >= 8 ? 10 : 13}>${new Date(e.at).toISOString()} ${os.hostname()} CEF:0|Altumptic|LemonSees|3|${cefHeader(e.kind)}|${cefHeader(e.title)}|${sev}|msg=${cefExt(e.text)} dhost=${cefExt(e.host)} rt=${e.at}`;
     const port = parseInt(c.port, 10) || 514;
-    return new Promise((resolve, reject) => {
-      if ((c.protocol || "udp") === "udp") {
+    const protocol = c.protocol || "udp";
+    if (protocol === "udp") {
+      // UDP не проходить через SOCKS5/HTTP-проксі й Tor: з активним проксі він був би прямим витоком (і локальним DNS-запитом)
+      if (outboundViaProxy()) return Promise.reject(new Error("UDP syslog не можна провести через проксі/Tor: обери TCP або TLS"));
+      return new Promise((resolve, reject) => {
         const s = dgram.createSocket(net.isIPv6(c.host) ? "udp6" : "udp4");
         s.send(Buffer.from(msg), port, c.host, (err) => (s.close(), err ? reject(err) : resolve()));
-        return;
-      }
-      const sock = c.protocol === "tls" ? tls.connect({ host: c.host, port, servername: c.host }) : net.connect(port, c.host);
-      sock.setTimeout(10000, () => (sock.destroy(), reject(new Error("syslog timeout"))));
-      sock.once("error", reject);
-      sock.once(c.protocol === "tls" ? "secureConnect" : "connect", () => sock.end(msg + "\n", resolve));
-    });
+      });
+    }
+    // TCP/TLS: через connectOutbound (проксі, якщо активний; імʼя резолвить проксі; без запасного прямого шляху)
+    return connectOutbound(c.host, port, { tls: protocol === "tls" }).then(
+      (sock) =>
+        new Promise((resolve, reject) => {
+          sock.setTimeout(10000, () => (sock.destroy(), reject(new Error("syslog timeout"))));
+          sock.once("error", reject);
+          sock.end(msg + "\n", resolve);
+        }),
+    );
   },
 };
 

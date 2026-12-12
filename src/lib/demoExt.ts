@@ -17,6 +17,7 @@ let network: NetworkConfig = {
   applyOutbound: true,
   killSwitch: true,
   remoteDns: true,
+  isolateStreams: true,
   hardenedCrypto: true,
   strictHostKeys: true,
 };

@@ -1303,6 +1303,13 @@ const EN: Record<string, string> = {
   "Результати перевірки цілісності": "Integrity check results",
   "Правило увімкнено": "Rule enabled",
   "Хост для перевірки": "Host to test on",
+  "Режим приватності": "Privacy mode",
+  "Режим приватності: увімкнено": "Privacy mode: on",
+  "Режим приватності: вимкнено": "Privacy mode: off",
+  "Ховає IP, імена хостів і користувачів на екрані та розмиває термінал: для скриншотів. Лише відображення: текст лишається на сторінці й у копіюванні.": "Hides IP addresses, host names and user names on screen and blurs the terminal: for screenshots. Display only: the text stays on the page and in copy and paste.",
+  "Окреме коло на кожен сервер": "Separate circuit per host",
+  "Для кожної цілі свій SOCKS5-логін: Tor веде різні сервери різними колами. Вимкни, якщо не-Tor проксі відхиляє невідомі логіни.": "A different SOCKS5 login for every target: Tor carries different servers on different circuits. Turn it off if a non-Tor proxy rejects unknown logins.",
+  "Маршрут задано змінною середовища LEMONSEES_SOCKS5: проксі, kill switch і маршрут SSH та запитів заблоковані.": "The route is set by the LEMONSEES_SOCKS5 environment variable: the proxy, the kill switch and the SSH and request routing are locked.",
 };
 
 const RU: Record<string, string> = {
@@ -2901,6 +2908,13 @@ const PL: Record<string, string> = {
   "Останні тривоги": "Najnowsze alerty",
   "SIEM · Інтеграція": "SIEM · Integracja",
   "Агенти та тривоги з наявного Wazuh у тому ж спокійному інтерфейсі. Тривоги рівня 12+ автоматично стають інцидентами LemonSees і мапляться на MITRE.": "Agenci i alerty z Twojego istniejącego Wazuh w tym samym spokojnym interfejsie. Alerty poziomu 12+ automatycznie stają się incydentami LemonSees przypisanymi do MITRE.",
+  "Режим приватності": "Tryb prywatności",
+  "Режим приватності: увімкнено": "Tryb prywatności: włączony",
+  "Режим приватності: вимкнено": "Tryb prywatności: wyłączony",
+  "Ховає IP, імена хостів і користувачів на екрані та розмиває термінал: для скриншотів. Лише відображення: текст лишається на сторінці й у копіюванні.": "Ukrywa adresy IP, nazwy hostów i użytkowników na ekranie oraz rozmywa terminal: do zrzutów ekranu. Tylko wyświetlanie: tekst pozostaje na stronie i w kopiowaniu.",
+  "Окреме коло на кожен сервер": "Osobny obwód dla każdego serwera",
+  "Для кожної цілі свій SOCKS5-логін: Tor веде різні сервери різними колами. Вимкни, якщо не-Tor проксі відхиляє невідомі логіни.": "Dla każdego celu osobny login SOCKS5: Tor prowadzi różne serwery różnymi obwodami. Wyłącz, jeśli serwer proxy inny niż Tor odrzuca nieznane loginy.",
+  "Маршрут задано змінною середовища LEMONSEES_SOCKS5: проксі, kill switch і маршрут SSH та запитів заблоковані.": "Trasa jest ustawiona zmienną środowiskową LEMONSEES_SOCKS5: proxy, kill switch oraz trasa SSH i żądań są zablokowane.",
 };
 
 const ZH: Record<string, string> = {

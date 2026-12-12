@@ -18,6 +18,7 @@ export type AppSettings = {
   clock24: boolean; // 24-годинний формат часу
   refreshSec: number; // автооновлення сторінок зі сканами (0 — вручну)
   notify: boolean; // сповіщення в застосунку про нові інциденти
+  privacyMode: boolean; // приховує IP, імена хостів і користувачів на екрані (для скриншотів; лише відображення)
   hiddenWidgets?: string[]; // приховані віджети огляду
   v?: number; // версія схеми налаштувань
 };
@@ -40,6 +41,7 @@ export const DEFAULTS: AppSettings = {
   clock24: true,
   refreshSec: 0,
   notify: true,
+  privacyMode: false,
   v: VERSION,
 };
 
@@ -96,6 +98,7 @@ class SettingsStore {
     root.dataset.theme = v.theme === "light" ? "light" : "dark";
     root.dataset.effects = v.effects ? "on" : "off";
     root.dataset.motion = v.reduceMotion ? "reduced" : "full";
+    root.dataset.privacy = v.privacyMode ? "on" : "off";
 
     // Чистимо будь-які старі inline-акценти
     root.style.removeProperty("--primary");

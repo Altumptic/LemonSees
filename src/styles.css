@@ -395,6 +395,25 @@ input[type="range"].shok-range::-webkit-slider-thumb {
   background-color: transparent !important;
 }
 
+/* Режим приватності (display-only): діапазони тексту маскує CSS Custom Highlight API, запасний шлях: атрибут на елементі */
+::highlight(ls-redact) {
+  color: transparent;
+  background-color: var(--hairline-strong);
+}
+html[data-privacy="on"] [data-redact] {
+  color: transparent !important;
+  background-color: var(--hairline-strong);
+  border-radius: 4px;
+  user-select: none;
+}
+html[data-privacy="on"] input[data-redact],
+html[data-privacy="on"] textarea[data-redact] {
+  filter: blur(6px);
+}
+html[data-privacy="on"] .term-wrap .xterm {
+  filter: blur(8px);
+}
+
 /* Таблиці даних — легкі розділювачі та hover рядка (для великих списків) */
 .data-table tbody tr {
   transition: background-color 120ms;

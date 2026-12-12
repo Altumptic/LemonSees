@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import {
   Bell,
   Check,
+  Eye,
+  EyeOff,
   ChevronDown,
   FlaskConical,
   Globe,
@@ -486,6 +488,15 @@ export default function Topbar({
 
         <HostSwitcher />
         <AlertsBell />
+        <button
+          onClick={() => set({ privacyMode: !settings.privacyMode })}
+          aria-pressed={settings.privacyMode}
+          aria-label={t("Режим приватності")}
+          title={settings.privacyMode ? t("Режим приватності: увімкнено") : t("Режим приватності: вимкнено")}
+          className={`${iconBtn} ${settings.privacyMode ? "text-[var(--primary)]" : ""}`}
+        >
+          {settings.privacyMode ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+        </button>
         <button onClick={() => set({ theme: dark ? "light" : "dark" })} title={dark ? t("Світла тема") : t("Темна тема")} className={iconBtn}>
           {dark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
         </button>

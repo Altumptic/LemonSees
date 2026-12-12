@@ -1,12 +1,28 @@
-# SOCKS5 for LemonSees outbound traffic (SSH, update check, integrations). Reachable only inside the compose network.
-SocksPort 0.0.0.0:9050
+# Tor sidecar for LemonSees. Built from Alpine's own `tor` package; no third-party image is trusted.
+#
+# SOCKS5 for LemonSees outbound traffic (SSH, update check, geo-IP, integrations).
+# Reachable only inside the compose network: the port is never published on the host.
+# IsolateSOCKSAuth is Tor's default; it is written out because LemonSees relies on it: every target host gets its own
+# SOCKS5 login, so every target host gets its own circuit.
+SocksPort 0.0.0.0:9050 IsolateSOCKSAuth
 SocksPolicy accept 172.16.0.0/12
 SocksPolicy accept 10.0.0.0/8
+SocksPolicy accept 192.168.0.0/16
 SocksPolicy reject *
-# Onion service for the web UI. The private key stays in the volume; the hostname file is created on first start.
+
+# Client only: this container never becomes a relay or a directory mirror, even if someone adds an ORPort later.
+ClientOnly 1
+# Do NOT enable HiddenServiceSingleHopMode / HiddenServiceNonAnonymousMode: they trade the server's anonymity for speed.
+
+# Onion service for the web UI (v3). The private key stays in the volume; the hostname file is created on first start.
 HiddenServiceDir /var/lib/tor/lemonsees/
 HiddenServiceVersion 3
 HiddenServicePort 80 lemonsees:5199
-# No logs to disk, no control port.
+# Optional client authorization: put <name>.auth files (descriptor:x25519:<base32 public key>) into
+# deploy/tor/authorized_clients/ (mounted read-only; entrypoint.sh copies them into
+# /var/lib/tor/lemonsees/authorized_clients/ with the permissions Tor demands). Restart the tor container to apply.
+
+# No logs to disk, no control port, fewer writes to the volume.
 Log notice stderr
+AvoidDiskWrites 1
 DisableDebuggerAttachment 1

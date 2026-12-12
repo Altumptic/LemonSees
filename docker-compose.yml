@@ -1,7 +1,12 @@
 # LemonSees web mode.
-#   docker compose up -d                       -> http://127.0.0.1:5199 (LEMONSEES_TOKEN required)
-#   docker compose --profile tor up -d         -> also an onion service, and all LemonSees traffic through Tor
+#   docker compose up -d
+#       -> http://127.0.0.1:5199 (LEMONSEES_TOKEN required)
+#   docker compose -f docker-compose.yml -f docker-compose.tor.yml up -d --build
+#       -> the same, plus an onion service, and ALL LemonSees traffic (SSH, updates, geo-IP, integrations) through Tor
+#   docker compose -f docker-compose.yml -f docker-compose.tor.yml -f docker-compose.tor-strict.yml up -d --build
+#       -> as above, and the engine has no network path except Tor (UI only via the onion address)
 # Put the token in .env:  LEMONSEES_TOKEN=<openssl rand -hex 24>
+# Details and limits: docs/security/TOR.md
 services:
   lemonsees:
     build: .
@@ -9,6 +14,8 @@ services:
     environment:
       LEMONSEES_TOKEN: ${LEMONSEES_TOKEN:?set LEMONSEES_TOKEN in .env}
       LEMONSEES_ALLOWED_HOSTS: ${LEMONSEES_ALLOWED_HOSTS:-}
+      # Optional proxy seed (host:port). Locks proxy + kill switch: the UI cannot weaken them. The Tor override sets it.
+      LEMONSEES_SOCKS5: ${LEMONSEES_SOCKS5:-}
     ports:
       - "127.0.0.1:5199:5199"
     volumes:
@@ -17,14 +24,5 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-  tor:
-    profiles: ["tor"]
-    build: ./deploy/tor
-    restart: unless-stopped
-    volumes:
-      - tor-data:/var/lib/tor/lemonsees
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
 volumes:
   lemonsees-data:
-  tor-data:
