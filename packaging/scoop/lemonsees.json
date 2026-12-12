@@ -1,0 +1,21 @@
+{
+  "version": "@VERSION@",
+  "description": "Agentless SSH-based security and infrastructure monitor (LemonSees by Altumptic)",
+  "homepage": "https://github.com/Altumptic/LemonSees",
+  "license": "MIT",
+  "notes": "Not Authenticode-signed (documented exception). Verify the download: https://github.com/Altumptic/LemonSees/blob/main/docs/security/VERIFY.md",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/Altumptic/LemonSees/releases/download/v@VERSION@/LemonSees-@VERSION@-win-x64.zip",
+      "hash": "@SHA256:win_x64_zip@"
+    }
+  },
+  "bin": "LemonSees.exe",
+  "shortcuts": [
+    [
+      "LemonSees.exe",
+      "LemonSees"
+    ]
+  ],
+  "checkver": "github"
+}

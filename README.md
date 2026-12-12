@@ -125,6 +125,10 @@ FIM drift, Wazuh data and agents — all generated locally; demo IPs come from d
 Every release ships `SHA256SUMS`, a Sigstore signature, GitHub build provenance and an SBOM — see
 [docs/security/VERIFY.md](docs/security/VERIFY.md).
 
+Step-by-step install, verification, uninstall and erase-all-data: [docs/INSTALL.md](docs/INSTALL.md). Package-manager
+templates (Homebrew, AUR, Scoop; winget is blocked until code signing) are in [packaging/](packaging/README.md); none is
+published yet. The installers carry no operating-system code signature, so verify them first.
+
 ### Web mode on a network
 
 LemonSees refuses to listen on a public interface without an access token:

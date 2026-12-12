@@ -48,6 +48,7 @@ Start here. Pick the path that matches what you want to do.
 
 | Document | What it covers |
 |---|---|
+| [INSTALL.md](INSTALL.md) | Verify, install, uninstall and erase data on every platform |
 | [RELEASE.md](RELEASE.md) | Versioning, release steps, what CI produces and signs |
 | [ai/REPO_MAP.md](ai/REPO_MAP.md) | Generated file map (checked in CI) |
 | [../SECURITY.md](../SECURITY.md) | How vulnerabilities are reported and handled |

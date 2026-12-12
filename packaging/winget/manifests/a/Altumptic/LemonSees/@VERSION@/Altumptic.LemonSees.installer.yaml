@@ -1,0 +1,11 @@
+# BLOCKED until code signing (roadmap M5): the Windows installer is not Authenticode-signed. Do not submit.
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
+PackageIdentifier: Altumptic.LemonSees
+PackageVersion: "@VERSION@"
+InstallerType: nullsoft
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/Altumptic/LemonSees/releases/download/v@VERSION@/LemonSees-@VERSION@-setup.exe
+    InstallerSha256: "@SHA256:win_setup_exe@"
+ManifestType: installer
+ManifestVersion: 1.6.0

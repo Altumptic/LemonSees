@@ -1,0 +1,47 @@
+# Maintainer: Altumptic <security@altumptic.com>
+# TEMPLATE for the AUR package lemonsees-bin. Generate with scripts/gen-packaging.mjs (stable versions only).
+# Not published. Not run through makepkg/namcap in CI: see packaging/README.md "Unverified".
+pkgname=lemonsees-bin
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='Agentless SSH-based security and infrastructure monitor (LemonSees by Altumptic)'
+arch=('x86_64')
+url='https://github.com/Altumptic/LemonSees'
+license=('MIT')
+# Electron runtime libraries (the app bundles its own Electron, Node and the Rust/WASM core).
+depends=('gtk3' 'nss' 'alsa-lib' 'libxss')
+optdepends=('libnotify: desktop notifications'
+            'xdg-utils: opening links in the default browser')
+provides=('lemonsees')
+conflicts=('lemonsees')
+options=('!strip')
+source=("$pkgname-$pkgver-x86_64.tar.gz::https://github.com/Altumptic/LemonSees/releases/download/v$pkgver/LemonSees-$pkgver-linux-x64.tar.gz")
+sha256sums=('@SHA256:linux_x64_targz@')
+
+package() {
+  cd "$srcdir"
+  # The archive may or may not have one top-level folder: accept both, fail if the executable is missing.
+  local root="$srcdir"
+  set -- */
+  if [ "$#" -eq 1 ] && [ ! -e "$srcdir/lemonsees" ]; then root="$srcdir/${1%/}"; fi
+  [ -x "$root/lemonsees" ] || { echo "lemonsees executable not found in the archive" >&2; return 1; }
+
+  install -d "$pkgdir/opt/lemonsees" "$pkgdir/usr/bin" "$pkgdir/usr/share/applications"
+  cp -a "$root"/. "$pkgdir/opt/lemonsees/"
+  ln -s /opt/lemonsees/lemonsees "$pkgdir/usr/bin/lemonsees"
+
+  # The Chromium sandbox is NOT disabled here: it uses unprivileged user namespaces (on by default in Arch kernels).
+  cat > "$pkgdir/usr/share/applications/lemonsees.desktop" <<DESKTOP
+[Desktop Entry]
+Name=LemonSees
+Comment=Agentless SSH-based security monitor
+Exec=/usr/bin/lemonsees %U
+Terminal=false
+Type=Application
+Categories=Network;Security;
+DESKTOP
+
+  if [ -f "$pkgdir/opt/lemonsees/resources/app/LICENSE" ]; then
+    install -Dm644 "$pkgdir/opt/lemonsees/resources/app/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  fi
+}

@@ -1,0 +1,20 @@
+pkgbase = lemonsees-bin
+	pkgdesc = Agentless SSH-based security and infrastructure monitor (LemonSees by Altumptic)
+	pkgver = @VERSION@
+	pkgrel = 1
+	url = https://github.com/Altumptic/LemonSees
+	arch = x86_64
+	license = MIT
+	depends = gtk3
+	depends = nss
+	depends = alsa-lib
+	depends = libxss
+	optdepends = libnotify: desktop notifications
+	optdepends = xdg-utils: opening links in the default browser
+	provides = lemonsees
+	conflicts = lemonsees
+	options = !strip
+	source = lemonsees-bin-@VERSION@-x86_64.tar.gz::https://github.com/Altumptic/LemonSees/releases/download/v@VERSION@/LemonSees-@VERSION@-linux-x64.tar.gz
+	sha256sums = @SHA256:linux_x64_targz@
+
+pkgname = lemonsees-bin

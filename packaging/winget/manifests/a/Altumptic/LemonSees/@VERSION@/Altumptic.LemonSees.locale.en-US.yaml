@@ -1,0 +1,19 @@
+# BLOCKED until code signing (roadmap M5): the Windows installer is not Authenticode-signed. Do not submit.
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+PackageIdentifier: Altumptic.LemonSees
+PackageVersion: "@VERSION@"
+PackageLocale: en-US
+Publisher: Altumptic
+PublisherUrl: https://altumptic.com
+PublisherSupportUrl: https://github.com/Altumptic/LemonSees/issues
+PackageName: LemonSees
+PackageUrl: https://github.com/Altumptic/LemonSees
+License: MIT
+LicenseUrl: https://github.com/Altumptic/LemonSees/blob/main/LICENSE
+ShortDescription: Agentless SSH-based security and infrastructure monitor.
+Tags:
+  - security
+  - monitoring
+  - ssh
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

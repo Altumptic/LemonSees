@@ -1,0 +1,7 @@
+# BLOCKED until code signing (roadmap M5): the Windows installer is not Authenticode-signed. Do not submit.
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.6.0.schema.json
+PackageIdentifier: Altumptic.LemonSees
+PackageVersion: "@VERSION@"
+DefaultLocale: en-US
+ManifestType: version
+ManifestVersion: 1.6.0
