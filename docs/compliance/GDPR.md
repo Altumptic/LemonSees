@@ -4,6 +4,11 @@
 (or your organisation) are the controller of the personal data it collects. Altumptic is not a processor for that data:
 it never receives it. This page explains what the product does to help you meet your duties. It is not legal advice.
 
+**Last verified: 2026-12-12.** Article numbers and titles (5(1)(c), (e), (f), 6(1)(f), 17, 25, 30, 32, Chapter V) and
+Recital 49 were checked against the text on EUR-Lex ([SOURCES.md](SOURCES.md)). Pending reform: the Digital Omnibus
+proposal would change GDPR breach notification (the Council's position of 21 October 2026 is a negotiating mandate, not
+law); nothing on this page depends on it.
+
 ## Personal data LemonSees can hold
 
 | Data | Whose | Why | Where | How long |

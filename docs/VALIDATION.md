@@ -2,7 +2,7 @@
 
 This page records how LemonSees behaves on real Linux servers. It is the evidence behind the claims in the README.
 
-**Status: one real host so far** (2026-12-02, below). That is one distribution and one OpenSSH version: treat claims
+**Status: one real host so far** (2026-12-02, below; no further run recorded as of 2026-12-12). That is one distribution and one OpenSSH version: treat claims
 about other systems as unverified until more runs are recorded.
 
 ## Method

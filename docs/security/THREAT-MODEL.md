@@ -1,6 +1,6 @@
 # LemonSees — Threat model (short)
 
-PSB-B · version 3.1 · reviewed 2026-10-28
+Strata 1.1, class PSB-B ([self-assessment](../compliance/STRATA.md)) · model version 3.1 · last threat review 2026-10-28 · header and cross-references checked 2026-12-12 (no new threat analysis was done then)
 
 ## Assets
 

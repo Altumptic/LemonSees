@@ -7,7 +7,11 @@ Strata (ALT-65) is the Altumptic Product Security Baseline, version 1.1, in forc
 product read the standard and the repository side by side. An unmet MUST means a label may not be worn; an unmet SHOULD
 needs a written exception with an end date. Gaps are listed, not hidden.
 
-Class **PSB-B** = security operations and infrastructure: the full baseline.
+Naming: the standard is **Strata** (ALT-65). Its product classes are labelled PSB-A to PSB-E (the letters come from the
+earlier name, Product Security Baseline). Class **PSB-B** = security operations and infrastructure: the full baseline.
+This page and the standard's own table of self-assessments name the same gaps for LemonSees (checked against
+<https://altumptic.com/standards> on 2026-12-12; that page lists its own LemonSees self-assessment as last checked
+9 December 2026).
 
 ## Principles
 
@@ -28,7 +32,7 @@ A label links to what proves it. If a proof stops working, the label is removed.
 |---|---|---|
 | `SIGNED` | `SHA256SUMS.sigstore.json` from CI; steps in [VERIFY.md](../security/VERIFY.md). Worn only after CI has verified the artefact | Worn from the release that carries the signature; not for a build you made yourself |
 | `ATTESTED` | GitHub build provenance (`actions/attest-build-provenance`) | Worn per release |
-| `SBOM` | CycloneDX file attached to each release | Worn per release |
+| `SBOM` | CycloneDX file attached to each release, made by `@cyclonedx/cyclonedx-npm` 1.19.3 (its default format is CycloneDX 1.7; the workflow does not pin the format version) | Worn per release |
 | `NO-TELEMETRY` | no analytics code; list of outbound destinations in the app; `test/security.test.js` | Worn |
 | `LOCAL-FIRST` | config and data stay on the analyst machine | Worn |
 | `TOR-CAPABLE` | SOCKS5/Tor route for SSH and HTTP ([netproxy.js](../../server/netproxy.js), [TOR.md](../security/TOR.md)) | Worn |
@@ -50,9 +54,14 @@ A label links to what proves it. If a proof stops working, the label is removed.
 
 ## Support windows
 
-Strata asks for fixes for the latest stable minor, security fixes for the previous minor for 90 days, and for the previous
-major for 6 months. LemonSees is a beta (0.y-style stability): **latest version only** until 1.0. Response targets
-(Critical 72 h notice / 7 days fix; High 7 / 30 days; Medium 90 days) are in [SECURITY.md](../../SECURITY.md) as targets, not guarantees.
+Strata asks for all fixes for the latest stable minor, security and data-loss fixes for the previous minor for 90 days after
+the next minor ships, security fixes for the previous major for 6 months (12 months for class A), no backports for
+betas and release candidates, and "latest version only" for early 0.y.z versions. LemonSees is labelled beta but is
+numbered 3.x, so the 0.y.z row does not literally apply: [SECURITY.md](../../SECURITY.md) applies the 90-day rule to the
+previous stable minor (3.4.x) and gives pre-releases no backports. That table still says "90 days after 3.7.0 is released"
+instead of a calendar date; Strata asks for real dates, so it must be filled in when 3.7.0 ships (gap 8 below). Response
+targets (Critical 72 h notice / 7 days fix; High 7 / 30 days; Medium 90 days) are in [SECURITY.md](../../SECURITY.md) as
+targets, not guarantees; Strata asks that a missed target be stated in the release notes.
 
 ## Cryptography
 
@@ -65,8 +74,11 @@ major for 6 months. LemonSees is a beta (0.y-style stability): **latest version 
 | Transport | TLS ≥ 1.2; the app does not offer SSL/TLS 1.0/1.1 | yes (1.3 where the runtime negotiates it) |
 | SSH | curve25519, chacha20-poly1305, AES-GCM, HMAC-SHA2 in the default mode | yes; “Modern SSH crypto” off is an explicit operator choice |
 
-No MD5/SHA-1/RC4/3DES/CBC-without-MAC on a path the project controls. The forbidden marketing words are banned in
-[AGENTS.md](../../AGENTS.md) and checked in review.
+No MD5/SHA-1/RC4/3DES/CBC-without-MAC on a path the project controls. Strata forbids four marketing phrases
+("military-grade", "unhackable", "100% anonymous", and "AI-secured" without substance). [AGENTS.md](../../AGENTS.md)
+bans "military-grade" and other unverifiable claims, and review checks the rest. A search of the repository on 2026-12-12
+found "100% anonymous" only in negation ([THREAT-MODEL.md](../security/THREAT-MODEL.md), [TOR.md](../security/TOR.md))
+and none of the other three.
 
 ## Named gaps (nothing here is hidden)
 
@@ -77,5 +89,20 @@ No MD5/SHA-1/RC4/3DES/CBC-without-MAC on a path the project controls. The forbid
 5. No automatic updates, by design.
 6. Windows and macOS builds are not code-signed (Sigstore signs the checksums, not the installers).
 7. Tags and commits are not all signed.
+8. The support table in SECURITY.md gives a rule ("90 days after 3.7.0 is released"), not a calendar date.
+
+## Exceptions (proposed: the maintainer decides)
+
+Strata asks that an unmet SHOULD has a written exception with a reason, a compensating control and an end date. The rows
+below are **proposals written by the assessor for the maintainer to confirm, change or reject**; none of them is in
+force until the maintainer accepts it, and the end dates are proposals, not commitments. If an item is a MUST and not a
+SHOULD, an exception does not make the label true: the label is removed instead (see "Labels worn by this release").
+
+| ID | Gap | Reason | Compensating control | Proposed end date |
+|---|---|---|---|---|
+| EXS-1 | No Argon2id for key derivation (Strata lists scrypt as allowed and Argon2id as preferred, so this may not even be an unmet SHOULD; it is recorded so that it has an end date) | Needs a new dependency; not evaluated yet | scrypt with N=2¹⁵, r=8, p=1; the vault key is 256 bits of random data, so the KDF only protects a passphrase (`LEMONSEES_MASTER_KEY`, encrypted backups); key file mode 0600 and OS keychain in the desktop app ([SECURITY-NOTES §2](../security/SECURITY-NOTES.md)) | 2027-06-30 |
+| EXS-2 | Tags and commits are not all signed (gap 7) | Tag signing depends on a maintainer key that is not set up everywhere | Releases are built by CI from the tag, never uploaded by hand; checksums signed with Sigstore; build provenance; branch protection | 2027-03-31 |
+| EXS-3 | No CRA-length support period (gap 4) | One maintainer; the project is a beta | The window in SECURITY.md is stated and honest; the decision is due before the CRA's main obligations apply ([CRA.md](CRA.md#support-period-article-138)) | 2027-09-30, which is before 2027-12-11 |
+| EXS-4 | Windows and macOS installers are not code-signed (gap 6; this is existing exception EX-003 in [SECURITY-NOTES §7](../security/SECURITY-NOTES.md), which so far has no date) | No code-signing certificate | SHA256SUMS signed with Sigstore, build provenance, steps in [VERIFY.md](../security/VERIFY.md) | 2027-06-30, or when a certificate exists, whichever is first |
 
 A product moves to a new Strata version at its next minor or major release. Corrections: [SECURITY.md](../../SECURITY.md).

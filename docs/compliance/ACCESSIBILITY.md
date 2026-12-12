@@ -3,6 +3,19 @@
 **No conformance claim.** Automated testing finds only part of accessibility problems, and no manual or third-party audit
 has been done. This page says what was tested, what was fixed and what is known to be missing.
 
+**Last verified: 2026-12-12 (references only).** WCAG 2.2 is a W3C Recommendation (first published 5 October 2023; the
+current republication is dated 12 December 2024). The success criteria cited here (1.3.1, 1.4.3, 1.4.10, 2.1.1, 2.5.8,
+4.1.2) exist in 2.2 with those names; 4.1.1 Parsing was removed in 2.2. The test results below are from 2026-12-09 and
+were **not re-run** for this check. Sources: [SOURCES.md](SOURCES.md).
+
+**EN 301 549 and the law.** EN 301 549 V3.2.1 (2021) is still the version cited in the Official Journal for Directive
+(EU) 2016/2102 according to the Commission page checked on 2026-12-12. A new version, V4.1.1, based on WCAG 2.2 Level
+AA, was published by ETSI on 2 September 2026 according to the Irish National Disability Authority; it takes legal effect
+only when the Commission cites it in the Official Journal (the same source expects 16 December 2026, which this page has
+not verified). Directive (EU) 2019/882 (European Accessibility Act) applies from 28 June 2025 (Article 31) to consumer
+products and services listed in it; whether it applies to a self-hosted security console is not decided here, and no
+conformance claim is made either way.
+
 ## What was tested (2026-12-09, version 3.7.0-rc.1)
 
 - Tool: axe-core 4.10.3, rules tagged WCAG 2.0, 2.1 and 2.2 at levels A and AA.

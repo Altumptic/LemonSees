@@ -9,7 +9,7 @@
 See attacks, file changes and suspicious logins on your Linux servers — over plain SSH, with nothing installed on them.<br/>
 Self-hosted web app, Windows installer/portable `.exe`, Linux AppImage/`.deb`, or macOS `.dmg`.
 
-`BETA` · `PSB-B` · `SIGNED (Sigstore)` · `ATTESTED` · `SBOM` · `NO-TELEMETRY` · `LOCAL-FIRST` · `FAIL-CLOSED` · `TOR-CAPABLE` · `AUDIT:NONE` · `DISCLOSURE:OK`
+`BETA` · `Strata 1.1 · PSB-B (self-assessed)` · `SIGNED (Sigstore)` · `ATTESTED` · `SBOM` · `NO-TELEMETRY` · `LOCAL-FIRST` · `FAIL-CLOSED` · `TOR-CAPABLE` · `AUDIT:NONE` · `DISCLOSURE:OK`
 
 [Download](https://github.com/Altumptic/LemonSees/releases/latest) · [Try the demo](#-try-it-in-30-seconds) · [Install](#-install) · [Verify a release](docs/security/VERIFY.md) · [Security notes](docs/security/SECURITY-NOTES.md)
 
@@ -69,7 +69,7 @@ server; no data is sent to Altumptic.
   Elastic/OpenSearch, Syslog CEF, PagerDuty. In: **Wazuh** agents and alerts.
 - **Optional agent** — one read-only `sh` script, no root, pull (over SSH) or push (HTTPS + per-agent token).
 - **Comfortable** — clickable breadcrumbs, global host switcher, alerts inbox, <kbd>Ctrl</kbd>+<kbd>K</kbd> palette,
-  `g`-shortcuts, customisable overview, Paper & Ink themes (Altumptic brand, WCAG 2.2 AA contrast), 80–150 % UI scale, EN · UK · RU · PL · ZH.
+  `g`-shortcuts, customisable overview, Paper & Ink themes (Altumptic brand, WCAG 2.2 AA contrast), 80–150 % UI scale, interface in UK · EN · PL (complete) and RU · ZH (partly translated; missing text falls back to English).
 
 <table>
 <tr>
@@ -120,7 +120,7 @@ FIM drift, Wazuh data and agents — all generated locally; demo IPs come from d
 | **macOS** | `LemonSees-<v>-arm64.dmg` / `-x64.dmg` (or `.zip`) | Unsigned and not notarized: right-click → Open, after verifying checksums/Sigstore. |
 | **Linux** | `LemonSees-<v>-x86_64.AppImage`, `.deb` or `.tar.gz` | `chmod +x` and run. Create `LemonSees-data/` next to it for fully portable mode. |
 | **Web** | `LemonSees-<v>-web.tar.gz` or `git clone` | Node.js 22.12+: `npm ci && npm run build && npm start` → <http://127.0.0.1:5199> |
-| **Docker** | `docker build -t lemonsees .` | See below. |
+| **Docker** | `docker compose up -d` (needs `LEMONSEES_TOKEN` in `.env`; optional Tor onion service with `--profile tor`) or `docker build -t lemonsees .` | See below. |
 
 Every release ships `SHA256SUMS`, a Sigstore signature, GitHub build provenance and an SBOM — see
 [docs/security/VERIFY.md](docs/security/VERIFY.md).
@@ -138,6 +138,16 @@ npm start
 ```
 
 ### Docker
+
+With Compose (see the comments at the top of `docker-compose.yml`; the port is published on `127.0.0.1` only):
+
+```bash
+echo "LEMONSEES_TOKEN=$(openssl rand -hex 24)" > .env
+docker compose up -d                 # http://127.0.0.1:5199
+docker compose --profile tor up -d   # also an onion service; LemonSees traffic goes through Tor (docs/security/TOR.md)
+```
+
+Or with plain Docker:
 
 ```bash
 docker build -t lemonsees .
@@ -189,7 +199,7 @@ Keyboard: <kbd>Ctrl</kbd>+<kbd>K</kbd> search · <kbd>Ctrl</kbd>+<kbd>B</kbd> si
 
 ## 🔐 Security
 
-Strata 1.1, the Altumptic Product Security Baseline, class **PSB-B** ([self-assessment](docs/compliance/STRATA.md)). Read before deploying:
+Built to Strata 1.1 (ALT-65, the Altumptic Product Security Baseline), class B (label `PSB-B`), self-assessed, not audited ([self-assessment, named gaps and proposed exceptions](docs/compliance/STRATA.md)). Read before deploying:
 
 - [Security design notes](docs/security/SECURITY-NOTES.md) — trust boundaries, cryptography, data inventory, known limits
 - [Threat model & non-goals](docs/security/THREAT-MODEL.md)
@@ -198,9 +208,9 @@ Strata 1.1, the Altumptic Product Security Baseline, class **PSB-B** ([self-asse
 
 Labels mean exactly this: **SIGNED** — release checksums signed with Sigstore by this repo's release workflow (binaries
 are not Authenticode-signed). **ATTESTED** — GitHub build provenance. **SBOM** — CycloneDX attached. **NO-TELEMETRY** —
-no analytics, nothing sent to Altumptic. **LOCAL-FIRST** — core features never upload your data. **FAIL-CLOSED** — kill
-switch, host-key pinning, tamper-evident encryption. **TOR-CAPABLE** — supported, not on by default. **AUDIT:NONE** — no
-independent audit yet.
+no analytics, nothing sent to Altumptic. **LOCAL-FIRST** — core features never upload your data. **FAIL-CLOSED** — the
+proxy kill switch: no clearnet fallback while it is on (the default); host-key pinning and tamper-evident encryption also stop the operation rather than continue. **TOR-CAPABLE** — supported, not on by default. **AUDIT:NONE** — no
+independent audit yet. **DISCLOSURE:OK** — [SECURITY.md](SECURITY.md) accepts reports. Strata is not a certification, and every label links to its proof in [STRATA.md](docs/compliance/STRATA.md).
 
 ## 🛠️ Development
 
@@ -210,6 +220,7 @@ npm run server      # engine on :5199
 npm run dev         # UI on :5198 (proxies /api and /ws)
 npm test            # security tests: fail-closed, crypto, authZ, input parsing
 npm run typecheck
+npm run check -- all --fail-on high   # headless SSH-hygiene check of a running engine for cron/CI (LEMONSEES_TOKEN from the environment)
 npm run dist:win    # installer + portable .exe + zip
 npm run dist:linux  # AppImage + deb + tar.gz
 npm run dist:mac    # dmg + zip (x64 + arm64; run on macOS)
@@ -225,7 +236,7 @@ Design system: [DESIGN.md](DESIGN.md) · Changes: [CHANGELOG.md](CHANGELOG.md) �
 | Understand the project and its status | [docs/README.md](docs/README.md) (the documentation index) |
 | Test it on my servers | [docs/TESTING.md](docs/TESTING.md) and [docs/VALIDATION.md](docs/VALIDATION.md) |
 | See where it is going | [docs/ROADMAP.md](docs/ROADMAP.md) |
-| Check it against ISO 27001, GDPR, NIS2, the CRA or WCAG | [docs/compliance/README.md](docs/compliance/README.md) (alignment, not certification) |
+| Check it against Strata, ISO 27001, GDPR, NIS2, the CRA or WCAG | [docs/compliance/README.md](docs/compliance/README.md) (alignment, not certification; every fact dated, sources in [SOURCES.md](docs/compliance/SOURCES.md)) |
 | Contribute code or docs | [CONTRIBUTING.md](CONTRIBUTING.md) · [development guide](docs/DEVELOPMENT.md) |
 | Ask a question or share a setup | [GitHub Discussions](https://github.com/Altumptic/LemonSees/discussions) |
 | Report a security issue | [SECURITY.md](SECURITY.md): private advisory or altumptic@gmail.com (never a public issue) |

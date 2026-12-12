@@ -112,7 +112,7 @@ keeping untrusted parsing inside a sandbox.
 
 All in the configuration directory (`config/` next to the program, the user profile for the desktop app, or
 `SHOK_CONFIG_DIR`), with file mode 0600 and directory mode 0700. Which fields are encrypted is in
-[security/SECURITY-NOTES.md](security/SECURITY-NOTES.md#3-secrets--data-at-rest-psb-2223-6).
+[security/SECURITY-NOTES.md](security/SECURITY-NOTES.md#3-secrets--data-at-rest-strata-p2-p4).
 
 | File | Holds |
 |---|---|

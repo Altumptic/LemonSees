@@ -36,7 +36,7 @@ comment, or IP addresses of people who log in).
 
 On the machine that runs LemonSees, in its configuration directory (next to the program in portable mode, in your user
 profile for the desktop app, or `SHOK_CONFIG_DIR` if set). The exact inventory, file modes and which files are encrypted
-is in [security/SECURITY-NOTES.md](../security/SECURITY-NOTES.md#3-secrets--data-at-rest-psb-2223-6).
+is in [security/SECURITY-NOTES.md](../security/SECURITY-NOTES.md#3-secrets--data-at-rest-strata-p2-p4).
 
 - Secrets are encrypted (AES-256-GCM). Since v3.6.0-rc.1 so are the incidents, the audit log, the file-integrity baselines
   and the parsed SSH hygiene results; the key is in the OS keychain, a passphrase or a key file (see SECURITY-NOTES).
