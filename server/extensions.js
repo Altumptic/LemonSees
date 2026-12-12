@@ -305,7 +305,7 @@ export function mountExtensions(app, ctx) {
       try {
         const r = await wazuhPull(i.config);
         wazuhCache.set(i.id, r);
-        setStatus(i.id, { ok: true, info: `${r.agents.length} agents · ${r.alerts.length} alerts` });
+        setStatus(i.id, { ok: true, info: `${r.agents.length} agents · ${r.alerts.length} alerts${r.truncated ? " (truncated)" : ""}` });
         for (const a of r.alerts) {
           if (a.level < 12 || knownAlerts.has(a.id)) continue;
           if (knownAlerts.size >= 5000) knownAlerts.delete(knownAlerts.values().next().value);
