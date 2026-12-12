@@ -69,6 +69,8 @@
     "audit:prod": "npm audit --omit=dev --audit-level=critical",
     "promo": "electron scripts/promo.cjs promo-out",
     "version:check": "node scripts/check-version.mjs",
+    "wasm:hash": "node scripts/wasm-hash.mjs",
+    "check:release": "node scripts/check-release.mjs",
     "check": "node server/cli.js"
   },
   "build": {
@@ -144,7 +146,8 @@
     "appImage": {
       "artifactName": "${productName}-${version}-${arch}.AppImage"
     },
-    "npmRebuild": false
+    "npmRebuild": false,
+    "afterPack": "scripts/fuses.cjs"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
@@ -168,6 +171,7 @@
     "ws": "^8.23.1"
   },
   "devDependencies": {
+    "@electron/fuses": "^1.8.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",

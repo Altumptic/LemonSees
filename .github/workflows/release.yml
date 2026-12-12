@@ -1,5 +1,8 @@
 name: Release
 
+# Supply chain: усі сторонні Actions закріплено повним SHA коміту (версія — у коментарі; оновлює Dependabot);
+# `npm ci --ignore-scripts`: жоден крок не потребує install-скриптів залежностей (перевірено: тести й збірка проходять без них;
+# electron-builder сам завантажує Electron, а ssh2 без необов'язкового native-модуля працює на чистому JS).
 # Тег v* → портативні збірки Windows/Linux + веб-архів, а також докази автентичності (Altumptic PSB §3):
 #   SHA256SUMS · підпис Sigstore (cosign, keyless OIDC) · GitHub build provenance · SBOM (CycloneDX).
 on:
@@ -14,14 +17,12 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-        env:
-          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - run: npm ci --ignore-scripts
       - name: Tag must equal package version (PSB versioning 1.4)
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
@@ -29,6 +30,7 @@ jobs:
           [ "$GITHUB_REF_NAME" = "v$V" ] || { echo "tag $GITHUB_REF_NAME != package.json v$V"; exit 1; }
       - name: Critical CVEs block the release
         run: npm audit --audit-level=critical
+      - run: npm run check:release
       - run: npm run typecheck
       - run: npm test
 
@@ -46,12 +48,12 @@ jobs:
             script: dist:mac
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Record commit for --version and About (PSB versioning 1.4)
         run: node scripts/build-info.mjs
       - name: Build Rust core (WASM, locked)
@@ -59,7 +61,7 @@ jobs:
       - run: npm run ${{ matrix.script }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-${{ matrix.os }}
           path: |
@@ -75,19 +77,22 @@ jobs:
     needs: gate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-        env:
-          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - run: npm ci --ignore-scripts
       - name: Record commit for --version and About (PSB versioning 1.4)
         run: node scripts/build-info.mjs
       - name: Build Rust core (WASM, locked)
         run: npm run build:core
       - run: npm run build
+      - name: SHA-256 of the Rust core (WebAssembly) for the release notes
+        run: |
+          V=$(node -p "require('./package.json').version")
+          node scripts/wasm-hash.mjs > LemonSees-$V-core.wasm.sha256
+          cat LemonSees-$V-core.wasm.sha256
       - name: Package web bundle
         run: |
           V=$(node -p "require('./package.json').version")
@@ -98,12 +103,13 @@ jobs:
         run: |
           V=$(node -p "require('./package.json').version")
           npx --yes @cyclonedx/cyclonedx-npm@1.19.3 --omit dev --output-format JSON --output-file LemonSees-$V-sbom.cdx.json
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: web
           path: |
             LemonSees-*-web.tar.gz
             LemonSees-*-sbom.cdx.json
+            LemonSees-*-core.wasm.sha256
 
   publish:
     needs: [desktop, web]
@@ -114,8 +120,8 @@ jobs:
       id-token: write # OIDC: короткоживучий токен для Sigstore й attestations (без довгих секретів)
       attestations: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: artifacts
           merge-multiple: true
@@ -125,11 +131,11 @@ jobs:
           [ "$GITHUB_REF_NAME" = "v$V" ] || { echo "tag $GITHUB_REF_NAME != package.json v$V"; exit 1; }
       - name: SHA256SUMS
         run: cd artifacts && sha256sum * | tee SHA256SUMS
-      - uses: sigstore/cosign-installer@v4.1.4
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Sign checksums with Sigstore (keyless)
         run: cosign sign-blob --yes --bundle artifacts/SHA256SUMS.sigstore.json artifacts/SHA256SUMS
       - name: Build provenance attestation
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             artifacts/*.exe
@@ -143,6 +149,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           awk '/^## /{n++} n==1' CHANGELOG.md > notes.md
+          {
+            echo
+            echo '### Rust core (WebAssembly) checksum'
+            echo
+            echo 'Built on the Linux runner of this workflow; rebuild and compare as described in docs/security/VERIFY.md. Bit-for-bit reproducibility is NOT claimed unless the "WASM reproducibility" CI job is green.'
+            echo
+            echo '```'
+            cat artifacts/*-core.wasm.sha256
+            echo '```'
+          } >> notes.md
           cat docs/security/RELEASE-NOTES-FOOTER.md >> notes.md
           # Pre-release (tag with -rc.N, -beta.N) is never "Latest" (PSB versioning 2)
           PRE=""; case "$GITHUB_REF_NAME" in *-*) PRE="--prerelease --latest=false";; esac

@@ -16,10 +16,10 @@ jobs:
       run:
         working-directory: core
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Toolchain (pinned in core/rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -34,7 +34,7 @@ jobs:
       - run: cargo build --release --locked --target wasm32-unknown-unknown -p lemonsees-wasm
       - name: Dependency advisories (RustSec)
         run: cargo install cargo-audit --locked && cargo audit
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lemonsees-core-wasm
           path: core/target/wasm32-unknown-unknown/release/lemonsees_wasm.wasm
@@ -44,7 +44,7 @@ jobs:
     name: Fuzz parsers (cargo-fuzz, 60 s each)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Nightly toolchain (cargo-fuzz needs sanitizers)
         run: rustup toolchain install nightly --profile minimal
       - run: cargo install cargo-fuzz --locked
@@ -54,7 +54,7 @@ jobs:
           for t in auth rules time fim ssh_keys ssh_judge; do
             cargo +nightly fuzz run "$t" -- -max_total_time=60 -rss_limit_mb=2048 -max_len=200000
           done
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: fuzz-crashes
@@ -64,23 +64,25 @@ jobs:
     needs: core
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: lemonsees-core-wasm
           path: server/core-dl
       - name: Place wasm for tests (core tests run against the real binary)
         run: mv server/core-dl/lemonsees_wasm.wasm server/core/lemonsees_core.wasm
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-        env:
-          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      # --ignore-scripts: no step needs dependency install scripts (electron-builder downloads Electron itself;
+      # ssh2 falls back to pure JS without its optional native module). Supply-chain hardening.
+      - run: npm ci --ignore-scripts
       - name: Dependency audit (critical CVEs block)
         run: npm audit --audit-level=critical
       - run: npm run version:check
+      - name: Release hygiene (actions pinned by SHA, install scripts off, fuses hook wired)
+        run: npm run check:release
       - run: npm run typecheck
       - name: AI repo map is up to date
         run: npm run docs:check
@@ -89,3 +91,54 @@ jobs:
       - run: npm run build
       - name: Server syntax check
         run: for f in server/*.js electron/*.js; do node --check "$f"; done
+
+  # Not a release gate (continue-on-error): builds the WebAssembly core on two clean runners and compares SHA-256.
+  # Reproducibility is claimed in the docs only after this pair has been green on clean runners; see docs/security/VERIFY.md.
+  wasm-build:
+    name: WASM reproducibility (build ${{ matrix.run }} of 2, non-blocking)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Toolchain (pinned in core/rust-toolchain.toml)
+        working-directory: core
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Clean build of the core (no cache)
+        run: node scripts/build-core.mjs
+      - name: Hash
+        run: |
+          node scripts/wasm-hash.mjs
+          node scripts/wasm-hash.mjs --raw > wasm-hash-${{ matrix.run }}.raw
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wasm-hash-${{ matrix.run }}
+          path: wasm-hash-${{ matrix.run }}.raw
+          if-no-files-found: error
+
+  wasm-compare:
+    name: WASM reproducibility (compare, non-blocking)
+    needs: wasm-build
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: hashes
+          merge-multiple: true
+      - name: Compare
+        run: |
+          a=$(cat hashes/wasm-hash-1.raw); b=$(cat hashes/wasm-hash-2.raw)
+          echo "build 1: $a"; echo "build 2: $b"
+          if [ "$a" = "$b" ]; then
+            echo "### WASM reproducibility: identical ($a)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### WASM reproducibility: DIFFERENT (see logs). Not reproducible." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
