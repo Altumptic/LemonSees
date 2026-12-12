@@ -116,6 +116,7 @@ const NET_DEFAULTS = {
   applyOutbound: true,
   killSwitch: true,
   remoteDns: true,
+  isolateStreams: true,
   hardenedCrypto: true,
   strictHostKeys: true,
 };
@@ -130,6 +131,7 @@ export function saveNetwork(input, existing) {
     applyOutbound: input.applyOutbound !== false,
     killSwitch: input.killSwitch !== false,
     remoteDns: input.remoteDns !== false,
+    isolateStreams: input.isolateStreams !== false,
     hardenedCrypto: input.hardenedCrypto !== false,
     strictHostKeys: input.strictHostKeys !== false,
   };

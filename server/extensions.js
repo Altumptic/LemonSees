@@ -14,7 +14,7 @@ import {
   saveAgents,
   sanitizeIncident,
 } from "./config.js";
-import { setNetConfig, egressCheck, getNetConfig, proxyEnabled } from "./netproxy.js";
+import { setNetConfig, egressCheck, getNetConfig, proxyEnabled, parseEnvProxy, lockNetwork } from "./netproxy.js";
 import { vaultInfo, encryptBackup, decryptBackup } from "./vault.js";
 import { GEO_PROVIDER } from "./geoip.js";
 import { CATALOG, sanitizeIntegration, dispatch, wazuhPull, integrationDestinations } from "./integrations.js";
@@ -119,8 +119,12 @@ export async function ruleCount(conn, rule) {
 
 export function mountExtensions(app, ctx) {
   // ctx: { hosts(), conns, addIncident(inc), audit(action,target,meta), saveHosts(), onAuth? }
+  // LEMONSEES_SOCKS5=host:port (Docker/Tor): проксі + kill switch задає середовище, з UI чи API це не послабити.
+  // Некоректне значення кидає виняток: двигун не стартує без захисту, який оператор просив.
+  const envProxy = parseEnvProxy();
   let network = loadNetwork();
-  setNetConfig(network);
+  setNetConfig(lockNetwork(network, envProxy));
+  if (envProxy) ctx.audit?.("network.env", `socks5://${envProxy.host}:${envProxy.port}`, { killSwitch: true });
   let integrations = loadIntegrations();
   let rules = loadRules();
   let agents = loadAgents(); // hostId -> {mode, token, interval, pushUrl, installedAt}
@@ -136,14 +140,16 @@ export function mountExtensions(app, ctx) {
 
   /* ----- Мережа та безпека ----- */
 
-  app.get("/api/network", (req, res) => res.json(publicNetwork(network)));
+  app.get("/api/network", (req, res) => res.json(publicNetwork(lockNetwork(network, envProxy))));
   app.put("/api/network", (req, res) => {
     try {
-      network = saveNetwork(req.body || {}, network);
-      setNetConfig(network);
+      // під замком середовища на диск іде лише те, що аналітик може змінювати; заблоковані поля лишаються як є
+      const body = envProxy ? { ...(req.body || {}), proxy: network.proxy, applySsh: network.applySsh, applyOutbound: network.applyOutbound, killSwitch: network.killSwitch, remoteDns: network.remoteDns } : req.body || {};
+      network = saveNetwork(body, network);
+      setNetConfig(lockNetwork(network, envProxy));
       ctx.audit("network.update", proxyEnabled(network.proxy) ? `${network.proxy.type}://${network.proxy.host}:${network.proxy.port}` : "direct", { killSwitch: network.killSwitch });
       ctx.reconnectAll?.();
-      res.json(publicNetwork(network));
+      res.json(publicNetwork(lockNetwork(network, envProxy)));
     } catch (e) {
       res.status(400).json({ error: e.message });
     }

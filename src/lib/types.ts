@@ -523,6 +523,8 @@ export type NetworkConfig = {
   applyOutbound: boolean;
   killSwitch: boolean;
   remoteDns: boolean;
+  isolateStreams?: boolean;
+  lockedByEnv?: boolean;
   hardenedCrypto: boolean;
   strictHostKeys: boolean;
 };

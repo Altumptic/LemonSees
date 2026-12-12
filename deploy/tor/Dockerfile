@@ -3,6 +3,8 @@
 FROM alpine:3.22
 RUN apk add --no-cache tor && adduser -D -u 1001 toruser && mkdir -p /var/lib/tor/lemonsees && chown -R toruser /var/lib/tor && chmod 700 /var/lib/tor/lemonsees
 COPY torrc /etc/tor/torrc
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod 755 /usr/local/bin/entrypoint.sh
 USER toruser
 VOLUME ["/var/lib/tor/lemonsees"]
-CMD ["tor", "-f", "/etc/tor/torrc"]
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

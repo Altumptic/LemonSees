@@ -151,7 +151,7 @@ export default function PrivacyPage() {
             </div>
           )}
           <div className="mt-5 flex flex-wrap gap-2">
-            <PrimaryButton onClick={() => save({}, true)} disabled={busy}>
+            <PrimaryButton onClick={() => save({}, true)} disabled={busy || net?.lockedByEnv}>
               {t("Застосувати маршрут")}
             </PrimaryButton>
             <GhostButton onClick={check} disabled={busy}>
@@ -166,10 +166,16 @@ export default function PrivacyPage() {
         <Panel title={<Title icon={ShieldCheck}>{t("Захист тунелів")}</Title>}>
           {net && (
             <div className="grid gap-3 sm:grid-cols-2">
-              <Toggle on={net.killSwitch} onChange={() => toggle("killSwitch")} label={t("Kill switch")} desc={t("Якщо проксі недоступний — не підключатися напряму.")} />
-              <Toggle on={net.remoteDns} onChange={() => toggle("remoteDns")} label={t("DNS через проксі")} desc={t("Імена резолвить проксі — без DNS-витоку з ПК.")} />
-              <Toggle on={net.applySsh} onChange={() => toggle("applySsh")} label={t("SSH через проксі")} desc={t("Усі сесії до серверів ідуть маршрутом вище.")} />
-              <Toggle on={net.applyOutbound} onChange={() => toggle("applyOutbound")} label={t("Зовнішні запити через проксі")} desc={t("Гео-IP, аптайм, інтеграції — теж приховано.")} />
+              {net.lockedByEnv && (
+                <p className="rounded-2xl border border-[var(--hairline)] p-4 text-[13.5px] leading-snug text-muted-foreground sm:col-span-2">
+                  {t("Маршрут задано змінною середовища LEMONSEES_SOCKS5: проксі, kill switch і маршрут SSH та запитів заблоковані.")}
+                </p>
+              )}
+              <Toggle disabled={net.lockedByEnv} on={net.killSwitch} onChange={() => toggle("killSwitch")} label={t("Kill switch")} desc={t("Якщо проксі недоступний — не підключатися напряму.")} />
+              <Toggle disabled={net.lockedByEnv} on={net.remoteDns} onChange={() => toggle("remoteDns")} label={t("DNS через проксі")} desc={t("Імена резолвить проксі — без DNS-витоку з ПК.")} />
+              <Toggle disabled={net.lockedByEnv} on={net.applySsh} onChange={() => toggle("applySsh")} label={t("SSH через проксі")} desc={t("Усі сесії до серверів ідуть маршрутом вище.")} />
+              <Toggle disabled={net.lockedByEnv} on={net.applyOutbound} onChange={() => toggle("applyOutbound")} label={t("Зовнішні запити через проксі")} desc={t("Гео-IP, аптайм, інтеграції — теж приховано.")} />
+              <Toggle on={net.isolateStreams !== false} onChange={() => save({ isolateStreams: net.isolateStreams === false })} label={t("Окреме коло на кожен сервер")} desc={t("Для кожної цілі свій SOCKS5-логін: Tor веде різні сервери різними колами. Вимкни, якщо не-Tor проксі відхиляє невідомі логіни.")} />
               <Toggle on={net.hardenedCrypto} onChange={() => toggle("hardenedCrypto")} label={t("Сучасна SSH-криптографія")} desc="curve25519 · chacha20-poly1305 · AES-GCM · ETM" />
               <Toggle on={net.strictHostKeys} onChange={() => toggle("strictHostKeys")} label={t("Суворі ключі хостів")} desc={t("Блокувати зʼєднання, якщо ключ сервера змінився.")} />
             </div>
@@ -326,9 +332,9 @@ function Info({ icon: Icon, title, text, strong }: { icon: typeof Lock; title: s
   );
 }
 
-function Toggle({ label, desc, on, onChange }: { label: string; desc: string; on: boolean; onChange: () => void }) {
+function Toggle({ label, desc, on, onChange, disabled = false }: { label: string; desc: string; on: boolean; onChange: () => void; disabled?: boolean }) {
   return (
-    <button type="button" role="switch" aria-checked={on} onClick={onChange} className="flex w-full items-start justify-between gap-4 rounded-2xl border border-[var(--hairline)] p-4 text-left transition-colors hover:border-[var(--hairline-strong)]">
+    <button type="button" role="switch" aria-checked={on} aria-disabled={disabled || undefined} disabled={disabled} onClick={onChange} className="flex w-full disabled:cursor-not-allowed disabled:opacity-100 items-start justify-between gap-4 rounded-2xl border border-[var(--hairline)] p-4 text-left transition-colors hover:border-[var(--hairline-strong)]">
       <span>
         <span className="block text-[14.5px] font-medium">{label}</span>
         <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">{desc}</span>

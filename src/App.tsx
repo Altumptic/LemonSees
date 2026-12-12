@@ -7,6 +7,7 @@ import { Modal, PageSkeleton, PrimaryButton, Tabs } from "@/components/ui";
 import CommandPalette, { type PaletteItem } from "@/components/CommandPalette";
 import Topbar from "@/components/Topbar";
 import { BrandMark } from "@/components/Brand";
+import PrivacyMask from "@/components/PrivacyMask";
 import { GROUPS, SECTIONS, go, parseHash, type Loader, type PageProps } from "@/nav";
 
 const LAZY = new Map<Loader, LazyExoticComponent<ComponentType<PageProps>>>();
@@ -190,6 +191,7 @@ export default function App() {
         </div>
       </div>
 
+      <PrivacyMask />
       {palette && <CommandPalette items={paletteItems} onClose={() => setPalette(false)} />}
       {shortcuts && <ShortcutsModal onClose={() => setShortcuts(false)} />}
     </div>
