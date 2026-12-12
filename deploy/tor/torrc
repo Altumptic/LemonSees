@@ -1,0 +1,12 @@
+# SOCKS5 for LemonSees outbound traffic (SSH, update check, integrations). Reachable only inside the compose network.
+SocksPort 0.0.0.0:9050
+SocksPolicy accept 172.16.0.0/12
+SocksPolicy accept 10.0.0.0/8
+SocksPolicy reject *
+# Onion service for the web UI. The private key stays in the volume; the hostname file is created on first start.
+HiddenServiceDir /var/lib/tor/lemonsees/
+HiddenServiceVersion 3
+HiddenServicePort 80 lemonsees:5199
+# No logs to disk, no control port.
+Log notice stderr
+DisableDebuggerAttachment 1

@@ -23,6 +23,7 @@ Principles: agentless first, local-first, no telemetry, calm UI, privacy by defa
 
 ## Shipped (v3.2 to v3.7)
 
+- **Strata 1.1** self-assessment, headless check, Docker Compose with a Tor onion-service sidecar (unreleased, on `main`).
 - **Standards and regulations** (v3.7): CRA, GDPR, NIS2, ISO/IEC 27001 and WCAG pages with evidence and gaps ([compliance/](compliance/README.md)); erase all data; manual update check; retention for closed incidents; support e-mail.
 - **Altumptic brand design and accessibility** (v3.7): brand palette and typefaces; no WCAG 2.2 A/AA violation found by axe-core on 36 pages in both themes; Polish translation complete.
 - **Encryption at rest, strict CSP, SSH hygiene without the core** (v3.6): see the changelog. First real-host validation (Kali, OpenSSH 10.3).
@@ -70,7 +71,7 @@ It is a **beta feature that has not yet been validated on a real fleet**: see [M
 ## Planned (M4): easier to adopt
 
 - **Import follow-ups:** offer the import on first run; map `ProxyJump` to a bastion host; follow `Include`; evaluate `Match` blocks.
-- **Headless CLI:** `lemonsees check <host>` for cron and CI, with JSON output and an exit code.
+- **Headless CLI** (first version shipped, unreleased): `lemonsees-check`; more commands later.
 - **Shared rule sets as files:** import and export rules as YAML; community rule sets in a git repository. No telemetry.
 - **Packages:** Homebrew cask (macOS), AUR (Arch), Docker Hub image. Winget after code signing (M5).
 - **Discussions and good-first-issue** labels, to make contributing easy to start.

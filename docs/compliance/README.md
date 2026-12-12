@@ -14,7 +14,7 @@ certified to is a direction, not a badge. This is a technical reading, not legal
 | ISO/IEC 27001:2022 | Information security management; Annex A controls | Not certified. Table of Annex A controls the product helps an operator with, and of the practice used to build it | [ISO27001.md](ISO27001.md) |
 | ISO/IEC 29147:2018, 30111:2019 | Vulnerability disclosure and handling (guidance, not certifiable) | The policy follows their structure: [SECURITY.md](../../SECURITY.md) | [CRA.md](CRA.md#part-ii--vulnerability-handling) |
 | WCAG 2.2, EN 301 549, Directive (EU) 2019/882 | Accessibility of the interface | Automated checks clean on every page; no manual audit; no conformance claim | [ACCESSIBILITY.md](ACCESSIBILITY.md) |
-| Altumptic Product Security Baseline (PSB 1.0, draft 1.1) | The lab's own release standard | Class PSB-B; release artefacts, labels and known limits as required | [SECURITY-NOTES.md](../security/SECURITY-NOTES.md) |
+| Strata 1.1 (ALT-65), the Altumptic Product Security Baseline | The lab's own release standard, in force since 2026-12-10 | Class PSB-B, self-assessed 2026-12-12; named gaps listed | [STRATA.md](STRATA.md) |
 
 ## What would change these answers
 

@@ -33,7 +33,7 @@ Env: `LEMONSEES_PORT`(5199) `LEMONSEES_HOST`(127.0.0.1) `LEMONSEES_TOKEN` `LEMON
 2. User regexes run only in the Rust `regex` engine (linear time). No JS `RegExp.exec` of an untrusted pattern on untrusted logs.
 3. Bounded everything: line length (4096), line/IP/user/group caps, ws `maxPayload`, SSH output cap, terminal limit, HTTP timeouts.
 4. Secrets only in the vault; never in logs, URLs or responses. API responses are `Cache-Control: no-store`.
-5. Honest labelling: PSB labels, `AUDIT:NONE`, no unverifiable claims (no "military-grade", no "Wazuh-equivalent" in product copy). Benchmarks must be reproducible.
+5. Honest labelling: Strata 1.1 labels (docs/compliance/STRATA.md; a label without a working proof is removed), `AUDIT:NONE`, no unverifiable claims (no "military-grade", no "Wazuh-equivalent" in product copy). Benchmarks must be reproducible.
 6. Core semantics (documented in `auth.rs`/`rules.rs` headers): attempts = `max(Failed*, Invalid user, PAM)` per IP/user (not a sum); rule windows are trailing windows relative to the SERVER clock; an unreadable hash `?` is not a FIM change.
 7. Anything that runs on a monitored host must be read-only. `test/hygiene.test.js` fails if the hygiene scripts gain a write, delete, kill or network command; keep that true for any new script.
 8. New user-visible string → add EN and PL to `src/lib/i18n.ts` (PL is complete; RU/ZH are partial and fall back to EN); new page → add demo data.

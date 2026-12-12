@@ -80,6 +80,7 @@ jobs:
           ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
       - name: Dependency audit (critical CVEs block)
         run: npm audit --audit-level=critical
+      - run: npm run version:check
       - run: npm run typecheck
       - name: AI repo map is up to date
         run: npm run docs:check

@@ -1,6 +1,6 @@
 # LemonSees — Security design notes
 
-**Product class:** PSB-B (Security ops / infrastructure) under the Altumptic Product Security Baseline v1.0.
+**Product class:** PSB-B (Security ops / infrastructure) under Strata 1.1, the Altumptic Product Security Baseline ([self-assessment](../compliance/STRATA.md)).
 **Applies to:** LemonSees 3.1.x (engine, web UI, Electron desktop app, optional agent).
 **Audit status:** `AUDIT:NONE` — no independent security audit has been performed yet.
 

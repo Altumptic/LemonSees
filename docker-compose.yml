@@ -1,0 +1,30 @@
+# LemonSees web mode.
+#   docker compose up -d                       -> http://127.0.0.1:5199 (LEMONSEES_TOKEN required)
+#   docker compose --profile tor up -d         -> also an onion service, and all LemonSees traffic through Tor
+# Put the token in .env:  LEMONSEES_TOKEN=<openssl rand -hex 24>
+services:
+  lemonsees:
+    build: .
+    restart: unless-stopped
+    environment:
+      LEMONSEES_TOKEN: ${LEMONSEES_TOKEN:?set LEMONSEES_TOKEN in .env}
+      LEMONSEES_ALLOWED_HOSTS: ${LEMONSEES_ALLOWED_HOSTS:-}
+    ports:
+      - "127.0.0.1:5199:5199"
+    volumes:
+      - lemonsees-data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  tor:
+    profiles: ["tor"]
+    build: ./deploy/tor
+    restart: unless-stopped
+    volumes:
+      - tor-data:/var/lib/tor/lemonsees
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  lemonsees-data:
+  tor-data:

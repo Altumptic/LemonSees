@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Strata 1.1 self-assessment** ([docs/compliance/STRATA.md](docs/compliance/STRATA.md)): the standard of altumptic.com/standards (ALT-65, in force since 2026-12-10) read against the repository: principles, labels with their proof, release rules, cryptography, and seven named gaps. Self-assessed, class B, no independent audit.
+- **Headless check** (`lemonsees-check <host|all> [--json] [--fail-on high]`): runs the read-only SSH hygiene scan through a running engine, for cron and CI. Exit 0 clean, 1 findings at or above the threshold, 2 error. The token comes from `LEMONSEES_TOKEN`, never from arguments.
+- **Version consistency check** (`npm run version:check`, in CI): package, lockfile, changelog and tag must agree (Strata release rule).
+- **Docker Compose** with an optional **Tor sidecar** (`--profile tor`): the web UI as an onion service and LemonSees traffic through Tor; read-only container, no capabilities. See [docs/security/TOR.md](docs/security/TOR.md) for limits.
+
 ## v3.7.0-rc.2 — 2026-12-09 (release candidate)
 
 Pre-release: dependency updates on top of 3.7.0-rc.1, no new features and no change in behaviour. The 7-day public soak
