@@ -114,7 +114,7 @@ outside the audited files, so a new path cannot be added silently.
 
 ## Privacy mode for screenshots
 
-*Settings → Interface → Privacy mode*, or the eye button in the top bar, hides IP addresses, host names, host addresses and SSH
+*Settings → Workflow → Privacy mode*, or the eye button in the top bar, hides IP addresses, host names, host addresses and SSH
 user names of your configured hosts on screen, and blurs the terminal. It is display-only: the text stays in the page
 (select-all and copy still work) and a screen reader still reads it; nothing is changed on the server or in exports. It recognises IPv4/IPv6
 addresses by pattern and your configured host names, addresses and users by value; a name that appears only in remote data
