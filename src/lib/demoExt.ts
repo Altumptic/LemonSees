@@ -31,7 +31,22 @@ const CATALOG = {
   elastic: { label: "Elastic / OpenSearch", dir: "out", fields: ["url", "index", "apiKey", "insecure"] },
   syslog: { label: "Syslog (CEF)", dir: "out", fields: ["host", "port", "protocol"] },
   pagerduty: { label: "PagerDuty", dir: "out", fields: ["routingKey"] },
+  ntfy: { label: "ntfy", dir: "out", fields: ["url", "token", "insecure"] },
+  matrix: { label: "Matrix", dir: "out", fields: ["homeserver", "roomId", "token", "insecure"] },
   wazuh: { label: "Wazuh", dir: "in", fields: ["apiUrl", "user", "password", "indexerUrl", "indexerUser", "secret", "minLevel", "insecure"] },
+};
+
+const demoHosts = (i: Integration) => {
+  const h = (v: unknown) => {
+    try {
+      return new URL(String(v)).host;
+    } catch {
+      return "";
+    }
+  };
+  const c = i.config as Record<string, unknown>;
+  const list = i.type === "datadog" ? [`api.${c.site || "datadoghq.com"}`] : i.type === "telegram" ? ["api.telegram.org"] : i.type === "pagerduty" ? ["events.pagerduty.com"] : i.type === "syslog" ? [`${c.host}:${c.port}`] : i.type === "wazuh" ? [h(c.apiUrl), h(c.indexerUrl)] : [h(c.webhookUrl || c.url || c.homeserver)];
+  return list.filter(Boolean).join(", ") || "?";
 };
 
 let integrations: Integration[] = [
@@ -39,6 +54,7 @@ let integrations: Integration[] = [
   { id: "int_slack", type: "slack", name: "Slack · #soc-alerts", enabled: true, minSeverity: "high", events: ["incident", "downtime"], config: { webhookUrl: "••••••" }, lastStatus: { ok: true, ms: 211, at: NOW() - 22 * 60000 } },
   { id: "int_wz", type: "wazuh", name: "Wazuh · legacy cluster", enabled: true, minSeverity: "high", events: [], config: { apiUrl: "https://wazuh.example.internal:55000", user: "lemonsees", password: "••••••", indexerUrl: "https://wazuh-indexer.example.internal:9200", indexerUser: "lemonsees", secret: "••••••", minLevel: "7", insecure: true }, lastStatus: { ok: true, info: "12 agents · 186 alerts", at: NOW() - 4 * 60000 } },
   { id: "int_syslog", type: "syslog", name: "QRadar (CEF)", enabled: true, minSeverity: "critical", events: ["incident"], config: { host: "203.0.113.50", port: "6514", protocol: "tls" }, lastStatus: { ok: false, error: "connect ETIMEDOUT 203.0.113.50:6514", at: NOW() - 3 * H } },
+  { id: "int_ntfy", type: "ntfy", name: "ntfy · self-hosted", enabled: true, minSeverity: "high", events: ["incident", "downtime"], config: { url: "https://ntfy.example.internal/lemonsees", token: "••••••", insecure: false }, lastStatus: { ok: true, ms: 96, at: NOW() - 22 * 60000 } },
   { id: "int_pd", type: "pagerduty", name: "PagerDuty · on-call", enabled: false, minSeverity: "critical", events: ["incident"], config: { routingKey: "••••••" }, lastStatus: null },
 ];
 
@@ -177,7 +193,7 @@ export function demoExtRequest(method: string, p: string, body: unknown): unknow
         { id: "egress", target: "https://api.ipify.org", purpose: "show which IP servers see", when: "only when you press the button", enabled: false },
         { id: "updates", target: "https://api.github.com", purpose: "check for a newer LemonSees release", when: "only when you press the button (Settings → About)", enabled: false },
         { id: "uptime", target: "your monitored URLs", purpose: "uptime checks", when: "for configured monitors", enabled: true },
-        ...integrations.filter((i) => i.enabled).map((i) => ({ id: i.id, target: i.name, purpose: i.type === "wazuh" ? "import agents/alerts" : "forward alerts", when: "configured integration", enabled: true })),
+        ...integrations.filter((i) => i.enabled).map((i) => ({ id: i.id, target: `${i.name} → ${demoHosts(i)}`, purpose: i.type === "wazuh" ? "import agents/alerts (read-only)" : "forward alerts", when: i.type === "wazuh" ? "every 5 min + on Test (configured integration)" : "on matching events (configured integration)", enabled: true })),
       ],
     };
   if (p === "/api/backup/export") {

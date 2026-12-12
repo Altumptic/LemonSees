@@ -541,7 +541,7 @@ export type SecurityStatus = {
   storage?: { events: { at: number; file: string; kind: "recovered" | "locked" | "write-failed" | "no-backup"; detail: string }[]; auditFailures: number };
 };
 
-export type IntegrationType = "datadog" | "slack" | "teams" | "telegram" | "webhook" | "splunk" | "elastic" | "syslog" | "pagerduty" | "wazuh";
+export type IntegrationType = "datadog" | "slack" | "teams" | "telegram" | "webhook" | "splunk" | "elastic" | "syslog" | "pagerduty" | "ntfy" | "matrix" | "wazuh";
 export type IntegrationCatalog = Record<IntegrationType, { label: string; dir: "in" | "out"; fields: string[] }>;
 export type Integration = {
   id: string;

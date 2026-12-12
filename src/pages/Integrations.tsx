@@ -16,6 +16,8 @@ const ACCENT: Record<IntegrationType, string> = {
   elastic: "#00A9A5",
   syslog: "#6b6963",
   pagerduty: "#06AC38",
+  ntfy: "#317f6f",
+  matrix: "#0b6e55",
   wazuh: "#3595F9",
 };
 
@@ -45,6 +47,18 @@ const FIELD_LABEL: Record<string, string> = {
   minLevel: "Мінімальний рівень правила (1–15)",
 };
 
+// Підписи полів, що відрізняються від типових для конкретної інтеграції
+const TYPE_LABEL: Partial<Record<IntegrationType, Record<string, string>>> = {
+  ntfy: { url: "URL теми ntfy (https://ntfy.example.com/назва)", token: "Токен доступу ntfy (tk_…), необовʼязково" },
+  matrix: { homeserver: "Homeserver Matrix (https://matrix.example.org)", roomId: "ID кімнати (!abc:example.org)", token: "Access token Matrix" },
+};
+
+// Що саме залишає ваш комп'ютер — показуємо у формі
+const LEAVES: Partial<Record<IntegrationType, string>> = {
+  ntfy: "Надсилається: заголовок і текст події та імʼя хоста — на вказаний сервер ntfy. Публічний ntfy.sh — сторонній сервіс; для приватності розгорни власний.",
+  matrix: "Надсилається: заголовок і текст події та імʼя хоста — у кімнату на вказаному homeserver (кімнати без шифрування бачать оператори сервера).",
+};
+
 const DESC: Record<IntegrationType, string> = {
   datadog: "Події та логи в Datadog Events і Logs.",
   slack: "Повідомлення в канал через Incoming Webhook.",
@@ -55,6 +69,8 @@ const DESC: Record<IntegrationType, string> = {
   elastic: "Документи в індекс Elasticsearch / OpenSearch.",
   syslog: "CEF-повідомлення на SIEM-колектор.",
   pagerduty: "Виклик чергового через Events API v2.",
+  ntfy: "Push-сповіщення через ntfy (можна self-host).",
+  matrix: "Повідомлення в кімнату Matrix.",
   wazuh: "Імпорт агентів і тривог із наявного Wazuh.",
 };
 
@@ -242,11 +258,11 @@ function IntegrationForm({ initial, catalog, onClose }: { initial: Partial<Integ
             k === "insecure" ? (
               <label key={k} className="flex items-center gap-2 text-[14px] sm:col-span-2">
                 <input type="checkbox" checked={!!cfg(k)} onChange={(e) => setCfg(k, e.target.checked)} className="h-4 w-4 accent-[var(--primary)]" />
-                {t(FIELD_LABEL[k])}
+                {t(TYPE_LABEL[f.type as IntegrationType]?.[k] ?? FIELD_LABEL[k])}
               </label>
             ) : (
               <label key={k} className="block">
-                <div className="mb-1.5 text-[13.5px] font-medium">{t(FIELD_LABEL[k] ?? k)}</div>
+                <div className="mb-1.5 text-[13.5px] font-medium">{t(TYPE_LABEL[f.type as IntegrationType]?.[k] ?? FIELD_LABEL[k] ?? k)}</div>
                 <input
                   type={secret(k) ? "password" : "text"}
                   value={String(cfg(k) === "••••••" ? "" : cfg(k))}
@@ -258,6 +274,7 @@ function IntegrationForm({ initial, catalog, onClose }: { initial: Partial<Integ
             ),
           )}
         </div>
+        {LEAVES[f.type as IntegrationType] && <p className="text-[13px] text-muted-foreground">{t(LEAVES[f.type as IntegrationType]!)}</p>}
         {meta?.dir === "out" && (
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
