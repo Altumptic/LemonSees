@@ -149,8 +149,8 @@ each key the account, path, type, size and fingerprint. **Key comments are not s
 file as the rest of the hygiene state (`ssh-hygiene.json`, `LSENC2` when the vault is on).
 
 - **Bounded:** the last 10 scans per host, at most 500 keys per snapshot (a larger one is marked truncated and its keys are
-  never compared), and at most 100 000 keys across the whole history; beyond that the oldest snapshots are dropped first, but
-  every host keeps its latest scan. History of a host that no longer exists is removed on the next scan.
+  never compared), and about 100 000 keys across the whole history; beyond that the oldest snapshots are dropped first, but
+  every host keeps its latest scan, so with more than 200 hosts of 500 keys each the total can exceed that figure. History of a host that no longer exists is removed on the next scan.
 - **A failed scan adds nothing**, so an unreachable host never shows up as "all keys removed".
 - **The comparison reuses the alert logic** (`compareScans` in `server/hygienealerts.js`) with the same guards against
   false changes: settings are compared only when both scans came from the same known source (`sshd -T` or file); keys are not
