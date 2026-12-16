@@ -153,7 +153,7 @@
     "@xterm/xterm": "^6.0.0",
     "express": "^5.3.0",
     "ioredis": "^6.1.1",
-    "lucide-react": "^1.89.0",
+    "lucide-react": "^1.91.0",
     "mongodb": "^7.10.0",
     "mysql2": "^3.26.4",
     "pg": "^8.23.1",
