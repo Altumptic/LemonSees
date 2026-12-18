@@ -127,6 +127,41 @@ jobs:
       - run: npm test
       - run: node scripts/validate-host.mjs
 
+  # The whole engine against a real sshd: metrics, scans, file changes, real failed logins, terminal (scripts/validate-ssh.mjs)
+  ssh:
+    name: Real SSH on ${{ matrix.name }}
+    needs: core
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows Server 2025, os: windows-2025 }
+          - { name: macOS (Apple silicon), os: macos-latest }
+          - { name: Ubuntu, os: ubuntu-latest }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: lemonsees-core-wasm
+          path: server/core-dl
+      - run: mv server/core-dl/lemonsees_wasm.wasm server/core/lemonsees_core.wasm
+        shell: bash
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - if: runner.os != 'Windows'
+        run: bash scripts/ci-sshd.sh
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/ci-sshd.ps1
+      - run: node scripts/validate-ssh.mjs
+
   distros:
     name: Collectors on Linux distributions
     needs: core

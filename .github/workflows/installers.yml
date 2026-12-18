@@ -1,0 +1,123 @@
+name: Installers
+
+# Installs every desktop build on a clean machine, starts it, restarts it and removes it (scripts/smoke-desktop.mjs).
+#  - called by release.yml before anything is published: a build that does not start is not released;
+#  - by hand, or when these scripts change: checks an already published release.
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release to check
+        default: v3.8.0-rc.2
+  pull_request:
+    paths: [".github/workflows/installers.yml", "scripts/smoke-desktop.mjs"]
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install on ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows Server 2025, os: windows-2025, artifact: desktop-windows-latest, files: "*.exe *win-x64.zip" }
+          - { name: Ubuntu 24.04, os: ubuntu-24.04, artifact: desktop-ubuntu-latest, files: "*.deb *.AppImage *linux-x64.tar.gz" }
+          - { name: macOS (Apple silicon), os: macos-latest, artifact: desktop-macos-latest, files: "*arm64.dmg *mac-arm64.zip" }
+          - { name: macOS (Intel), os: macos-15-intel, artifact: desktop-macos-latest, files: "*-x64.dmg *mac-x64.zip" }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - if: inputs.version
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.artifact }}
+          path: builds
+      - if: "!inputs.version"
+        name: Download the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || 'v3.8.0-rc.2' }}
+          FILES: ${{ matrix.files }}
+        run: |
+          set -f; args=(); for f in $FILES; do args+=(-p "$f"); done
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -D builds -p SHA256SUMS "${args[@]}"
+          cd builds
+          if command -v sha256sum >/dev/null; then sha256sum -c SHA256SUMS --ignore-missing; else shasum -a 256 -c SHA256SUMS --ignore-missing; fi
+      - name: Version
+        env:
+          V: ${{ inputs.version }}
+          TAG: ${{ inputs.tag || 'v3.8.0-rc.2' }}
+        run: echo "V=${V:-${TAG#v}}" >> "$GITHUB_ENV"; ls -l builds
+
+      - name: Windows installer, portable and zip
+        if: runner.os == 'Windows'
+        run: |
+          rc=0
+          B="$(pwd -W)/builds"; DATA="$(cygpath -m "$APPDATA")/LemonSees/config"; APP="$(cygpath -m "$LOCALAPPDATA")/Programs/lemonsees"
+          MSYS2_ARG_CONV_EXCL='*' "$B/LemonSees-$V-setup.exe" /S
+          for _ in $(seq 1 120); do [ -f "$APP/LemonSees.exe" ] && [ -f "$APP/Uninstall LemonSees.exe" ] && break; sleep 1; done
+          ls "$(dirname "$APP")"
+          node scripts/smoke-desktop.mjs setup "$V" "$DATA" "$APP/LemonSees.exe" || rc=1
+          MSYS2_ARG_CONV_EXCL='*' "$APP/Uninstall LemonSees.exe" /S
+          for _ in $(seq 1 60); do [ -f "$APP/LemonSees.exe" ] || break; sleep 1; done
+          [ ! -f "$APP/LemonSees.exe" ] && echo "ok   setup: uninstalls" || { echo "FAIL setup: uninstalls"; rc=1; }
+          [ -d "$DATA" ] && echo "ok   setup: data is kept after removal" || { echo "FAIL setup: data is kept after removal"; rc=1; }
+          rm -rf "$DATA"
+          mkdir portable && cp "builds/LemonSees-$V-portable.exe" portable/
+          node scripts/smoke-desktop.mjs portable "$V" "$(pwd -W)/portable/LemonSees-data" "$(pwd -W)/portable/LemonSees-$V-portable.exe" || rc=1
+          7z x -y -ozip "builds/LemonSees-$V-win-x64.zip" >/dev/null
+          node scripts/smoke-desktop.mjs zip "$V" "$DATA" "$(pwd -W)/zip/LemonSees.exe" || rc=1
+          exit $rc
+
+      - name: Linux package, AppImage and archive
+        if: runner.os == 'Linux'
+        run: |
+          rc=0; DATA="$HOME/.config/LemonSees/config"
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb "./builds/LemonSees-$V-amd64.deb" >/dev/null
+          xvfb-run -a node scripts/smoke-desktop.mjs deb "$V" "$DATA" lemonsees || rc=1
+          sudo apt-get remove -y -qq lemonsees >/dev/null
+          command -v lemonsees && { echo "FAIL deb: removes"; rc=1; } || echo "ok   deb: removes"
+          rm -rf "$DATA"
+          # Exactly what the README says: chmod +x and run
+          chmod +x "builds/LemonSees-$V-x86_64.AppImage"
+          xvfb-run -a node scripts/smoke-desktop.mjs appimage "$V" "$DATA" "$PWD/builds/LemonSees-$V-x86_64.AppImage" || rc=1
+          rm -rf "$DATA"
+          tar -xzf "builds/LemonSees-$V-linux-x64.tar.gz" -C "$RUNNER_TEMP"
+          xvfb-run -a node scripts/smoke-desktop.mjs targz "$V" "$DATA" "$(find "$RUNNER_TEMP" -name lemonsees -type f -perm -u+x | head -1)" || rc=1
+          exit $rc
+
+      - name: macOS disk image and zip
+        if: runner.os == 'macOS'
+        run: |
+          rc=0; DATA="$HOME/Library/Application Support/LemonSees/config"
+          DMG=$(ls builds/*"$([ "$(uname -m)" = arm64 ] && echo arm64 || echo x64)".dmg)
+          ZIP=$(ls builds/*"mac-$([ "$(uname -m)" = arm64 ] && echo arm64 || echo x64)".zip)
+          hdiutil attach -nobrowse -mountpoint /tmp/lsdmg "$DMG" >/dev/null
+          cp -R /tmp/lsdmg/LemonSees.app /Applications/ && hdiutil detach /tmp/lsdmg >/dev/null
+          # An arm64 program without at least an ad-hoc signature does not start at all
+          codesign --verify --deep --strict --verbose=2 /Applications/LemonSees.app && echo "ok   dmg: code seal is intact" || { echo "FAIL dmg: code seal is broken"; rc=1; }
+          node scripts/smoke-desktop.mjs dmg "$V" "$DATA" /Applications/LemonSees.app/Contents/MacOS/LemonSees || rc=1
+          rm -rf "$DATA"; mkdir zip && ditto -x -k "$ZIP" zip
+          node scripts/smoke-desktop.mjs zip "$V" "$DATA" "$PWD/zip/LemonSees.app/Contents/MacOS/LemonSees" || rc=1
+          exit $rc
+
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-${{ matrix.os }}
+          path: smoke
+          if-no-files-found: ignore
