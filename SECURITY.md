@@ -47,9 +47,9 @@ Product class under the Altumptic Product Security Baseline: **PSB-B**. Independ
 
 | Version | Supported |
 |---|---|
-| 3.7.x — release candidate from 2026-12-09, stable not before 2026-12-16 | ✅ latest: all fixes |
+| 3.7.x — stable from 2026-12-18 | ✅ latest: all fixes |
 | 3.6.0-rc.1 (pre-release) | ❌ superseded by 3.7.0-rc.1: pre-releases get no backports |
-| 3.4.x | ⚠️ security and data-loss fixes until 90 days after 3.7.0 is released |
+| 3.4.x | ⚠️ security and data-loss fixes until 2027-03-18 (90 days after 3.7.0) |
 | < 3.4 | ❌ please upgrade |
 
 LemonSees is a beta. A support period of the length the EU Cyber Resilience Act expects (Article 13(8)) is not promised
