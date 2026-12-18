@@ -6,7 +6,7 @@
 //   LS_TEST_USER, LS_TEST_PASS     an ordinary account with a password
 //
 // Exit code 1 if any check fails.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import nodeOs from "node:os";
@@ -133,6 +133,16 @@ await step("a real attack: failed logins, then a successful one", async () => {
   let r;
   await until(async () => ((r = await threats()).total - before.total >= N), 60000);
   check("failed logins are counted exactly", r.total - before.total === N, `made ${N}, counted ${r.total - before.total}`);
+  if (r.total - before.total !== N) {
+    // Що система насправді записала: без цього причину видно лише здогадом
+    const [f, args] = windows
+      ? ["powershell", ["-NoProfile", "-Command", "Get-WinEvent -LogName OpenSSH/Operational -MaxEvents 40 | % { $_.Id,$_.LevelDisplayName,$_.Message -join ' ' }; Get-WinEvent -FilterHashtable @{LogName='Security';Id=4625} -MaxEvents 3 | % { ($_.Properties | % { $_.Value }) -join '|' }"]]
+      : process.platform === "darwin"
+        ? ["sudo", ["log", "show", "--style", "syslog", "--info", "--debug", "--last", "5m", "--predicate", 'process BEGINSWITH "sshd" OR (process == "opendirectoryd" AND eventMessage CONTAINS "ls-no-such-user") OR eventMessage CONTAINS "Failed password" OR eventMessage CONTAINS "Invalid user"']]
+        : ["sudo", ["journalctl", "-n", "60", "--no-pager"]];
+    const d = spawnSync(f, args, { encoding: "utf8", maxBuffer: 64e6 });
+    console.log("--- system log\n" + (d.stdout + d.stderr).split("\n").slice(-120).join("\n") + "\n---");
+  }
   const a = r.attackers.find((x) => x.ip === "127.0.0.1");
   check("attacker address and name", !!a && r.users.some((u) => u.user === "ls-no-such-user"), JSON.stringify(r.users));
 

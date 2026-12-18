@@ -80,6 +80,9 @@
       "output": "release"
     },
     "asar": false,
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
     "files": [
       "electron/**",
       "server/**",
@@ -91,7 +94,13 @@
       "!**/*.map",
       "!node_modules/cpu-features/**",
       "!node_modules/ssh2/lib/protocol/crypto/build/**",
-      "!node_modules/nan/**"
+      "!node_modules/nan/**",
+      "!node_modules/@fontsource-variable/**",
+      "!node_modules/@xterm/**",
+      "!node_modules/lucide-react/**",
+      "!node_modules/react/**",
+      "!node_modules/react-dom/**",
+      "!node_modules/scheduler/**"
     ],
     "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
     "win": {
@@ -123,7 +132,9 @@
       ],
       "icon": "buildResources/icon.png",
       "category": "public.app-category.developer-tools",
-      "identity": null
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
     },
     "dmg": {
       "artifactName": "${productName}-${version}-${arch}.dmg"

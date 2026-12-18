@@ -2,7 +2,7 @@ name: Installers
 
 # Installs every desktop build on a clean machine, starts it, restarts it and removes it (scripts/smoke-desktop.mjs).
 #  - called by release.yml before anything is published: a build that does not start is not released;
-#  - by hand, or when these scripts change: checks an already published release.
+#  - by hand: checks an already published release.
 on:
   workflow_call:
     inputs:
@@ -14,8 +14,6 @@ on:
       tag:
         description: Published release to check
         default: v3.8.0-rc.2
-  pull_request:
-    paths: [".github/workflows/installers.yml", "scripts/smoke-desktop.mjs"]
 
 permissions:
   contents: read
@@ -86,7 +84,7 @@ jobs:
       - name: Linux package, AppImage and archive
         if: runner.os == 'Linux'
         run: |
-          rc=0; DATA="$HOME/.config/LemonSees/config"
+          rc=0; DATA="$HOME/.config/lemonsees/config"
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb "./builds/LemonSees-$V-amd64.deb" >/dev/null
           xvfb-run -a node scripts/smoke-desktop.mjs deb "$V" "$DATA" lemonsees || rc=1
           sudo apt-get remove -y -qq lemonsees >/dev/null
@@ -97,7 +95,10 @@ jobs:
           xvfb-run -a node scripts/smoke-desktop.mjs appimage "$V" "$DATA" "$PWD/builds/LemonSees-$V-x86_64.AppImage" || rc=1
           rm -rf "$DATA"
           tar -xzf "builds/LemonSees-$V-linux-x64.tar.gz" -C "$RUNNER_TEMP"
-          xvfb-run -a node scripts/smoke-desktop.mjs targz "$V" "$DATA" "$(find "$RUNNER_TEMP" -name lemonsees -type f -perm -u+x | head -1)" || rc=1
+          # Ubuntu 24.04 lets the Chromium sandbox work only through its root-owned helper (README, Install)
+          BIN="$(find "$RUNNER_TEMP" -name lemonsees -type f -perm -u+x | head -1)"; BOX="$(dirname "$BIN")/chrome-sandbox"
+          sudo chown root:root "$BOX" && sudo chmod 4755 "$BOX"
+          xvfb-run -a node scripts/smoke-desktop.mjs targz "$V" "$DATA" "$BIN" || rc=1
           exit $rc
 
       - name: macOS disk image and zip

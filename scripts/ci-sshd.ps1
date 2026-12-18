@@ -9,7 +9,7 @@ Write-Output "::add-mask::$pass"
 New-LocalUser -Name lstest -Password (ConvertTo-SecureString $pass -AsPlainText -Force) | Out-Null
 Add-LocalGroupMember -SID 'S-1-5-32-545' -Member lstest -ErrorAction SilentlyContinue
 $key = "$env:RUNNER_TEMP\ls_key"
-& "$env:SystemRoot\System32\OpenSSH\ssh-keygen.exe" -q -t ed25519 -N '""' -f $key
+& "$env:SystemRoot\System32\OpenSSH\ssh-keygen.exe" -q -t ed25519 -N '' -f $key
 if (-not (Test-Path $key)) { throw 'no key' }
 Start-Service sshd   # the first start creates C:\ProgramData\ssh and the server keys
 $conf = "$env:ProgramData\ssh\sshd_config"
