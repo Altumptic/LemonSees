@@ -163,7 +163,7 @@
     "sql.js": "^1.17.0",
     "ssh2": "^1.16.0",
     "undici": "^6.29.2",
-    "ws": "^8.23.1"
+    "ws": "^8.23.2"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
