@@ -2,17 +2,18 @@
 // Усе, чого не вдалося дізнатися, — null: інтерфейс показує «невідомо», а не 0 чи «вимкнено».
 import { collectFacts } from "./facts.js";
 import { runChecks } from "./checks.js";
+import { countRecentFailed } from "./threats.js";
 
 const POINTS = { critical: 20, high: 14, medium: 7, low: 2 };
 const LEVEL = { critical: "critical", high: "warning", medium: "warning", low: "info" };
 
-export function postureReport(f) {
+export function postureReport(f, failed = null) {
   const checks = runChecks(f);
   const findings = checks.filter((c) => c.status === "bad").map((c) => ({ severity: LEVEL[c.severity], text: c.title, detail: c.evidence }));
   let risk = checks.filter((c) => c.status === "bad").reduce((a, c) => a + POINTS[c.severity], 0);
-  if (f.failed > 10) {
-    risk += f.failed > 50 ? 10 : 5;
-    findings.push({ severity: f.failed > 50 ? "warning" : "info", text: "Невдалі спроби входу за 24 години", detail: String(f.failed) });
+  if (failed > 10) {
+    risk += failed > 50 ? 10 : 5;
+    findings.push({ severity: failed > 50 ? "warning" : "info", text: "Невдалі спроби входу за 24 години", detail: String(failed) });
   }
   risk = Math.min(100, risk);
   const order = { critical: 0, warning: 1, info: 2 };
@@ -33,7 +34,7 @@ export function postureReport(f) {
     publicPortCount: (f.ports ?? []).filter((p) => p.public).length,
     sessions: f.sessions,
     lastLogins: f.lastLogins,
-    failedLogins: f.failed,
+    failedLogins: failed,
     firewall: { tool: f.firewall?.tool ?? "", active: f.firewall ? f.firewall.active : null },
     updates: f.updates ? f.updates.all : null,
     securityUpdates: f.updates ? f.updates.sec : null,
@@ -51,4 +52,7 @@ export function postureReport(f) {
   };
 }
 
-export const collectSecurity = async (conn) => postureReport(await collectFacts(conn));
+export async function collectSecurity(conn) {
+  const [facts, failed] = await Promise.all([collectFacts(conn), countRecentFailed(conn).catch(() => null)]);
+  return postureReport(facts, failed);
+}

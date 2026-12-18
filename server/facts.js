@@ -102,11 +102,6 @@ fi
 if command -v getenforce >/dev/null 2>&1; then kv MAC "selinux $(getenforce)"; elif [ -r /sys/module/apparmor/parameters/enabled ]; then kv MAC "apparmor $(cat /sys/module/apparmor/parameters/enabled)"; else kv MAC "none -"; fi
 kv SYSCTL "$(for k in kernel/randomize_va_space net/ipv4/tcp_syncookies net/ipv4/conf/all/accept_redirects net/ipv4/conf/all/accept_source_route kernel/dmesg_restrict fs/protected_symlinks; do printf '%s=%s ' "$k" "$(cat /proc/sys/$k 2>/dev/null)"; done)"
 if o=$(docker ps --format '{{.Names}} {{.Ports}}' 2>/dev/null); then kv PUBDB "$(printf '%s\n' "$o" | grep -E '(0\.0\.0\.0|\[::\]):[0-9-]+->(5432|3306|6379|27017|9200|5984|8123|9042|1433|11211)/' | awk '{printf "%s ", $1}')|"; fi
-g=$(id -Gn); { [ "$(id -u)" = 0 ] || [ -n "$S" ] || [ -r /var/log/auth.log ] || [ -r /var/log/secure ] || printf ' %s ' "$g" | grep -qE ' (systemd-journal|adm|wheel) '; } && {
-  n1=$($S timeout 12 journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --since "24 hours ago" --no-pager 2>/dev/null | grep -acE 'Failed (password|publickey|keyboard)')
-  n2=$(for f in /var/log/auth.log /var/log/secure; do [ -r "$f" ] || $S test -r "$f" && $S cat "$f"; done 2>/dev/null | awk -v a="$(date '+%b %e')" -v b="$(date '+%Y-%m-%d')" 'index($0,a)==1 || index($0,b)==1' | grep -acE 'Failed (password|publickey|keyboard)')
-  [ "$n1" -ge "$n2" ] && kv FAILED "$n1" || kv FAILED "$n2"
-}
 ${SSHD}
 echo "@@PORTS@@"
 if o=$($S ss -tulnpH 2>/dev/null) && [ -n "$o" ]; then printf '%s\n' "$o" | awk '{p=""; if (match($0,/\(\("[^"]+"/)) p=substr($0,RSTART+3,RLENGTH-4); print $1, $5, p}'
@@ -149,7 +144,6 @@ fi
 kv UID0 "$(awk -F: '$3==0 && $1!="root" && $1!="toor" && $1 !~ /^#/{printf "%s ", $1}' /etc/passwd)|"
 kv SUID "$(find /usr/bin /usr/sbin /bin /sbin /usr/local -perm -4000 -type f 2>/dev/null | grep -c .)"
 kv WWETC "$(find /etc/ -type f -perm -0002 2>/dev/null | grep -c .)"
-for f in /var/log/auth.log /var/log/authlog; do if $S test -r "$f"; then kv FAILED "$($S grep -a "^$(date '+%b %e')" "$f" | grep -acE 'Failed (password|publickey|keyboard)')"; break; fi; done
 ${SSHD}
 echo "@@PORTS@@"
 if [ "$U" = Darwin ]; then
@@ -204,8 +198,6 @@ try{ $s=(New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher();
 $o.updOff=((RegV 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU' 'NoAutoUpdate') -eq 1) -or ((Get-Service wuauserv).StartType -eq 'Disabled')
 # На клієнтській Windows служба часу законно зупинена між синхронізаціями: дивимось на конфігурацію, а не на стан
 $o.timeOk=((Get-Service w32time).StartType -ne 'Disabled') -and ((RegV 'HKLM:\SYSTEM\CurrentControlSet\Services\W32Time\Parameters' 'Type') -ne 'NoSync')
-$since=(Get-Date).AddHours(-24)
-try{ $null=Get-WinEvent -LogName Security -MaxEvents 1 -ErrorAction Stop; $o.failed=@(Get-WinEvent -FilterHashtable @{LogName='Security';Id=4625;StartTime=$since} -MaxEvents 20000).Count }catch{}
 $sc="$env:ProgramData\ssh\sshd_config"; $o.sshdSource='none'
 $exe=(Get-Command sshd.exe).Source; if(-not $exe){$exe="$env:SystemRoot\System32\OpenSSH\sshd.exe"}
 $t=@(); if($o.admin -and (Test-Path $exe)){ $t=@(& $exe -T 2>$null) }
@@ -326,7 +318,6 @@ function unixFacts(text, os) {
     sip: yes(kv.SIP, "on", "off"),
     gatekeeper: yes(kv.GATEKEEPER, "on", "off"),
     guest: kv.GUEST === undefined ? null : kv.GUEST === "1",
-    failed: int(kv.FAILED),
     sshd: parseSshd((s.SSHD || []).slice(1), src),
     ports: ports(s.PORTS),
     sessions: (s.WHO || []).slice(0, 50).map((l) => {
@@ -377,7 +368,6 @@ function windowsFacts(d) {
     lastPatchDays: def(d.updInstalledDays),
     autoUpdates: d.updOff === undefined ? null : !d.updOff,
     timeSync: def(d.timeOk),
-    failed: def(d.failed),
     sshd: parseSshd(String(d.sshd || "").split("\n"), d.sshdSource || "none"),
     ports: d.ports === undefined ? null : out.sort((a, b) => a.port - b.port),
     sessions: arr(d.sessions).slice(0, 50),

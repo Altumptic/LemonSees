@@ -4,6 +4,7 @@
 // `sshfallback.js`: його дзеркало, яке `test/sshfallback.test.js` порівнює з ядром на згенерованих даних.
 import crypto from "node:crypto";
 import { core } from "./core/index.js";
+import { osOf, runPsText, SH_PRELUDE } from "./platform.js";
 import { parseHost as jsParse, judge as jsJudge } from "./sshfallback.js";
 import { loadHygiene, saveHygiene, loadSoc } from "./config.js";
 import { driftIncidents } from "./hygienealerts.js";
@@ -20,8 +21,7 @@ const DEFAULT_STALE_DAYS = 180;
  * `n` — одноразовий nonce: мітки розмітки непередбачувані, тож вміст файлів не може підробити розмітку виводу.
  * `sudo -n` — лише якщо доступний без пароля (як у FIM); інакше читаємо те, що дозволено поточному акаунту.
  */
-export const keysScript = (n) => String.raw`LANG=C
-S=""; sudo -n true 2>/dev/null && S="sudo -n"
+export const keysScript = (n, os = "linux") => String.raw`${SH_PRELUDE}
 echo "@@NOW:${n}@@ $(date +%s) $(date +%z)"
 echo "@@SSHD:${n}@@"
 OUT=$($S sshd -T 2>/dev/null </dev/null || $S /usr/sbin/sshd -T 2>/dev/null </dev/null)
@@ -31,7 +31,7 @@ else
   if [ -n "$CFG" ]; then echo "SOURCE file"; printf '%s\n' "$CFG"; else echo "SOURCE unavailable"; fi
 fi
 echo "@@KEYS:${n}@@"
-getent passwd | awk -F: '($3>=1000||$3==0) && $7!~/(nologin|false)$/ && $6 ~ /^\// {print $1 ":" $6}' | head -n 500 | while IFS=: read -r u h; do
+${os === "darwin" ? String.raw`dscl . -list /Users UniqueID | awk '$2>=500 || $2==0 {print $1}' | while read -r u; do echo "$u:$(dscl . -read "/Users/$u" NFSHomeDirectory 2>/dev/null | awk '{print $2}')"; done` : String.raw`getent passwd | awk -F: '($3>=1000||$3==0) && $7!~/(nologin|false)$/ && $6 ~ /^\// {print $1 ":" $6}'`} | head -n 500 | while IFS=: read -r u h; do
   if ! $S test -x "$h" </dev/null; then printf '@@UNREADABLE:${n}@@\t%s\t%s\n' "$u" "$h/.ssh/authorized_keys"; continue; fi
   for f in "$h/.ssh/authorized_keys" "$h/.ssh/authorized_keys2"; do
     if $S test -e "$f" </dev/null; then
@@ -39,7 +39,7 @@ getent passwd | awk -F: '($3>=1000||$3==0) && $7!~/(nologin|false)$/ && $6 ~ /^\
         printf '@@FILE:${n}@@\t%s\t%s\n' "$u" "$f"
         $S head -c ${MAX_FILE_BYTES} "$f" 2>/dev/null </dev/null
         printf '\n'
-        sz=$($S stat -c %s "$f" 2>/dev/null </dev/null || echo 0)
+        sz=$($S ${os === "linux" ? "stat -c %s" : "stat -f %z"} "$f" 2>/dev/null </dev/null || echo 0)
         [ "$sz" -gt ${MAX_FILE_BYTES} ] && printf '@@TRUNCATED:${n}@@\n'
         printf '@@ENDFILE:${n}@@\n'
       else
@@ -51,8 +51,17 @@ done
 echo "@@END:${n}@@"`;
 
 /** Скрипт 2: коли і якими ключами заходили (рядки `Accepted publickey`) і найстаріший рядок журналу. */
-export const usageScript = (n) => String.raw`LANG=C
-S=""; sudo -n true 2>/dev/null && S="sudo -n"
+export const usageScript = (n, os = "linux") => os === "linux" ? usageLinux(n) : usageBsd(n, os);
+
+const usageBsd = (n, os) => String.raw`${SH_PRELUDE}
+echo "@@NOW:${n}@@ $(date +%s) $(date +%z)"
+echo "@@OLDEST:${n}@@"
+${os === "darwin" ? "" : String.raw`f=$(ls -tr /var/log/auth.log* /var/log/authlog* 2>/dev/null | head -n 1); [ -n "$f" ] && { $S zcat -f "$f" 2>/dev/null </dev/null || $S cat "$f" 2>/dev/null </dev/null; } | head -n 1`}
+echo "@@USAGE:${n}@@"
+${os === "darwin" ? String.raw`$S log show --style syslog --last 30d --predicate '(process == "sshd" OR process == "sshd-session") AND eventMessage CONTAINS "Accepted publickey"' 2>/dev/null </dev/null | tail -n 200000` : String.raw`for f in /var/log/auth.log* /var/log/authlog*; do $S zcat -f "$f" 2>/dev/null </dev/null || $S cat "$f" 2>/dev/null </dev/null; done | grep -a 'Accepted publickey' | tail -n 200000`}
+echo "@@END:${n}@@"`;
+
+const usageLinux = (n) => String.raw`${SH_PRELUDE}
 echo "@@NOW:${n}@@ $(date +%s) $(date +%z)"
 echo "@@OLDEST:${n}@@"
 o=$(timeout 10 $S journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --no-pager -o short-iso --since "400 days ago" 2>/dev/null </dev/null | head -n 1)
@@ -61,6 +70,41 @@ printf '%s\n' "$o"
 echo "@@USAGE:${n}@@"
 ( timeout 25 $S journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --no-pager -o short-iso --since "400 days ago" 2>/dev/null </dev/null; $S zcat -f /var/log/auth.log* /var/log/secure* 2>/dev/null </dev/null ) | grep -a 'Accepted publickey' | tail -n 200000
 echo "@@END:${n}@@"`;
+
+/**
+ * Windows: ті самі мітки, що й у sh-скриптів, тож розбір спільний. Ключі адміністраторів OpenSSH для Windows читає не з профілю,
+ * а з %ProgramData%\ssh\administrators_authorized_keys: вони показані під ім'ям Administrators.
+ */
+export const windowsKeysScript = (n) => String.raw`
+$n=Get-Date; '@@NOW:${n}@@ '+[int64](($n.ToUniversalTime()-[datetime]'1970-01-01').TotalSeconds)+' +0000'
+'@@SSHD:${n}@@'
+$exe="$env:SystemRoot\System32\OpenSSH\sshd.exe"; $adm=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+$t=@(); if($adm -and (Test-Path $exe)){ $t=@(& $exe -T 2>$null) }
+if($t.Count -gt 5){'SOURCE sshd -T'; $t|Select-Object -First 400} else { $g=@(Get-Content "$env:ProgramData\ssh\sshd_config" -TotalCount 2000); if($g.Count){'SOURCE file'; $g}else{'SOURCE unavailable'} }
+'@@KEYS:${n}@@'
+function Show($u,$f){
+  $e=$null; $i=Get-Item -LiteralPath $f -Force -ErrorVariable e
+  if(-not $i){ if($e -and $e[0].CategoryInfo.Category -eq 'PermissionDenied'){ '@@UNREADABLE:${n}@@'+[char]9+$u+[char]9+$f }; return }
+  $e=$null; $c=Get-Content -LiteralPath $f -Raw -Encoding UTF8 -ErrorVariable e
+  if($e){ '@@UNREADABLE:${n}@@'+[char]9+$u+[char]9+$f; return }
+  '@@FILE:${n}@@'+[char]9+$u+[char]9+$f
+  $c=[string]$c; if($c.Length -gt ${MAX_FILE_BYTES}){$c.Substring(0,${MAX_FILE_BYTES}); '@@TRUNCATED:${n}@@'}else{$c}
+  '@@ENDFILE:${n}@@'
+}
+Show 'Administrators' "$env:ProgramData\ssh\administrators_authorized_keys"
+Get-CimInstance Win32_UserProfile -Filter 'Special=False'|Select-Object -First 500|ForEach-Object{ if($_.LocalPath){ $u=Split-Path $_.LocalPath -Leaf; Show $u (Join-Path $_.LocalPath '.ssh\authorized_keys') } }
+'@@END:${n}@@'
+`;
+
+export const windowsUsageScript = (n) => String.raw`
+$n=Get-Date; '@@NOW:${n}@@ '+[int64](($n.ToUniversalTime()-[datetime]'1970-01-01').TotalSeconds)+' +0000'
+function T($d){ $d.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss')+'+0000 host sshd[0]: ' }
+'@@OLDEST:${n}@@'
+$o=Get-WinEvent -LogName 'OpenSSH/Operational' -Oldest -MaxEvents 1; if($o){(T $o.TimeCreated)+'x'}else{''}
+'@@USAGE:${n}@@'
+Get-WinEvent -LogName 'OpenSSH/Operational' -MaxEvents 200000|Where-Object {$_.Message -match 'Accepted publickey'}|ForEach-Object{(T $_.TimeCreated)+((([string]$_.Message) -replace '[\r\n]+',' ') -replace '^sshd(-session|-auth)?: ','')}
+'@@END:${n}@@'
+`;
 
 const tzMinutes = (z) => {
   const m = /^([+-])(\d\d)(\d\d)$/.exec(z || "");
@@ -123,14 +167,21 @@ const randomSeed = () => crypto.randomBytes(6).readUIntBE(0, 6);
 /** Збирає і розбирає дані одного хоста. Кидає помилку, якщо ядро чи хост недоступні. */
 export async function collectHost(conn) {
   const n = crypto.randomBytes(8).toString("hex");
-  const a = await conn.exec(keysScript(n), { timeout: 90000, maxBytes: 24 * 1024 * 1024 });
+  const os = await osOf(conn);
+  // Один спосіб виконання на всі ОС: PowerShell віддає текст із тими самими мітками
+  const run = async (sh, ps, opts) => {
+    if (os !== "windows") return conn.exec(sh(n, os), opts);
+    const r = await runPsText(conn, ps(n), opts);
+    return { stdout: r.text, truncated: r.truncated };
+  };
+  const a = await run(keysScript, windowsKeysScript, { timeout: 90000, maxBytes: 24 * 1024 * 1024 });
   const first = parseKeysOutput(a.stdout, n);
   if (!first) throw new Error("Хост повернув неповний вивід");
 
   let second = { now_ms: first.now_ms, tz_offset_min: first.tz_offset_min, oldest_line: "", usage: "" };
   let usageTruncated = false;
   try {
-    const b = await conn.exec(usageScript(n), { timeout: 90000, maxBytes: 48 * 1024 * 1024 });
+    const b = await run(usageScript, windowsUsageScript, { timeout: 120000, maxBytes: 48 * 1024 * 1024 });
     second = parseUsageOutput(b.stdout, n);
     usageTruncated = !!b.truncated;
   } catch {

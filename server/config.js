@@ -1,12 +1,14 @@
-// Зберігання списку хостів у config/hosts.json поряд із програмою.
-// Паролі лежать локально на цьому ПК; для безпеки радимо SSH-ключі.
+// Дані й налаштування LemonSees у каталозі конфігурації: усі файли зашифровані й записуються атомарно (server/store.js).
 import { cleanList as cleanAllowList } from "./allowlist.js";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
 import { ENGINES } from "./engines.js";
-import { initVault, seal, open, sealBlob, openBlob, isSealedBlob } from "./vault.js";
+import { initVault, seal, open, sealBlob, openBlob, isSealedBlob, needsReseal } from "./vault.js";
+import { readStore, writeStore, writeAtomic, noteStorage } from "./store.js";
+import { cleanFimPaths } from "./fim.js";
+import { cleanHealth, HEALTH_DEFAULTS } from "./health.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const APP_ROOT = path.resolve(__dirname, "..");
@@ -26,60 +28,16 @@ const NETWORK_FILE = path.join(CONFIG_DIR, "network.json");
 const INTEGRATIONS_FILE = path.join(CONFIG_DIR, "integrations.json");
 const RULES_FILE = path.join(CONFIG_DIR, "rules.json");
 const AGENTS_FILE = path.join(CONFIG_DIR, "agents.json");
+const HISTORY_FILE = path.join(CONFIG_DIR, "metrics-history.json");
+
+const DATA_FILES = [CONFIG_FILE, DBS_FILE, INCIDENTS_FILE, ATTEST_FILE, SOC_FILE, MONITORS_FILE, FIM_FILE, HYGIENE_FILE, NETWORK_FILE, INTEGRATIONS_FILE, RULES_FILE, AGENTS_FILE];
 
 export { CONFIG_DIR };
 initVault(CONFIG_DIR);
 
-function readJson(file, fallback) {
-  try {
-    return JSON.parse(fs.readFileSync(file, "utf8"));
-  } catch {
-    return fallback;
-  }
-}
-function writeJson(file, data) {
-  fs.mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 });
-  fs.writeFileSync(file, JSON.stringify(data, null, 2), { encoding: "utf8", mode: 0o600 });
-}
-/* ---------------- Шифрування у спокої (EX-001 закрито, PSB §2.3) ---------------- */
-// Інциденти, журнал аудиту, базові лінії FIM і розібрані ключі SSH зберігаються зашифрованими (AES-256-GCM, див. vault.js).
-// Старі відкриті файли читаються й при запуску переписуються зашифрованими (міграція). Якщо файл НЕ вдається розшифрувати
-// (інший ключ, пошкодження), його не перезаписуємо: переносимо в `<імʼя>.locked-<час>`, щоб дані можна було відновити з правильним ключем.
-
 const base = (file) => path.basename(file);
-
-function quarantine(file) {
-  try {
-    fs.renameSync(file, `${file}.locked-${Date.now()}`);
-  } catch {
-    /* ignore */
-  }
-}
-
-/** Прочитати текст зашифрованого (або старого відкритого) файлу; null, якщо файлу немає чи його не розшифрувати. */
-function readSealedText(file) {
-  let raw;
-  try {
-    raw = fs.readFileSync(file, "utf8");
-  } catch {
-    return null;
-  }
-  if (!isSealedBlob(raw.trimStart())) return raw; // старий відкритий формат: буде зашифрований при запуску
-  try {
-    return openBlob(raw.trim(), base(file));
-  } catch {
-    quarantine(file);
-    return null;
-  }
-}
-
-/** Записати текст зашифрованим, атомарно (тимчасовий файл + rename), щоб обрив не залишив половину файлу. */
-function writeSealedText(file, text) {
-  fs.mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 });
-  const tmp = `${file}.tmp-${process.pid}`;
-  fs.writeFileSync(tmp, sealBlob(text, base(file)), { encoding: "utf8", mode: 0o600 });
-  fs.renameSync(tmp, file);
-}
+const readJson = readStore;
+const writeJson = (file, data) => writeStore(file, data);
 
 const openProxy = (p) => (p ? { ...p, pass: open(p.pass) } : p);
 const sealProxy = (p) => (p ? { ...p, pass: seal(p.pass) } : p);
@@ -118,6 +76,8 @@ export function sanitizeHost(input, existing = null) {
     proxy: sanitizeProxy(input.proxy, existing?.proxy),
     hostKey: input.resetHostKey ? "" : existing?.hostKey ?? "",
     tags: Array.isArray(input.tags) ? input.tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 12) : existing?.tags ?? [],
+    // Власні пороги сповіщень хоста; порожнє поле — діє загальне налаштування
+    health: cleanHealth(input.health === undefined ? existing?.health : input.health, { partial: true }),
   };
   if (!h.host) throw new Error("Не вказано адресу хоста");
   if (h.authType === "key" && !h.keyPath) throw new Error("Не вказано шлях до SSH-ключа");
@@ -253,16 +213,12 @@ const SEVERITIES = ["critical", "high", "medium", "low", "info"];
 const STATUSES = ["open", "investigating", "mitigated", "closed"];
 
 export function loadIncidents() {
-  try {
-    const data = JSON.parse(readSealedText(INCIDENTS_FILE) ?? "{}");
-    return Array.isArray(data.incidents) ? data.incidents : [];
-  } catch {
-    return [];
-  }
+  const data = readJson(INCIDENTS_FILE, {});
+  return Array.isArray(data.incidents) ? data.incidents : [];
 }
 
 export function saveIncidents(incidents) {
-  writeSealedText(INCIDENTS_FILE, JSON.stringify({ incidents }, null, 2));
+  writeJson(INCIDENTS_FILE, { incidents });
 }
 
 export function sanitizeIncident(input, existing = null) {
@@ -288,30 +244,24 @@ export function sanitizeIncident(input, existing = null) {
 
 /* ---------------- SOC-конфіг (пороги, автоінциденти) ---------------- */
 
-const SOC_DEFAULTS = { autoIncidents: true, bruteThreshold: 300, suspectThreshold: 10, suspectAllow: [], hygieneHours: 24, notifyDowntime: true, retentionDays: 90, incidentRetentionDays: 0, sweepMinutes: 5 };
+const SOC_DEFAULTS = { autoIncidents: true, bruteThreshold: 300, suspectThreshold: 10, suspectAllow: [], hygieneHours: 24, notifyDowntime: true, retentionDays: 90, incidentRetentionDays: 0, sweepMinutes: 5, historyDays: 30, fimPaths: [], health: HEALTH_DEFAULTS };
+let socCache = null;
 
 export function loadSoc() {
-  try {
-    return { ...SOC_DEFAULTS, ...JSON.parse(fs.readFileSync(SOC_FILE, "utf8")) };
-  } catch {
-    return { ...SOC_DEFAULTS };
-  }
+  // Налаштування читаються при кожному опитуванні хоста, тому розшифрований вміст тримаємо в памʼяті
+  socCache ??= { ...SOC_DEFAULTS, ...readJson(SOC_FILE, {}) };
+  return { ...socCache, health: cleanHealth(socCache.health) };
 }
 
 /* ---------------- Uptime-монітори (сайти/ендпоінти) ---------------- */
 
 export function loadMonitors() {
-  try {
-    const data = JSON.parse(fs.readFileSync(MONITORS_FILE, "utf8"));
-    return Array.isArray(data.monitors) ? data.monitors : [];
-  } catch {
-    return [];
-  }
+  const data = readJson(MONITORS_FILE, {});
+  return Array.isArray(data.monitors) ? data.monitors : [];
 }
 
 export function saveMonitors(monitors) {
-  fs.mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 });
-  fs.writeFileSync(MONITORS_FILE, JSON.stringify({ monitors }, null, 2), { encoding: "utf8", mode: 0o600 });
+  writeJson(MONITORS_FILE, { monitors });
 }
 
 export function sanitizeMonitor(input, existing = null) {
@@ -344,25 +294,23 @@ export function saveSoc(cfg) {
     // 0 — закриті інциденти зберігаються без обмеження (за замовчуванням: оновлення не видаляє нічиїх даних саме собою)
     incidentRetentionDays: Number.isFinite(parseInt(cfg.incidentRetentionDays, 10)) ? Math.max(0, Math.min(3650, parseInt(cfg.incidentRetentionDays, 10))) : 0,
     sweepMinutes: Math.max(1, Math.min(120, parseInt(cfg.sweepMinutes, 10) || SOC_DEFAULTS.sweepMinutes)),
+    historyDays: Math.max(1, Math.min(90, parseInt(cfg.historyDays, 10) || SOC_DEFAULTS.historyDays)),
+    fimPaths: cleanFimPaths(cfg.fimPaths),
+    health: cleanHealth(cfg.health),
   };
-  fs.mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 });
-  fs.writeFileSync(SOC_FILE, JSON.stringify(clean, null, 2), { encoding: "utf8", mode: 0o600 });
+  writeJson(SOC_FILE, clean);
+  socCache = clean;
   return clean;
 }
 
 /* ---------------- Атестації (GRC ручні контролі) ---------------- */
 
 export function loadAttest() {
-  try {
-    return JSON.parse(fs.readFileSync(ATTEST_FILE, "utf8")) || {};
-  } catch {
-    return {};
-  }
+  return readJson(ATTEST_FILE, {});
 }
 
 export function saveAttest(map) {
-  fs.mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 });
-  fs.writeFileSync(ATTEST_FILE, JSON.stringify(map, null, 2), { encoding: "utf8", mode: 0o600 });
+  writeJson(ATTEST_FILE, map);
 }
 
 /* ---------------- Аудит-журнал (JSONL) ---------------- */
@@ -385,14 +333,28 @@ function auditText(raw) {
   }
 }
 
+/** Хеш останнього ЧИТАБЕЛЬНОГО запису: рядок, обірваний збоєм живлення, не має рвати ланцюжок наступних. */
 function lastAuditHash() {
+  let lines;
   try {
-    const lines = auditRaw();
-    return JSON.parse(auditText(lines[lines.length - 1] ?? "") || "{}").h || "";
+    lines = auditRaw();
   } catch {
     return "";
   }
+  for (let i = lines.length - 1; i >= 0; i--) {
+    try {
+      const h = JSON.parse(auditText(lines[i]) || "{}").h;
+      if (h) return h;
+    } catch {
+      /* обірваний рядок */
+    }
+  }
+  return "";
 }
+
+let auditFailed = 0;
+/** Скільки записів аудиту не вдалося зберегти від запуску: мовчазна втрата журналу неприпустима. */
+export const auditFailures = () => auditFailed;
 
 export function appendAudit(entry) {
   try {
@@ -400,10 +362,22 @@ export function appendAudit(entry) {
     if (auditPrev === null) auditPrev = lastAuditHash();
     const body = JSON.stringify({ at: Date.now(), ...entry });
     const h = chainHash(auditPrev, body);
-    fs.appendFileSync(AUDIT_FILE, sealBlob(JSON.stringify({ ...JSON.parse(body), h }), base(AUDIT_FILE)) + "\n", { encoding: "utf8", mode: 0o600 });
+    const line = sealBlob(JSON.stringify({ ...JSON.parse(body), h }), base(AUDIT_FILE)) + "\n";
+    const fd = fs.openSync(AUDIT_FILE, "a+", 0o600);
+    try {
+      // Попередній запис міг обірватись на півслові: новий починаємо з власного рядка
+      const size = fs.fstatSync(fd).size;
+      const last = Buffer.alloc(1);
+      const glued = size > 0 && fs.readSync(fd, last, 0, 1, size - 1) === 1 && last[0] !== 10;
+      fs.writeSync(fd, (glued ? "\n" : "") + line);
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
     auditPrev = h;
-  } catch {
-    /* ignore */
+  } catch (e) {
+    auditFailed++;
+    noteStorage(AUDIT_FILE, "write-failed", e.code || e.message);
   }
 }
 
@@ -440,10 +414,14 @@ export function verifyAudit() {
 
 /** Переписує журнал атомарно; відкриті рядки шифруються, вже зашифровані лишаються як є. */
 function writeAuditLines(lines) {
-  const tmp = `${AUDIT_FILE}.tmp-${process.pid}`;
-  const body = lines.map((l) => (isSealedBlob(l) ? l : sealBlob(l, base(AUDIT_FILE)))).join("\n");
-  fs.writeFileSync(tmp, body + (lines.length ? "\n" : ""), { encoding: "utf8", mode: 0o600 });
-  fs.renameSync(tmp, AUDIT_FILE);
+  const body = lines
+    .map((l) => {
+      if (isSealedBlob(l) && !needsReseal(l, base(AUDIT_FILE))) return l;
+      const t = auditText(l); // null — чужий ключ: рядок лишаємо недоторканим
+      return t === null ? l : sealBlob(t, base(AUDIT_FILE));
+    })
+    .join("\n");
+  writeAtomic(AUDIT_FILE, body + (lines.length ? "\n" : ""), { keepBackup: false });
 }
 
 /** Обрізає журнал аудиту до retentionDays. */
@@ -471,28 +449,20 @@ export function pruneAudit(days) {
 /* ---------------- FIM — базові лінії ---------------- */
 
 export function loadFimBaselines() {
-  try {
-    return JSON.parse(readSealedText(FIM_FILE) ?? "{}");
-  } catch {
-    return {};
-  }
+  return readJson(FIM_FILE, {});
 }
 
 export function saveFimBaselines(all) {
-  writeSealedText(FIM_FILE, JSON.stringify(all));
+  writeJson(FIM_FILE, all);
 }
 
 /** SSH-гігієна: список очікуваних ключів, поріг застарілості та останнє сканування (розібрані дані, без сирого тексту). */
 export function loadHygiene() {
-  try {
-    return JSON.parse(readSealedText(HYGIENE_FILE) ?? "{}");
-  } catch {
-    return {};
-  }
+  return readJson(HYGIENE_FILE, {});
 }
 
 export function saveHygiene(data) {
-  writeSealedText(HYGIENE_FILE, JSON.stringify(data, null, 2));
+  writeJson(HYGIENE_FILE, data);
 }
 
 export function loadAudit(limit = 500) {
@@ -519,20 +489,18 @@ export function loadAudit(limit = 500) {
  */
 export function migrateAtRest() {
   const done = [];
-  for (const f of [INCIDENTS_FILE, FIM_FILE, HYGIENE_FILE]) {
+  for (const f of DATA_FILES) {
     try {
       const raw = fs.readFileSync(f, "utf8");
-      if (raw.trim() && !isSealedBlob(raw.trimStart())) {
-        writeSealedText(f, raw);
-        done.push(base(f));
-      }
+      if (!raw.trim() || (isSealedBlob(raw.trimStart()) && !needsReseal(raw.trim(), base(f)))) continue;
+      if (readStore(f, null) !== null) done.push(base(f)); // саме читання переписує файл зашифрованим
     } catch {
-      /* файлу немає або недоступний */
+      /* файлу немає або недоступний: помилку покаже завантаження саме цього файлу */
     }
   }
   try {
     const lines = auditRaw();
-    if (lines.some((l) => !isSealedBlob(l))) {
+    if (lines.some((l) => !isSealedBlob(l) || (needsReseal(l, base(AUDIT_FILE)) && auditText(l) !== null))) {
       writeAuditLines(lines);
       done.push(base(AUDIT_FILE));
     }
@@ -543,6 +511,55 @@ export function migrateAtRest() {
 }
 
 migrateAtRest();
+
+/* ---------------- Повна копія та відновлення ---------------- */
+
+/** Усе, що потрібно для перенесення на інший компʼютер (правила, інтеграції й мережу додає extensions.js). Містить секрети. */
+export function dumpStores({ hosts, dbs, incidents, monitors, fimBaselines }) {
+  const hy = loadHygiene();
+  return { hosts, dbs, incidents, monitors, soc: loadSoc(), attest: loadAttest(), fim: fimBaselines, hygiene: { expected: hy.expected ?? [], staleDays: hy.staleDays } };
+}
+
+const ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/**
+ * Відновлює дані з розшифрованої копії. Кожен запис проходить ту саму перевірку, що й дані з форми; непридатні пропускаються
+ * і рахуються. Розділи, яких у копії немає, лишаються як є.
+ */
+export function restoreStores(d) {
+  let skipped = 0;
+  const each = (list, fn) =>
+    list.flatMap((x) => {
+      try {
+        if (!ID.test(String(x?.id))) throw new Error("bad id");
+        return [fn(x)];
+      } catch {
+        skipped++;
+        return [];
+      }
+    });
+  if (d.full === true && Array.isArray(d.hosts)) saveHosts(each(d.hosts, (h) => sanitizeHost(h, { id: h.id, hostKey: String(h.hostKey ?? "") })));
+  if (d.full === true && Array.isArray(d.dbs)) saveDbs(each(d.dbs, (x) => sanitizeDb(x, { id: x.id, password: "" })));
+  if (Array.isArray(d.monitors)) saveMonitors(each(d.monitors, (m) => sanitizeMonitor(m, { id: m.id })));
+  if (Array.isArray(d.incidents))
+    saveIncidents(
+      each(d.incidents, (i) => {
+        const timeline = (Array.isArray(i.timeline) ? i.timeline : []).map((t) => ({ at: Number(t?.at) || 0, text: String(t?.text ?? "") }));
+        return { ...sanitizeIncident(i, { id: i.id, createdAt: Number(i.createdAt) || Date.now(), timeline, auto: !!i.auto, rule: String(i.rule ?? "") }), updatedAt: Number(i.updatedAt) || Date.now() };
+      }),
+    );
+  if (d.soc && typeof d.soc === "object") saveSoc({ ...SOC_DEFAULTS, ...d.soc });
+  if (d.full === true) {
+    if (d.attest && typeof d.attest === "object") saveAttest(Object.fromEntries(Object.entries(d.attest).filter(([k]) => ID.test(k)).map(([k, v]) => [k, { status: ["attested", "na", "failed"].includes(v?.status) ? v.status : "failed", note: String(v?.note ?? ""), at: Number(v?.at) || 0 }])));
+    if (d.fim && typeof d.fim === "object") saveFimBaselines(Object.fromEntries(Object.entries(d.fim).filter(([k, v]) => ID.test(k) && Array.isArray(v?.files)).map(([k, v]) => [k, { at: Number(v.at) || 0, files: v.files.filter((f) => typeof f?.path === "string") }])));
+    if (Array.isArray(d.hygiene?.expected)) saveHygiene({ ...loadHygiene(), expected: d.hygiene.expected, staleDays: d.hygiene.staleDays });
+  }
+  return { skipped };
+}
+
+/** Довга історія метрик (server/history.js). Без `.bak`: файл великий і часто переписується, а втрата — лише графіки. */
+export const loadMetricHistory = () => readJson(HISTORY_FILE, {});
+export const saveMetricHistory = (data) => writeStore(HISTORY_FILE, data, { keepBackup: false });
 
 /* ---------------- Видалення старих закритих інцидентів (GDPR ст. 5(1)(e)) ---------------- */
 
@@ -556,9 +573,9 @@ export function expireIncidents(list, days, now = Date.now()) {
 /* ---------------- Стерти всі дані (CRA Annex I 2(m), GDPR ст. 17) ---------------- */
 
 /** Файли й теки, які створює LemonSees у каталозі конфігурації. Чужих файлів у теці не чіпаємо. */
-const OWN_FILES = ["hosts.json", "dbs.json", "incidents.json", "attestations.json", "audit.jsonl", "soc.json", "monitors.json", "fim-baseline.json", "ssh-hygiene.json", "network.json", "integrations.json", "rules.json", "agents.json"];
-const OWN_PATTERN = /^(hosts|dbs|incidents|attestations|audit|soc|monitors|fim-baseline|ssh-hygiene|network|integrations|rules|agents)\.(json|jsonl)\.(locked|tmp)-[0-9]+$/;
-const KEY_FILES = [".vault.key", "vault.key.os"];
+const OWN_FILES = ["hosts.json", "dbs.json", "incidents.json", "attestations.json", "audit.jsonl", "soc.json", "monitors.json", "fim-baseline.json", "ssh-hygiene.json", "network.json", "integrations.json", "rules.json", "agents.json", "metrics-history.json"];
+const OWN_PATTERN = /^(hosts|dbs|incidents|attestations|audit|soc|monitors|fim-baseline|ssh-hygiene|network|integrations|rules|agents|metrics-history)\.(json|jsonl)(\.bak)?(\.(locked|tmp)-[0-9]+)?$/;
+const KEY_FILES = [".vault.key", ".vault.salt", "vault.key.os"];
 
 /**
  * Видаляє всі дані й налаштування LemonSees: файли даних, згенерований TLS-сертифікат і, ОСТАННІМ, ключ сховища.

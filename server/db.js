@@ -8,6 +8,8 @@ import mysql from "mysql2/promise";
 import Redis from "ioredis";
 import { MongoClient } from "mongodb";
 import { engineFamily, enginePort } from "./engines.js";
+import { osOf, runPsText, psArg } from "./platform.js";
+import { listeningPorts } from "./netops.js";
 
 const { Client: PgClient } = pg;
 const require = createRequire(import.meta.url);
@@ -51,6 +53,10 @@ export function closeTunnel(dbId) {
     }
     tunnels.delete(dbId);
   }
+}
+
+export function closeAllTunnels() {
+  for (const id of [...tunnels.keys()]) closeTunnel(id);
 }
 
 export function closeTunnelsForHost(hostId, dbs) {
@@ -269,8 +275,14 @@ function getSqlJs() {
 
 const sqliteCache = new Map(); // dbId -> { db, at }
 
+/** Windows: файл може бути відкритий самою програмою, тому читаємо зі спільним доступом, не блокуючи її. */
+async function sqliteBytesWindows(conn, file) {
+  const r = await runPsText(conn, `$f=[IO.File]::Open(${psArg(file)},'Open','Read','ReadWrite,Delete'); if($f.Length -le 37748736){$b=New-Object byte[] $f.Length; $i=0; while($i -lt $b.Length){$n=$f.Read($b,$i,$b.Length-$i); if($n -le 0){break}; $i+=$n}; [Convert]::ToBase64String($b)}else{'TOOBIG'}; $f.Close()`, { timeout: 60000, maxBytes: 64 * 1024 * 1024 });
+  return r.text.trim() === "TOOBIG" ? { stdout: "", truncated: true } : { stdout: r.text, truncated: r.truncated };
+}
+
 async function fetchSqliteBytes(conn, file) {
-  const r = await conn.exec(
+  const r = (await osOf(conn)) === "windows" ? await sqliteBytesWindows(conn, file) : await conn.exec(
     `base64 -w0 -- ${shq(file)} 2>/dev/null || base64 -- ${shq(file)} 2>/dev/null | tr -d '\\n'`,
     { timeout: 60000 },
   );
@@ -761,10 +773,8 @@ const DETECT = `
 LANG=C
 echo "@@DOCKER@@"
 docker ps --format '{{.Image}}|{{.Names}}|{{.Ports}}' 2>/dev/null
-echo "@@PORTS@@"
-(ss -tlnH 2>/dev/null || netstat -tlnp 2>/dev/null) | awk '{print $4}'
 echo "@@FILES@@"
-find /home /srv /opt /root /var/www /app /data /usr/local -maxdepth 5 \\
+find /home /Users /srv /opt /root /var/www /app /data /usr/local -maxdepth 5 \\
   \\( -path '*/docker/*' -o -name 'containerd' -o -path '*/fwupd/*' -o -path '*/PackageKit/*' \\
      -o -path '*/command-not-found/*' -o -path '*/snapd/*' -o -path '*/dpkg/*' -o -path '*/.cache/*' \\
      -o -path '*/node_modules/*' \\) -prune -o \\
@@ -788,9 +798,19 @@ function splitSections(text) {
   return sections;
 }
 
+const DETECT_WINDOWS = String.raw`
+'@@DOCKER@@'
+docker ps --format '{{.Image}}|{{.Names}}|{{.Ports}}' 2>$null
+'@@FILES@@'
+$skip='\(node_modules|AppData|\.cache|Windows|WinSxS|\.git)\'
+Get-ChildItem -Path "$env:SystemDrive\Users\*","$env:SystemDrive\inetpub","$env:ProgramData" -Include *.sqlite,*.sqlite3,*.db -File -Recurse -Depth 4|Where-Object {$_.FullName -notmatch $skip -and $_.Name -ne 'Thumbs.db'}|Select-Object -First 40|ForEach-Object{$_.FullName}
+'@@END@@'
+`;
+
 export async function detectDatabases(conn) {
-  const { stdout } = await conn.exec(DETECT, { timeout: 25000 });
-  const sections = splitSections(stdout);
+  const windows = (await osOf(conn)) === "windows";
+  const [text, ports] = await Promise.all([windows ? runPsText(conn, DETECT_WINDOWS, { timeout: 60000 }).then((r) => r.text) : conn.exec(DETECT, { timeout: 25000 }).then((r) => r.stdout), listeningPorts(conn).catch(() => [])]);
+  const sections = splitSections(text);
   const found = [];
   const seen = new Set();
   const push = (item) => {
@@ -818,10 +838,7 @@ export async function detectDatabases(conn) {
   }
 
   // Слухаючі порти
-  for (const addr of sections.PORTS || []) {
-    const m = String(addr).match(/:(\d+)$/);
-    if (!m) continue;
-    const port = parseInt(m[1], 10);
+  for (const port of ports) {
     const type = PORT_TYPE[port];
     if (!type) continue;
     push({
@@ -841,7 +858,7 @@ export async function detectDatabases(conn) {
       dbHost: "",
       dbPort: 0,
       dbFile: file,
-      name: `sqlite · ${file.split("/").pop()}`,
+      name: `sqlite · ${file.split(/[\\/]/).pop()}`,
       source: file,
     });
   }

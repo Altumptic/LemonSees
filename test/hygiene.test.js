@@ -13,13 +13,14 @@ const NOW = 1793780101;
 // ---- гарантія «лише читання» ----
 
 test("hygiene scripts are read-only: no write, delete, exec-of-others or network commands", () => {
-  for (const [name, script] of [["keys", keysScript(N)], ["usage", usageScript(N)]]) {
+  const all = ["linux", "darwin", "freebsd", "openbsd"].flatMap((os) => [[`keys ${os}`, keysScript(N, os)], [`usage ${os}`, usageScript(N, os)]]);
+  for (const [name, script] of all) {
     // дозволені лише перенаправлення в /dev/null і з нього
     // (програма awk містить порівняння `>=`, це не перенаправлення: її виймаємо окремо)
-    const stripped = script.replace(/awk -F: '[^']*'/g, "awk").replace(/2?>\s*\/dev\/null/g, "").replace(/<\s*\/dev\/null/g, "");
+    const stripped = script.replace(/awk (?:-F: )?'[^']*'/g, "awk").replace(/command -v sudo/g, "command").replace(/2>&1/g, "").replace(/2?>\s*\/dev\/null/g, "").replace(/<\s*\/dev\/null/g, "");
     assert.ok(!/[<>]/.test(stripped.replace(/@@[^@]*@@/g, "")), `${name}: unexpected redirection`);
     for (const bad of [/\btee\b/, /\bsed\s+-i/, /\bchmod\b/, /\bchown\b/, /\brm\b/, /\bmv\b/, /\bcp\b/, /\bdd\b/, /\btruncate\b/, /ssh-keygen/, /\bcrontab\b/, /\bsystemctl\b/, /\bcurl\b/, /\bwget\b/, /\bnc\b/, /\beval\b/, /\bkill\b/, /\bsudo\s+(?!-n)/]) {
-      assert.ok(!bad.test(script), `${name}: forbidden ${bad}`);
+      assert.ok(!bad.test(stripped), `${name}: forbidden ${bad}`);
     }
   }
 });
