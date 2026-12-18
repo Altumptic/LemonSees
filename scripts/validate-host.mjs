@@ -19,7 +19,7 @@ const container = at > 0 ? process.argv[at + 1] : "";
 const windows = process.platform === "win32" && !container;
 
 const load = (f) => import(new URL(`../server/${f}`, import.meta.url));
-const { detectOs, OS_LABEL } = await load("platform.js");
+const { detectOs, OS_LABEL, posixCommand } = await load("platform.js");
 const { Poller } = await load("collector.js");
 const { collectFacts } = await load("facts.js");
 const { runChecks } = await load("checks.js");
@@ -35,7 +35,8 @@ const { detectDatabases } = await load("db.js");
 const conn = {
   ready: true,
   os: undefined,
-  async exec(command, { timeout = 60000, stdin = "" } = {}) {
+  async exec(raw, { timeout = 60000, stdin = "" } = {}) {
+    const command = this.os && this.os !== "windows" ? posixCommand(raw) : raw; // так само, як у ssh.js
     const [file, args] = container ? ["docker", ["exec", "-i", container, "sh", "-c", command]] : windows ? ["cmd.exe", ["/d", "/c", command]] : ["sh", ["-c", command]];
     return new Promise((resolve, reject) => {
       const p = spawn(file, args, { windowsVerbatimArguments: windows });

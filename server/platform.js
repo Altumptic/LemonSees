@@ -9,13 +9,24 @@ export const OS_LIST = ["linux", "darwin", "freebsd", "openbsd", "netbsd", "wind
 export const OS_LABEL = { linux: "Linux", darwin: "macOS", freebsd: "FreeBSD", openbsd: "OpenBSD", netbsd: "NetBSD", windows: "Windows" };
 export const isBsd = (os) => os === "freebsd" || os === "openbsd" || os === "netbsd";
 
+/* ---------------- POSIX sh ---------------- */
+
+/**
+ * Загортає сценарій так, щоб його виконав саме /bin/sh. sshd передає команду оболонці облікового запису, а це буває zsh (типова на macOS),
+ * fish чи csh: там шаблон без збігів або `$(…)` обриває сценарій. Символи, які хоч одна з них трактує по-своєму (лапки, `\`, `!`, `$`, новий рядок),
+ * ідуть вісімковими кодами, тож усередині одинарних лапок лишається текст, однаковий для всіх оболонок.
+ */
+export const posixCommand = (script) =>
+  `exec /bin/sh -c 'eval "$(printf %b "${String(script).replace(/[\x00-\x1f\\'"`$!]/g, (c) => `\\0${c.charCodeAt(0).toString(8).padStart(3, "0")}`)}")"'`;
+
 /* ---------------- PowerShell ---------------- */
 
 const BOOTSTRAP =
   // Сеанс, запущений із PowerShell 7, успадковує його шлях модулів, і в 5.1 зникають Get-FileHash, Get-Acl та інші: свої — першими
   "$env:PSModulePath=$PSHOME+'\\Modules;'+[Environment]::GetEnvironmentVariable('PSModulePath','Machine');" +
   "$ErrorActionPreference='SilentlyContinue';$ProgressPreference='SilentlyContinue';" +
-  "$c=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd().Trim()));" +
+  // ReadLine, а не ReadToEnd: коли команд кілька водночас, OpenSSH для Windows інколи не передає кінець вводу, і сценарій чекав би до таймауту
+  "$c=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadLine().Trim()));" +
   "$r=(& ([ScriptBlock]::Create($c))|Out-String -Width 1000000);" +
   "$b=[Text.Encoding]::UTF8.GetBytes($r);$o=[Console]::OpenStandardOutput();$o.Write($b,0,$b.Length);$o.Flush()";
 
@@ -27,7 +38,7 @@ export const psArg = (s) => `([Text.Encoding]::UTF8.GetString([Convert]::FromBas
 
 /** Виконує скрипт PowerShell і повертає текст. */
 export async function runPsText(conn, script, opts = {}) {
-  const r = await conn.exec(PS_COMMAND, { timeout: 60000, ...opts, stdin: encodePs(script) });
+  const r = await conn.exec(PS_COMMAND, { timeout: 60000, ...opts, stdin: `${encodePs(script)}\n` });
   return { text: r.stdout.replace(/^\uFEFF/, ""), truncated: !!r.truncated, code: r.code, stderr: r.stderr };
 }
 

@@ -25,6 +25,10 @@ if [ "$(uname)" = Darwin ]; then
 else
   sudo useradd -m -s /bin/bash lstest
   echo "lstest:$PASS" | sudo chpasswd
+  # Other login shells: scripts must behave the same under all of them
+  sudo apt-get update -qq && sudo apt-get install -y -qq zsh fish tcsh >/dev/null
+  for s in zsh fish tcsh; do sudo useradd -m -s "$(command -v $s)" "ls$s"; echo "ls$s:$PASS" | sudo chpasswd; done
+  echo "LS_SHELL_USERS=lszsh lsfish lstcsh" >> "$GITHUB_ENV"
   sudo systemctl restart ssh
 fi
 for _ in $(seq 1 40); do ssh-keyscan -T 2 127.0.0.1 2>/dev/null | grep -q . && break; sleep 0.5; done

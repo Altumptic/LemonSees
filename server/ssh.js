@@ -6,7 +6,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { StringDecoder } from "node:string_decoder";
 import ssh2 from "ssh2";
-import { detectOs } from "./platform.js";
+import { detectOs, posixCommand } from "./platform.js";
 import { getNetConfig, sshAlgorithms, sshSocket } from "./netproxy.js";
 
 const { Client } = ssh2;
@@ -195,7 +195,8 @@ export class HostConnection {
             }
           }, timeout);
 
-          client.exec(command, (err, stream) => {
+          // Доки ОС невідома, йде лише перевірка `uname`; на Windows обгортка не потрібна
+          client.exec(this.os && this.os !== "windows" ? posixCommand(command) : command, (err, stream) => {
             if (err) {
               clearTimeout(timer);
               if (!done) { done = true; reject(err); }

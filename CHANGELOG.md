@@ -11,10 +11,14 @@ real failed logins over SSH.
   system log leaves out unless asked. The same fix applies to custom rules, the log viewer and key usage.
 - **Windows hosts with an ordinary account** delivered no metrics. Memory, disks, network and uptime now arrive; the
   processor load is shown as unknown. Processes and services need an administrator and now say so.
+- **Accounts whose login shell is zsh (the default on macOS), fish or csh**: some scans stopped half way. Every script now
+  runs in `/bin/sh`.
+- **Windows hosts**: a security scan sometimes took two minutes and then left the number of failed logins unknown.
 - **Linux desktop**: the AppImage did not start on a clean Ubuntu 24.04 (it needed FUSE 2).
 - **macOS desktop**: the code seal of the application was broken, so macOS could call it damaged. It now has an intact
   ad-hoc signature. It is still not signed with an Apple certificate.
 - **Windows desktop**: the page policy blocked the application's own theme script.
+- The top bar no longer overlaps in a narrow window.
 - The portable Windows version starts faster, and all packages are smaller.
 - An unknown processor load is shown as unknown, not as zero or as the previous value.
 

@@ -105,7 +105,15 @@ await step("every scan answers over SSH", async () => {
   const t0 = Date.now();
   const log = await api("POST", `/api/hosts/${id}/threats?geo=0`, {}).catch((e) => e.message);
   check("login log answers within a minute", typeof log !== "string" && Date.now() - t0 < 60000, `${typeof log === "string" ? log : log.total + " failed"}, ${Date.now() - t0} ms`);
-  for (const what of ["security", "security", "vulns", "processes", "persistence", "connections", "compliance"]) {
+  // Дві команди водночас, багато разів: на Windows одна з них зрідка чекала на ввід до таймауту
+  const times = [];
+  for (let i = 0; i < (windows ? 12 : 2); i++) {
+    const t = Date.now();
+    await api("POST", `/api/hosts/${id}/security`, {});
+    times.push(Date.now() - t);
+  }
+  check("parallel commands never stall", Math.max(...times) < 60000, `${times.join(", ")} ms`);
+  for (const what of ["security", "vulns", "processes", "persistence", "connections", "compliance"]) {
     const t = Date.now();
     const r = await api("POST", `/api/hosts/${id}/${what}?geo=0`, {});
     check(`scan: ${what}`, !!r && !r.error && Object.keys(r).length > 0, `${JSON.stringify(r).length} bytes, ${Date.now() - t} ms`);
@@ -158,8 +166,9 @@ await step("a real attack: failed logins, then a successful one", async () => {
   check("exactly one incident was opened by the scheduled sweep", inc.length === 1, inc.map((x) => `${x.severity}: ${x.title}`).join("; "));
 });
 
-await step("an account without rights", async () => {
-  const h = await addHost({ name: "ordinary", user: testUser, authType: "password", password: testPass });
+// На macOS типова оболонка — zsh; у Linux CI створює ще й облікові записи з fish і csh
+for (const account of [testUser, ...(process.env.LS_SHELL_USERS || "").split(" ").filter(Boolean)]) await step(`an account without rights: ${account}`, async () => {
+  const h = await addHost({ name: "ordinary", user: account, authType: "password", password: testPass });
   await until(async () => (await hostState(h.id)).metrics, 120000);
   const s = await hostState(h.id);
   check("metrics work without administrator rights", !!s.metrics && s.status === "online", `${s.status} ${s.error}`);

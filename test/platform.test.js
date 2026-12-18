@@ -285,3 +285,21 @@ test("macOS: every reader of the unified log asks for Info messages, where sshd 
   }
   assert.match(bsdAuthScript("darwin"), /log show --info /);
 });
+
+test("posixCommand: one line, no character that zsh, fish or csh reads in its own way, and sh gets the exact script", async () => {
+  const { posixCommand } = await import("../server/platform.js");
+  const { spawnSync } = await import("node:child_process");
+  const script = "a='it'\\''s'; printf '%s|' \"$a\" \"!x\" 'back\\\\slash' 'Київ' \"$(echo `echo in`)\" '100%'\nfor f in /no/such/*; do echo \"$f\"; done\ncat";
+  const c = posixCommand(script);
+  const inner = /^exec \/bin\/sh -c 'eval "\$\(printf %b "([^"]*)"\)"'$/.exec(c)?.[1];
+  assert.ok(inner && !/[\n'"`$!]/.test(inner) && !/\\(?!0[0-7]{3})/.test(inner), c);
+  const sh = process.platform === "win32" ? "C:/Program Files/Git/bin/sh.exe" : "/bin/sh";
+  const run = (s) => spawnSync(sh, ["-s"], { input: s, encoding: "utf8" });
+  if (process.platform !== "win32") {
+    const r = spawnSync(sh, ["-c", c], { input: "stdin stays free", encoding: "utf8" });
+    assert.equal(r.stdout, "it's|!x|back\\\\slash|Київ|in|100%|/no/such/*\nstdin stays free");
+  } else if (run("echo 1").status === 0) {
+    const r = run(c.replace("exec /bin/sh -c", "sh -c") + "\n");
+    assert.match(r.stdout, /^it's\|!x\|back\\\\slash\|Київ\|in\|100%\|\/no\/such\/\*\n/);
+  }
+});

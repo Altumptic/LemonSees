@@ -26,14 +26,14 @@ database search. It runs on every pull request.
 
 [`scripts/validate-ssh.mjs`](../scripts/validate-ssh.mjs) runs the whole engine against a real `sshd` on Ubuntu, Windows
 Server 2025 and macOS, on every pull request. It connects with a key, runs every scan, changes a file, makes six failed
-logins and then a successful one, connects with an ordinary account, types a command in the terminal, and replaces a
+logins and then a successful one, connects with ordinary accounts (on Ubuntu also with zsh, fish and csh as the login shell), types a command in the terminal, and replaces a
 server key. It expects exactly six failures, exactly one incident, and no password sent to the server with the wrong key.
 
 | System | What it found the first time (all fixed) |
 |---|---|
 | Ubuntu | nothing |
-| macOS | **No login was ever counted**: `sshd` logs at Info level, which `log show` omits without `--info` |
-| Windows Server 2025 | No metrics at all for an ordinary account, because WMI is closed to it over SSH |
+| macOS | **No login was ever counted**: `sshd` logs at Info level, which `log show` omits without `--info`; the autostart scan failed for an account with zsh |
+| Windows Server 2025 | No metrics at all for an ordinary account, because WMI is closed to it over SSH; parallel commands sometimes stalled until the time limit |
 
 Limits: the client and the server are the same machine, so the address is `127.0.0.1`; RDP and SMB logins are not made.
 macOS keeps Info messages only for a limited time, so older logins there can be missing.
