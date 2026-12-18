@@ -1,6 +1,6 @@
 # Strata 1.1: where LemonSees stands
 
-**Claim: built to Strata 1.1, class B, self-assessed on 2026-12-18 for 3.8.0-rc.1. No independent audit (`AUDIT:NONE`).**
+**Claim: built to Strata 1.1, class B, self-assessed on 2026-12-18 for 3.8.0-rc.2. No independent audit (`AUDIT:NONE`).**
 
 Strata (ALT-65) is the Altumptic Product Security Baseline, version 1.1, in force since 10 December 2026. Source:
 <https://altumptic.com/standards>. Strata is not a certification, and this page is a self-assessment: the author of the

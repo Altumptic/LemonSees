@@ -87,6 +87,11 @@ jobs:
       - name: Security tests (fail-closed, crypto, authZ, input parsing)
         run: npm test
       - run: npm run build
+      - name: The same tests without the Rust core (as in the release gate)
+        run: |
+          mv server/core/lemonsees_core.wasm /tmp/core.wasm
+          npm test
+          mv /tmp/core.wasm server/core/lemonsees_core.wasm
       - name: Server syntax check
         run: for f in server/*.js electron/*.js; do node --check "$f"; done
 
