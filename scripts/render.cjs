@@ -88,6 +88,8 @@ const SHOTS = [
   ["wazuh", "#/siem/wazuh", "light", 0],
   ["agents", "#/edr/agents", "light", 360],
   ["rules", "#/soar/rules", "light", 0],
+  ["posture-windows", "#/edr/posture", "light", 0, "h_win"],
+  ["metrics", "#/infra/metrics", "light", 0, "h_win"],
 ];
 
 async function shots() {
@@ -99,9 +101,9 @@ async function shots() {
   const w = await win(W, H, Z);
   await w.loadURL(base);
   let n = 0;
-  for (const [name, hash, theme, scrollY] of SHOTS) {
+  for (const [name, hash, theme, scrollY, hostId = "h_web01"] of SHOTS) {
     await w.webContents.executeJavaScript(
-      `localStorage.setItem("shok.settings", JSON.stringify({ v: 4, demo: true, theme: ${JSON.stringify(theme)}, scale: 100, lang: "en", sidebar: true, effects: true, geoip: true, refreshSec: 0, notify: false, clock24: true, hostId: "h_web01" })); true`,
+      `localStorage.setItem("shok.settings", JSON.stringify({ v: 4, demo: true, theme: ${JSON.stringify(theme)}, scale: 100, lang: "en", sidebar: true, effects: true, geoip: true, refreshSec: 0, notify: false, clock24: true, hostId: ${JSON.stringify(hostId)} })); true`,
     );
     await w.loadURL(`${base}?r=${n++}${hash}`);
     w.webContents.setZoomFactor(Z);

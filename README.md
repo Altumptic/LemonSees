@@ -91,6 +91,10 @@ Nothing is installed on the host. A value the account is not allowed to read is 
 
 <table>
 <tr>
+<td width="50%"><img src=".github/assets/screens/posture-windows.png" alt="Posture of a Windows Server host" /><br/><sub><b>Posture</b> of a Windows Server host</sub></td>
+<td width="50%"><img src=".github/assets/screens/metrics.png" alt="Host metrics" /><br/><sub><b>Metrics</b> — every disk, 15 minutes to 90 days</sub></td>
+</tr>
+<tr>
 <td width="50%"><img src=".github/assets/screens/analytics-flow.png" alt="Incident flow" /><br/><sub><b>SOC analytics</b> — Sankey flow, SLA gauge, funnel</sub></td>
 <td width="50%"><img src=".github/assets/screens/mitre.png" alt="MITRE ATT&CK" /><br/><sub><b>MITRE ATT&CK</b> matrix</sub></td>
 </tr>
