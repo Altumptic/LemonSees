@@ -34,7 +34,7 @@ cnt() { # KEY команда...: кількість рядків; якщо ча�
 }
 echo "@@KV@@"
 priv && kv ADMIN yes || kv ADMIN no
-kv PRETTY "$( (. /etc/os-release 2>/dev/null; echo "$PRETTY_NAME") )"
+kv PRETTY "$( (. /etc/os-release 2>/dev/null; echo "${"$"}{PRETTY_NAME:-$(uname -sr)}") )"
 fw() {
   if command -v ufw >/dev/null 2>&1; then
     o=$($S timeout 6 ufw status verbose 2>/dev/null)

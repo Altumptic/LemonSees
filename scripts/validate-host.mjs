@@ -128,7 +128,8 @@ await step("facts and checks", async () => {
   const r = runChecks(f);
   const n = (s) => r.filter((x) => x.status === s).length;
   check("no check crashed", !r.some((x) => x.evidence === "check failed to run"), r.filter((x) => x.evidence === "check failed to run").map((x) => x.id).join(", "));
-  check("at least half of the checks have an answer", n("ok") + n("bad") >= r.length / 2, `${n("ok")} ok, ${n("bad")} bad, ${n("unknown")} unknown`);
+  // У голому контейнері немає ні sshd, ні systemd, ні фаєрвола: «невідомо» там правильна відповідь, тож поріг нижчий
+  check(container ? "checks answer where the container has data" : "at least half of the checks have an answer", n("ok") + n("bad") >= r.length / (container ? 4 : 2), `${n("ok")} ok, ${n("bad")} bad, ${n("unknown")} unknown`);
   results.push(...r.map((x) => `       ${x.status.padEnd(7)} ${x.id.padEnd(16)} ${x.evidence}`));
 });
 

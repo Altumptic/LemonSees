@@ -74,7 +74,7 @@ function famOf(cfg) {
   const fam = engineFamily(cfg.type);
   if (!fam) throw new Error(`Невідомий тип БД: ${cfg.type}`);
   if (fam === "cloud") throw new Error("Хмарна БД: під'єднання через SSH недоступне (потрібні ключі API).");
-  if (fam === "soon") throw new Error("Для цього рушія ще немає драйвера у ШОК. Скоро додамо.");
+  if (fam === "soon") throw new Error("LemonSees ще не підтримує цей рушій бази даних.");
   return fam;
 }
 
@@ -802,8 +802,20 @@ const DETECT_WINDOWS = String.raw`
 '@@DOCKER@@'
 docker ps --format '{{.Image}}|{{.Names}}|{{.Ports}}' 2>$null
 '@@FILES@@'
-$skip='\(node_modules|AppData|\.cache|Windows|WinSxS|\.git)\'
-Get-ChildItem -Path "$env:SystemDrive\Users\*","$env:SystemDrive\inetpub","$env:ProgramData" -Include *.sqlite,*.sqlite3,*.db -File -Recurse -Depth 4|Where-Object {$_.FullName -notmatch $skip -and $_.Name -ne 'Thumbs.db'}|Select-Object -First 40|ForEach-Object{$_.FullName}
+$skip='^(node_modules|AppData|\.cache|\.git|WinSxS|Windows|Package Cache)$'
+# Обхід ушир із межею часу: на машині з величезними теками користувачів пошук має повернути знайдене, а не зависнути
+$w=[Diagnostics.Stopwatch]::StartNew(); $hit=0
+$q=New-Object Collections.Queue
+foreach($r in "$env:SystemDrive\Users","$env:SystemDrive\inetpub","$env:ProgramData"){ if([IO.Directory]::Exists($r)){ $q.Enqueue(@($r,0)) } }
+while($q.Count -and $hit -lt 40 -and $w.Elapsed.TotalSeconds -lt 15){
+  $dir,$depth=$q.Dequeue()
+  try{
+    foreach($f in [IO.Directory]::EnumerateFiles($dir)){ if($f -match '\.(sqlite3?|db)$' -and $f -notmatch '\\Thumbs\.db$'){ $f; if(++$hit -ge 40){break} } }
+    if($depth -lt 5){ foreach($d in [IO.Directory]::EnumerateDirectories($dir)){
+      if([IO.Path]::GetFileName($d) -match $skip -or ([IO.File]::GetAttributes($d) -band [IO.FileAttributes]::ReparsePoint)){continue}
+      $q.Enqueue(@($d,($depth+1))) } }
+  }catch{}
+}
 '@@END@@'
 `;
 

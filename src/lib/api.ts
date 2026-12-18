@@ -20,7 +20,7 @@ import type {
   VulnReport,
   Peer,
   ProcessReport,
-  MetricSample,
+  MetricSample, HistoryRange,
   Monitor,
   MonitorInput,
   MonitorCheck,
@@ -43,6 +43,7 @@ import type {
   AgentView,
 } from "./types";
 import { settingsStore } from "./settings";
+import { tr } from "./i18n";
 // Демо-двигун вантажиться окремим чанком лише коли увімкнено демо-режим
 const loadDemo = () => import("./demo");
 
@@ -65,7 +66,7 @@ async function req<T>(url: string, init?: RequestInit): Promise<T> {
     store.setAuth(false);
     throw new AuthError("Unauthorized");
   }
-  if (!r.ok) throw new Error((data as { error?: string }).error || `HTTP ${r.status}`);
+  if (!r.ok) throw new Error(tr((data as { error?: string }).error || `HTTP ${r.status}`));
   return data as T;
 }
 
@@ -139,8 +140,8 @@ export const api = {
   investigate: (hostId: string, ip: string, geo: boolean) =>
     req<IpIntel>(`/api/hosts/${hostId}/investigate?geo=${geo ? 1 : 0}`, { method: "POST", body: JSON.stringify({ ip }) }),
   logtail: (hostId: string, path: string, lines = 200) =>
-    req<{ path: string; lines: string[] }>(`/api/hosts/${hostId}/logtail?path=${encodeURIComponent(path)}&lines=${lines}`),
-  history: (hostId: string) => req<{ history: MetricSample[] }>(`/api/hosts/${hostId}/history`),
+    req<{ path: string; lines: string[]; readable?: boolean }>(`/api/hosts/${hostId}/logtail?path=${encodeURIComponent(path)}&lines=${lines}`),
+  history: (hostId: string, range: HistoryRange = "15m") => req<{ history: MetricSample[]; range?: HistoryRange; step?: number }>(`/api/hosts/${hostId}/history?range=${range}`),
   fim: (hostId: string) => req<FimReport>(`/api/hosts/${hostId}/fim`, { method: "POST" }),
   fimBaseline: (hostId: string) => req<FimReport>(`/api/hosts/${hostId}/fim-baseline`, { method: "POST" }),
 
@@ -160,10 +161,11 @@ export const api = {
   resetHostKey: (id: string) => req<{ ok: boolean }>(`/api/hosts/${id}/hostkey/reset`, { method: "POST" }),
 
   outbound: () => req<{ route: string; killSwitch: boolean; telemetry: string; items: { id: string; target: string; purpose: string; when: string; enabled: boolean | null }[] }>("/api/security/outbound"),
-  backupExport: (settings: unknown, passphrase: string) => req<Record<string, unknown>>("/api/backup/export", { method: "POST", body: JSON.stringify({ settings, passphrase }) }),
+  backupExport: (settings: unknown, passphrase: string, full = false) => req<Record<string, unknown>>("/api/backup/export", { method: "POST", body: JSON.stringify({ settings, passphrase, full }) }),
   checkUpdates: () => req<{ current: string; channel: string; checkedAt: string; newer: boolean; latest: { version: string; url: string; publishedAt: string; prerelease: boolean } | null }>("/api/updates/check", { method: "POST" }),
   eraseAllData: (confirm: string) => req<{ ok: boolean; removed: number; left: string[]; restarting: boolean }>("/api/data/erase", { method: "POST", body: JSON.stringify({ confirm }) }),
-  backupImport: (blob: unknown, passphrase: string) => req<{ settings: Record<string, unknown>; soc: SocConfig | null; exportedAt: string }>("/api/backup/import", { method: "POST", body: JSON.stringify({ blob, passphrase }) }),
+  backupImport: (blob: unknown, passphrase: string, restore = false) =>
+    req<{ settings: Record<string, unknown>; soc: SocConfig | null; exportedAt: string; restored: boolean; skipped: number; summary: { full: boolean; hosts: number; dbs: number; incidents: number; monitors: number; rules: number } }>("/api/backup/import", { method: "POST", body: JSON.stringify({ blob, passphrase, restore }) }),
 
   // Інтеграції
   integrations: () => req<{ catalog: IntegrationCatalog; integrations: Integration[] }>("/api/integrations"),
@@ -177,7 +179,7 @@ export const api = {
   // Правила виявлення
   rules: () => req<{ rules: DetectionRule[]; presets: Partial<DetectionRule>[] }>("/api/rules"),
   saveRules: (rules: Partial<DetectionRule>[]) => req<{ rules: DetectionRule[] }>("/api/rules", { method: "PUT", body: JSON.stringify({ rules }) }),
-  testRule: (rule: Partial<DetectionRule>, hostId: string) => req<{ count: number; triggered: boolean }>("/api/rules/test", { method: "POST", body: JSON.stringify({ rule, hostId }) }),
+  testRule: (rule: Partial<DetectionRule>, hostId: string) => req<{ count: number; triggered: boolean; readable?: boolean }>("/api/rules/test", { method: "POST", body: JSON.stringify({ rule, hostId }) }),
 
   // Агенти
   agents: () => req<{ version: string; agents: AgentView[] }>("/api/agents"),

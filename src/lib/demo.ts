@@ -28,9 +28,13 @@ import type {
   HygieneKey,
   HygieneSeverity,
   ExpectedKey,
+  HistoryRange,
+  HostOs,
+  VulnFinding,
 } from "./types";
 
 import { settingsStore } from "./settings";
+import { tr } from "./i18n";
 import { demoExtRequest } from "./demoExt";
 
 /** Демо-тексти: українською для uk, англійською для решти мов. */
@@ -52,7 +56,7 @@ const ip = (n: number) => `${["203.0.113", "198.51.100", "192.0.2"][n % 3]}.${(n
 
 /* ---------------- Хости ---------------- */
 
-type HostSeed = { id: string; name: string; host: string; base: [number, number, number]; cores: number; mem: number; kernel: string; containers: string[] };
+type HostSeed = { id: string; name: string; host: string; base: [number, number, number]; cores: number; mem: number; kernel: string; containers: string[]; os?: HostOs; osName?: string };
 
 const HOSTS: HostSeed[] = [
   { id: "h_web01", name: "web-prod-01", host: "10.20.0.11", base: [34, 58, 61], cores: 8, mem: 16384, kernel: "6.8.0-45-generic", containers: ["nginx", "api-gateway", "node-app", "redis-cache"] },
@@ -60,8 +64,12 @@ const HOSTS: HostSeed[] = [
   { id: "h_db01", name: "db-primary", host: "10.20.1.5", base: [52, 81, 72], cores: 16, mem: 65536, kernel: "6.1.0-25-amd64", containers: ["postgres-16", "pgbouncer", "pg-exporter"] },
   { id: "h_edge", name: "edge-gateway", host: "10.20.0.2", base: [18, 37, 33], cores: 4, mem: 8192, kernel: "6.8.0-45-generic", containers: ["traefik", "crowdsec"] },
   { id: "h_k8s1", name: "k8s-worker-a", host: "10.20.3.21", base: [67, 72, 48], cores: 32, mem: 131072, kernel: "6.5.0-41-generic", containers: ["kubelet", "containerd", "cilium-agent", "fluent-bit", "prom-node"] },
-  { id: "h_mail", name: "mail-relay", host: "10.20.4.8", base: [9, 29, 88], cores: 2, mem: 4096, kernel: "5.15.0-122-generic", containers: [] },
+  { id: "h_mail", name: "mail-relay", host: "10.20.4.8", base: [9, 29, 88], cores: 2, mem: 4096, kernel: "5.15.0-122-generic", containers: [], osName: "Ubuntu 22.04.5 LTS" },
+  { id: "h_win", name: "win-app-01", host: "10.20.5.14", base: [29, 66, 74], cores: 8, mem: 32768, kernel: "10.0.20348", containers: [], os: "windows", osName: "Windows Server 2022 Standard" },
+  { id: "h_mac", name: "mac-build", host: "10.20.6.3", base: [44, 70, 55], cores: 10, mem: 32768, kernel: "24.6.0", containers: [], os: "darwin", osName: "macOS 15.7" },
 ];
+const osOf = (id: string): HostOs => HOSTS.find((h) => h.id === id)?.os ?? "linux";
+const osNameOf = (id: string) => HOSTS.find((h) => h.id === id)?.osName ?? "Ubuntu 24.04.1 LTS";
 
 const IMAGES: Record<string, string> = {
   nginx: "nginx:1.27-alpine",
@@ -109,6 +117,14 @@ function container(name: string, hi: number, t: number): Container {
   };
 }
 
+function demoDisks(h: HostSeed, pct: number) {
+  const kb = 512 * 1024 * 1024;
+  const d = (mount: string, fs: string, share: number, p: number) => ({ mount, fs, totalKb: kb * share, usedKb: Math.round(kb * share * (p / 100)), pct: Math.round(p) });
+  if (h.os === "windows") return [d("C:", "NTFS", 1, pct), d("D:", "NTFS", 2, pct * 0.6)];
+  if (h.os === "darwin") return [d("/", "apfs", 1, pct)];
+  return [d("/", "ext4", 1, pct * 0.7), d("/var", "ext4", 1, pct)];
+}
+
 export function demoHosts(): HostState[] {
   const t = NOW();
   return HOSTS.map((h, i) => {
@@ -125,7 +141,8 @@ export function demoHosts(): HostState[] {
       interval: 5,
       hasPassword: false,
       hostKey: `SHA256:${btoa(h.id + h.host).replace(/=+$/, "").padEnd(43, "Q").slice(0, 43)}`,
-      tags: i < 2 ? ["prod", "web"] : i === 2 ? ["prod", "db"] : i === 3 ? ["edge"] : i === 4 ? ["k8s"] : ["mail"],
+      tags: i < 2 ? ["prod", "web"] : i === 2 ? ["prod", "db"] : i === 3 ? ["edge"] : i === 4 ? ["k8s"] : i === 5 ? ["mail"] : i === 6 ? ["prod", "windows"] : ["ci"],
+      alerts: m.disk >= 88 ? ["disk:/var"] : [],
       jumpHostId: i === 2 ? "h_edge" : "",
       proxy: { type: "none", host: "", port: 0, user: "", hasPass: false },
       status: offline ? "connecting" : "online",
@@ -139,7 +156,13 @@ export function demoHosts(): HostState[] {
         diskUsedKb: Math.round(512 * 1024 * 1024 * (m.disk / 100)),
         diskPct: Math.round(m.disk),
         uptimeSec: 86400 * (12 + i * 9) + (t / 1000) % 86400,
-        load1: Math.round(((m.cpu / 100) * h.cores) * 100) / 100,
+        load1: h.os === "windows" ? null : Math.round(((m.cpu / 100) * h.cores) * 100) / 100,
+        swapTotalMb: 4096,
+        swapUsedMb: Math.round(m.mem * 6),
+        disks: demoDisks(h, m.disk),
+        inodePct: h.os === "windows" ? null : Math.round(m.disk / 6),
+        os: h.os ?? "linux",
+        osName: osNameOf(h.id),
         kernel: h.kernel,
         cores: h.cores,
         hostname: h.name,
@@ -158,13 +181,18 @@ export function demoHosts(): HostState[] {
   });
 }
 
-function history(id: string): MetricSample[] {
+const RANGE_MS: Record<HistoryRange, number> = { "15m": 15 * 60000, "1h": H, "6h": 6 * H, "24h": D, "7d": 7 * D, "30d": 30 * D, "90d": 90 * D };
+function history(id: string, range: HistoryRange): MetricSample[] {
   const h = HOSTS.find((x) => x.id === id) ?? HOSTS[0];
   const t = NOW();
+  const step = RANGE_MS[range] / 180;
   return Array.from({ length: 180 }, (_, i) => {
-    const at = t - (179 - i) * 60000;
+    const at = t - (179 - i) * step;
     const m = metricsAt(h, at);
-    return { at, cpu: m.cpu, memPct: m.mem, diskPct: m.disk, rx: m.rx, tx: m.tx, conn: m.conn };
+    const base = { at, cpu: m.cpu, memPct: m.mem, diskPct: m.disk, rx: m.rx, tx: m.tx, conn: m.conn };
+    if (range === "15m") return base;
+    const up = 1.08 + 0.16 * Math.abs(Math.sin(i * 1.7));
+    return { ...base, cpuMax: Math.min(100, m.cpu * up), memPctMax: Math.min(100, m.mem * 1.03), diskPctMax: m.disk, rxMax: m.rx * up, txMax: m.tx * up, connMax: Math.round(m.conn * up) };
   });
 }
 
@@ -291,6 +319,7 @@ function threats(): ThreatReport {
     suspects: [{ ip: attackers[3].ip, user: "deploy", method: "password", accepted_ms: NOW() - 3 * 3600_000, failures_before: 37 }],
     hourly: Array.from({ length: 48 }, (_, h) => Math.round(40 + 30 * Math.sin(h / 4) + ri(0, 25) + (h > 40 ? 60 : 0))),
     engine: "rust-wasm",
+    source: "ok",
   };
 }
 
@@ -412,96 +441,145 @@ function hygieneView(): HygieneView {
   };
 }
 
+/** Перевірки демо-хостів: ті самі назви й категорії, що й у двигуні (server/checks.js), тож усі сторінки узгоджені між собою. */
+type DemoCheck = [id: string, cat: string, severity: VulnFinding["severity"], framework: string | null, title: string, okText: string, badText: string, fix: string];
+const CAT_LABEL: Record<string, string> = { patching: "Патчі", exposure: "Експозиція", ssh: "SSH", accounts: "Облікові записи", filesystem: "Файлова система", services: "Сервіси", protection: "Захист системи" };
+const COMMON: DemoCheck[] = [
+  ["sec-updates", "patching", "high", "CIS 1.9", "Немає непоставлених security-оновлень", "up to date", "4 security updates pending (19 in total)", "Install pending updates"],
+  ["ssh-pass", "ssh", "high", "CIS 5.2.10", "Автентифікація паролем вимкнена (SSH)", "PasswordAuthentication no", "PasswordAuthentication yes", "sshd_config: PasswordAuthentication no"],
+  ["ssh-empty", "ssh", "critical", "CIS 5.2.9", "Порожні паролі заборонено (SSH)", "PermitEmptyPasswords no", "PermitEmptyPasswords yes", "sshd_config: PermitEmptyPasswords no"],
+  ["ssh-maxauth", "ssh", "low", "CIS 5.2.5", "MaxAuthTries ≤ 4", "MaxAuthTries 3", "MaxAuthTries 6", "sshd_config: MaxAuthTries 4"],
+  ["firewall", "exposure", "high", "CIS 3.5", "Firewall активний", "active", "inactive", "Enable the firewall"],
+  ["pub-db", "exposure", "critical", null, "Бази даних не виставлені в мережу", "no database port on all interfaces", "database ports on all interfaces: :6379 (redis-server)", "Listen on 127.0.0.1 and connect through an SSH tunnel"],
+];
+const UNIX_CHECKS: DemoCheck[] = [
+  ["ssh-root", "ssh", "critical", "CIS 5.2.7", "Вхід root по SSH заборонено", "PermitRootLogin prohibit-password", "PermitRootLogin yes", "sshd_config: PermitRootLogin no"],
+  ["uid0", "accounts", "critical", "CIS 5.4.2", "Єдиний обліковий запис з UID 0 (root)", "only root", "extra UID 0 accounts", "Remove them"],
+  ["ww-etc", "filesystem", "high", "CIS 6.1", "Немає world-writable файлів у /etc", "none", "1 world-writable file in /etc", "chmod o-w <file>"],
+  ["suid", "filesystem", "low", null, "Кількість SUID-бінарників у нормі", "18 SUID binaries", "52 SUID binaries", "Review: find / -xdev -perm -4000 -type f"],
+];
+const OS_CHECKS: Partial<Record<HostOs, DemoCheck[]>> = {
+  linux: [
+    ...UNIX_CHECKS,
+    ["reboot", "patching", "medium", null, "Не потрібне перезавантаження після оновлень", "no reboot pending", "reboot pending", "Reboot in a maintenance window"],
+    ["fail2ban", "exposure", "medium", "NIST AC-7", "Захист від перебору паролів (fail2ban, crowdsec, sshguard)", "active", "no brute-force protection", "Install fail2ban"],
+    ["passmax", "accounts", "low", "CIS 5.4.1.1", "Макс. вік пароля ≤ 365 днів", "PASS_MAX_DAYS 365", "PASS_MAX_DAYS 99999", "/etc/login.defs: PASS_MAX_DAYS 365"],
+    ["auditd", "services", "medium", "CIS 4.1", "auditd (аудит подій) активний", "active", "inactive", "Install and enable auditd"],
+    ["timesync", "services", "low", "CIS 2.1", "Синхронізація часу активна", "configured", "not synchronised", "Enable systemd-timesyncd"],
+    ["mac", "protection", "medium", "CIS 1.6", "Мандатний контроль доступу (SELinux або AppArmor)", "apparmor: enforcing", "none", "Enable AppArmor"],
+  ],
+  darwin: [
+    ...UNIX_CHECKS,
+    ["mac-sip", "protection", "critical", "CIS macOS", "System Integrity Protection увімкнено", "enabled", "disabled", "csrutil enable (from Recovery)"],
+    ["mac-gatekeeper", "protection", "high", "CIS macOS", "Gatekeeper увімкнено", "enabled", "disabled", "spctl --master-enable"],
+    ["disk-encryption", "protection", "medium", "ISO 27001 A.8.24", "Системний диск зашифровано", "on", "off", "Turn on FileVault"],
+  ],
+  windows: [
+    ["win-av", "protection", "critical", "CIS Windows", "Антивірусний захист працює в реальному часі", "Microsoft Defender: real-time on, signatures 0 days old", "real-time protection off", "Turn on real-time protection"],
+    ["win-rdp", "exposure", "high", "CIS Windows", "RDP вимкнено або вимагає NLA", "RDP enabled with Network Level Authentication", "RDP without NLA", "Require NLA"],
+    ["win-smb1", "services", "critical", "CIS Windows", "Застарілий протокол SMBv1 вимкнено", "SMBv1 off", "SMBv1 server enabled", "Disable SMBv1"],
+    ["win-uac", "protection", "high", "CIS Windows 2.3.17", "UAC увімкнено", "EnableLUA = 1", "EnableLUA = 0", "Set EnableLUA to 1 and reboot"],
+    ["win-admins", "accounts", "medium", "CIS Windows", "Мало локальних адміністраторів (≤ 3)", "2 local administrators", "5 local administrators", "Remove accounts that do not need administrator rights"],
+    ["win-lockout", "accounts", "medium", "CIS Windows 1.2.2", "Блокування після невдалих спроб входу", "after 10 attempts", "never", "Set an account lockout policy"],
+    ["win-pslog", "services", "low", "CIS Windows", "Журналювання блоків PowerShell увімкнено", "on", "off", "Policy: Turn on PowerShell Script Block Logging"],
+    ["win-lsa", "protection", "medium", "CIS Windows", "Захист LSA (RunAsPPL) увімкнено", "RunAsPPL on", "RunAsPPL off", "Set RunAsPPL to 1 and reboot"],
+    ["disk-encryption", "protection", "medium", "ISO 27001 A.8.24", "Системний диск зашифровано", "on", "off", "Turn on BitLocker"],
+  ],
+};
+const DEMO_BAD: Record<string, string[]> = {
+  h_web01: ["sec-updates", "passmax"],
+  h_web02: ["sec-updates", "reboot", "ssh-maxauth", "passmax"],
+  h_db01: ["ssh-pass", "ssh-root", "ssh-maxauth", "firewall", "pub-db", "sec-updates", "auditd"],
+  h_edge: ["passmax"],
+  h_k8s1: ["sec-updates", "reboot", "suid", "auditd"],
+  h_mail: ["ssh-pass", "ssh-root", "sec-updates", "fail2ban", "ww-etc"],
+  h_win: ["sec-updates", "win-pslog", "win-lsa", "win-admins"],
+  h_mac: ["ssh-pass", "ssh-maxauth"],
+};
+const DEMO_UNKNOWN: Record<string, string[]> = { h_k8s1: ["timesync"], h_mac: ["firewall"], h_win: ["disk-encryption"] };
+function demoChecks(id: string): (VulnFinding & { framework: string | null })[] {
+  return [...COMMON, ...(OS_CHECKS[osOf(id)] ?? [])].map(([cid, category, severity, framework, title, okText, badText, fix]) => {
+    const status = DEMO_BAD[id]?.includes(cid) ? "vuln" : DEMO_UNKNOWN[id]?.includes(cid) ? "unknown" : "ok";
+    return { id: cid, title, category, categoryLabel: CAT_LABEL[category], severity, framework, status, detail: status === "vuln" ? badText : status === "ok" ? okText : "not checked: no data (insufficient rights or tool missing)", remediation: status === "vuln" ? fix : "" };
+  });
+}
+const POINTS: Record<string, number> = { critical: 20, high: 14, medium: 7, low: 2, info: 0 };
+const gradeOf = (risk: number) => (risk >= 60 ? "critical" : risk >= 35 ? "warning" : risk >= 15 ? "info" : "ok") as VulnReport["grade"];
+const riskOf = (bad: VulnFinding[]) => Math.min(100, bad.reduce((a, c) => a + POINTS[c.severity], 0));
+
 function posture(id: string): SecurityPosture {
   const k = Math.max(0, HOSTS.findIndex((h) => h.id === id));
-  const weak = k === 2 || k === 5;
+  const os = osOf(id);
+  const checks = demoChecks(id);
+  const bad = checks.filter((c) => c.status === "vuln");
+  const isBad = (c: string) => bad.some((x) => x.id === c);
+  const failed = k === 2 || k === 5 ? 1840 : 120 + k * 40;
+  const level = { critical: "critical", high: "warning", medium: "warning", low: "info", info: "info" } as const;
+  const port = (n: number, pub: boolean, process: string, proto = "tcp") => ({ proto, port: n, addr: pub ? "0.0.0.0" : "127.0.0.1", public: pub, process });
+  const ports =
+    os === "windows"
+      ? [port(22, true, "sshd"), port(443, true, "System"), port(3389, true, "svchost"), port(445, true, "System"), port(135, true, "svchost"), port(1433, false, "sqlservr")]
+      : os === "darwin"
+      ? [port(22, true, "launchd"), port(5900, false, "screensharingd")]
+      : [port(22, true, "sshd"), ...(k < 2 || k === 3 ? [port(443, true, "nginx")] : []), ...(k < 2 ? [port(80, true, "nginx")] : []), port(9100, false, "node_exporter"), ...(isBad("pub-db") ? [port(6379, true, "redis-server")] : [])];
+  const risk = Math.min(100, riskOf(bad) + (failed > 50 ? 10 : 0));
+  const order = { critical: 0, warning: 1, info: 2 };
+  const known = checks.filter((c) => c.status !== "unknown");
   return {
-    risk: weak ? 46 : 18 + k * 3,
-    grade: weak ? "warning" : "info",
-    findings: [
-      { severity: weak ? "critical" : "warning", text: weak ? L("PasswordAuthentication увімкнено", "PasswordAuthentication is enabled") : "MaxAuthTries > 4" },
-      { severity: "warning", text: L(`${3 + k} пакетів з security-оновленнями`, `${3 + k} packages with pending security updates`) },
-      { severity: "info", text: L("fail2ban активний, 12 банів за добу", "fail2ban active, 12 bans in the last day") },
-      ...(weak ? [{ severity: "critical" as const, text: L("Порт 6379 відкритий на 0.0.0.0", "Port 6379 listening on 0.0.0.0") }] : []),
-    ],
-    ports: [
-      { proto: "tcp", port: 22, addr: "0.0.0.0", public: true },
-      { proto: "tcp", port: 443, addr: "0.0.0.0", public: k < 2 || k === 3 },
-      { proto: "tcp", port: 80, addr: "0.0.0.0", public: k < 2 },
-      { proto: "tcp", port: 9100, addr: "127.0.0.1", public: false },
-      ...(weak ? [{ proto: "tcp", port: 6379, addr: "0.0.0.0", public: true }] : []),
-    ],
-    publicPortCount: weak ? 3 : 2,
-    sessions: [{ user: "soc", tty: "pts/0", from: "10.20.9.4" }],
+    os,
+    osName: osNameOf(id),
+    admin: !DEMO_UNKNOWN[id],
+    risk,
+    grade: gradeOf(risk),
+    findings: [...bad.map((c) => ({ severity: level[c.severity], check: c.id, text: c.title, detail: c.detail })), { severity: "warning" as const, text: "Невдалі спроби входу за 24 години", detail: String(failed) }].sort((a, b) => order[a.severity] - order[b.severity]),
+    unknowns: checks.filter((c) => c.status === "unknown").map((c) => c.title),
+    score: Math.round((known.filter((c) => c.status === "ok").length / known.length) * 100),
+    ports,
+    portsKnown: true,
+    publicPortCount: ports.filter((p) => p.public).length,
+    sessions: [{ user: "soc", tty: os === "windows" ? "rdp-tcp#2" : "pts/0", from: "10.20.9.4" }],
     lastLogins: ["soc pts/0 10.20.9.4 Mon 09:12", "deploy pts/1 10.20.9.7 Sun 22:40"],
-    failedLogins: weak ? 1840 : 120 + k * 40,
-    firewall: { tool: "nftables", active: !weak },
-    updates: 3 + k,
-    suid: 18 + k,
-    ssh: { rootLogin: weak ? "yes" : "prohibit-password", passwordAuth: weak ? "yes" : "no", emptyPasswords: "no", x11: "no", maxAuthTries: weak ? "6" : "3" },
-    fail2ban: true,
+    failedLogins: failed,
+    firewall: { tool: os === "windows" ? "Windows Firewall" : os === "darwin" ? "" : "nftables", active: checks.find((c) => c.id === "firewall")!.status === "unknown" ? null : !isBad("firewall") },
+    updates: isBad("sec-updates") ? 19 : 0,
+    securityUpdates: isBad("sec-updates") ? 4 : 0,
+    suid: os === "windows" ? null : isBad("suid") ? 52 : 18,
+    ssh: { rootLogin: os === "windows" ? "unknown" : isBad("ssh-root") ? "yes" : "prohibit-password", passwordAuth: isBad("ssh-pass") ? "yes" : "no", emptyPasswords: "no", x11: os === "windows" ? "unknown" : "no", maxAuthTries: isBad("ssh-maxauth") ? "6" : "3" },
+    fail2ban: os === "linux" ? !isBad("fail2ban") : null,
     at: NOW(),
   };
 }
 
 function vulns(id: string): VulnReport {
-  const k = Math.max(0, HOSTS.findIndex((h) => h.id === id));
-  const cats = [
-    ["patching", "Патчі", 4, 2 + (k % 2)],
-    ["ssh", "SSH", 5, k === 2 || k === 5 ? 2 : 4],
-    ["exposure", "Експозиція", 4, k === 2 ? 1 : 3],
-    ["accounts", "Облікові записи", 4, 3],
-    ["filesystem", "Файлова система", 3, 2],
-    ["services", "Сервіси", 3, 3],
-  ] as const;
-  const findings = [
-    { id: "sec-updates", title: L("Є непоставлені security-оновлення", "Pending security updates"), category: "patching", categoryLabel: "Патчі", severity: "high", status: "vuln", detail: L(`${4 + k} security-оновлень очікують (openssl, sudo, libc6)`, `${4 + k} security updates pending (openssl, sudo, libc6)`), remediation: "sudo apt update && sudo apt upgrade" },
-    { id: "ssh-pass", title: L("Вхід по паролю SSH", "SSH password login"), category: "ssh", categoryLabel: "SSH", severity: "high", status: k === 2 || k === 5 ? "vuln" : "ok", detail: "PasswordAuthentication yes", remediation: L("PasswordAuthentication no у sshd_config", "Set PasswordAuthentication no in sshd_config") },
-    { id: "redis-public", title: L("Redis слухає на 0.0.0.0", "Redis listening on 0.0.0.0"), category: "exposure", categoryLabel: "Експозиція", severity: "critical", status: k === 2 ? "vuln" : "ok", detail: L("6379/tcp без автентифікації", "6379/tcp without authentication"), remediation: L("bind 127.0.0.1 та requirepass", "bind 127.0.0.1 and set requirepass") },
-    { id: "reboot", title: L("Потрібне перезавантаження", "Reboot required"), category: "patching", categoryLabel: "Патчі", severity: "medium", status: k % 2 ? "vuln" : "ok", detail: L("Оновлено ядро", "Kernel updated"), remediation: L("sudo reboot у вікно обслуговування", "sudo reboot during a maintenance window") },
-    { id: "ww-files", title: L("World-writable файли в /etc", "World-writable files in /etc"), category: "filesystem", categoryLabel: "Файлова система", severity: "medium", status: "vuln", detail: "/etc/app/conf.d/override.conf", remediation: "chmod o-w" },
-    { id: "uid0", title: L("Лише один акаунт з UID 0", "Only one account with UID 0"), category: "accounts", categoryLabel: "Облікові записи", severity: "critical", status: "ok", detail: "root", remediation: "—" },
-    { id: "pass-max", title: "PASS_MAX_DAYS > 365", category: "accounts", categoryLabel: "Облікові записи", severity: "low", status: "vuln", detail: "PASS_MAX_DAYS 99999", remediation: L("Встанови 365 у /etc/login.defs", "Set 365 in /etc/login.defs") },
-  ] as VulnReport["findings"];
-  const v = findings.filter((f) => f.status === "vuln");
+  const findings = demoChecks(id).map(({ framework: _framework, ...f }) => f);
+  const bad = findings.filter((f) => f.status === "vuln");
+  const known = findings.filter((f) => f.status !== "unknown");
   const bySeverity: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
-  for (const f of v) bySeverity[f.severity]++;
-  const categories = cats.map(([cat, label, total, passed]) => ({ cat, label, total, passed, pct: Math.round((passed / total) * 100) }));
-  const sec = Math.round(categories.reduce((a, c) => a + c.pct, 0) / categories.length);
-  return { secScore: sec, risk: 100 - sec, grade: sec >= 85 ? "ok" : sec >= 60 ? "info" : "warning", findings, vulnCount: v.length, bySeverity, categories, os: "Ubuntu 24.04.1 LTS", at: NOW() };
+  for (const f of bad) bySeverity[f.severity]++;
+  const categories = Object.entries(CAT_LABEL)
+    .map(([cat, label]) => {
+      const all = known.filter((f) => f.category === cat);
+      const passed = all.filter((f) => f.status === "ok").length;
+      return { cat, label, total: all.length, passed, pct: all.length ? Math.round((passed / all.length) * 100) : 0 };
+    })
+    .filter((c) => c.total > 0);
+  const risk = riskOf(bad);
+  return { secScore: Math.round(((known.length - bad.length) / known.length) * 100), risk, grade: gradeOf(risk), findings, vulnCount: bad.length, unknownCount: findings.length - known.length, admin: !DEMO_UNKNOWN[id], bySeverity, categories, os: osNameOf(id), at: NOW() };
 }
 
-const CONTROLS = (): ControlResult[] => [
-  ["ssh-root", L("Вхід root по SSH заборонено", "Root SSH login disabled"), "CIS 5.2.7", "critical"],
-  ["ssh-pass", L("Вхід по паролю вимкнено", "Password authentication disabled"), "CIS 5.2.10", "warning"],
-  ["ssh-empty", L("Порожні паролі заборонено", "Empty passwords forbidden"), "CIS 5.2.9", "critical"],
-  ["ssh-x11", L("X11Forwarding вимкнено", "X11Forwarding disabled"), "CIS 5.2.6", "info"],
-  ["ssh-maxauth", "MaxAuthTries ≤ 4", "CIS 5.2.5", "warning"],
-  ["firewall", L("Фаєрвол активний", "Firewall active"), "CIS 3.5", "critical"],
-  ["auto-updates", L("Автооновлення безпеки", "Automatic security updates"), "CIS 1.9", "warning"],
-  ["fail2ban", L("Захист від брутфорсу", "Brute-force protection"), "NIST AC-7", "warning"],
-  ["auditd", L("auditd працює", "auditd running"), "CIS 4.1", "warning"],
-  ["timesync", L("Синхронізація часу", "Time synchronisation"), "CIS 2.1", "info"],
-  ["pass-max", L("Термін дії паролів", "Password expiry"), "CIS 5.4.1.1", "info"],
-  ["ww-etc", L("Немає world-writable у /etc", "No world-writable files in /etc"), "CIS 6.1", "warning"],
-  ["single-root", L("Один UID 0", "Single UID 0"), "CIS 5.4.2", "critical"],
-].map(([id, title, framework, severity], n) => ({
-  id,
-  title,
-  framework,
-  severity,
-  status: n === 1 || n === 8 || n === 10 ? "fail" : n === 9 ? "unknown" : "pass",
-  evidence: n === 1 ? "PasswordAuthentication yes" : n === 8 ? "auditd inactive" : "ok",
-}));
+const controls = (id: string): ControlResult[] =>
+  demoChecks(id)
+    .filter((c) => c.framework)
+    .map((c) => ({ id: c.id, title: c.title, framework: c.framework!, severity: { critical: "critical", high: "warning", medium: "warning", low: "info", info: "info" }[c.severity], status: c.status === "vuln" ? "fail" : c.status === "ok" ? "pass" : "unknown", evidence: c.detail }));
 const MANUAL = () => [
-  ["m-access-review", L("Перегляд доступів проводиться щоквартально", "Quarterly access review"), "ISO 27001 A.9", "warning"],
-  ["m-backups", L("Резервні копії налаштовані й протестовані", "Backups configured and tested"), "ISO 27001 A.12.3", "critical"],
-  ["m-ir-plan", L("План реагування на інциденти задокументовано", "Incident response plan documented"), "NIST IR-8", "warning"],
-  ["m-retention", L("Політику зберігання даних визначено", "Data retention policy defined"), "GDPR Art.5", "info"],
-  ["m-mfa", L("MFA для адмін-доступу увімкнено", "MFA enabled for admin access"), "NIST IA-2", "critical"],
-  ["m-vuln-scan", L("Сканування вразливостей за розкладом", "Scheduled vulnerability scanning"), "NIST RA-5", "warning"],
-  ["m-central-log", L("Логування/моніторинг централізовано", "Centralised logging/monitoring"), "NIST AU-6", "info"],
-  ["m-encryption", L("Шифрування чутливих даних у спокої", "Encryption of sensitive data at rest"), "ISO 27001 A.10", "warning"],
+  ["m-access-review", "Перегляд доступів проводиться щоквартально", "ISO 27001 A.5.18", "warning"],
+  ["m-backups", "Резервні копії налаштовані й протестовані", "ISO 27001 A.8.13", "critical"],
+  ["m-ir-plan", "План реагування на інциденти задокументовано", "NIST IR-8", "warning"],
+  ["m-retention", "Політику зберігання даних визначено", "GDPR Art.5", "info"],
+  ["m-mfa", "MFA для адмін-доступу увімкнено", "NIST IA-2", "critical"],
+  ["m-vuln-scan", "Сканування вразливостей за розкладом", "NIST RA-5", "warning"],
+  ["m-central-log", "Логування/моніторинг централізовано", "NIST AU-6", "info"],
+  ["m-encryption", "Шифрування чутливих даних у спокої", "ISO 27001 A.8.24", "warning"],
 ].map(([id, title, framework, severity]) => ({ id, title, framework, severity }));
 let attest: Attestations = {
   "m-backups": { status: "attested", note: "restic, daily, restore test 01.10", at: NOW() - 9 * D },
@@ -518,7 +596,14 @@ function processes(id: string): ProcessReport {
   const list = PROCS.map((comm, n) => ({ user: n < 3 ? comm : "root", pid: 400 + n * 137, ppid: 1, cpu: Math.round((30 / (n + 1) + rnd() * 4) * 10) / 10, mem: Math.round((18 / (n + 1.5) + rnd() * 2) * 10) / 10, uptimeSec: ri(3600, 3e6), stat: "S", comm }));
   return { processes: list, total: 212 + id.length, cpuSum: list.reduce((a, p) => a + p.cpu, 0), memSum: list.reduce((a, p) => a + p.mem, 0), at: NOW() };
 }
-function persistence(): PersistenceReport {
+function persistence(os: HostOs): PersistenceReport {
+  if (os === "windows" || os === "darwin") {
+    const win = os === "windows";
+    const cron = win ? [{ source: "\\Backup\\Nightly", entry: "C:\\Scripts\\backup.ps1" }, { source: "\\Updater", entry: "C:\\ProgramData\\updater\\u.exe --silent" }] : [{ source: "/Library/LaunchDaemons", entry: "com.example.build-agent" }];
+    const running = win ? ["sshd", "WinDefend", "EventLog", "MSSQLSERVER", "W3SVC", "TermService"] : ["com.openssh.sshd", "com.example.build-agent"];
+    const startup = win ? ["HKLM\\Run: SecurityHealth = %windir%\\system32\\SecurityHealthSystray.exe"] : ["/Library/LaunchAgents/com.example.notify.plist"];
+    return { cron, running, enabled: running, timers: [], startup, counts: { cron: cron.length, running: running.length, enabled: running.length, timers: 0 }, at: NOW() };
+  }
   const cron = [
     { source: "/etc/crontab", entry: "17 * * * * root cd / && run-parts --report /etc/cron.hourly" },
     { source: "/etc/cron.d/certbot", entry: "0 */12 * * * root certbot -q renew" },
@@ -569,7 +654,8 @@ const monEvents: MonitorEvent[] = [
 /* ---------------- FIM ---------------- */
 
 function fim(id: string): FimReport {
-  const files = ["/etc/passwd", "/etc/shadow", "/etc/group", "/etc/sudoers", "/etc/ssh/sshd_config", "/etc/hosts", "/etc/crontab", "/root/.ssh/authorized_keys", "/etc/systemd/system", "/usr/bin/sudo", "/etc/pam.d/sshd", "/etc/ld.so.preload"];
+  const os = osOf(id);
+  const files = os === "windows" ? ["C:/Windows/System32/drivers/etc/hosts", "C:/ProgramData/ssh/sshd_config", "C:/ProgramData/ssh/administrators_authorized_keys", "C:/Windows/System32/sethc.exe", "C:/Windows/System32/utilman.exe", "C:/Windows/System32/lsass.exe", "C:/Windows/System32/GroupPolicy/Machine/Registry.pol"] : os === "darwin" ? ["/etc/passwd", "/etc/sudoers", "/etc/ssh/sshd_config", "/etc/hosts", "/etc/pam.d/sudo", "/etc/pf.conf", "/var/root/.ssh/authorized_keys"] : ["/etc/passwd", "/etc/shadow", "/etc/group", "/etc/sudoers", "/etc/ssh/sshd_config", "/etc/hosts", "/etc/crontab", "/root/.ssh/authorized_keys", "/etc/systemd/system", "/usr/bin/sudo", "/etc/pam.d/sshd", "/etc/ld.so.preload"];
   const changed = id === "h_web01" ? ["/etc/ssh/sshd_config", "/root/.ssh/authorized_keys"] : id === "h_db01" ? ["/etc/crontab"] : [];
   return {
     baselineAt: NOW() - 6 * D,
@@ -578,18 +664,19 @@ function fim(id: string): FimReport {
       path,
       sha256: path === "/etc/ld.so.preload" ? "" : (path.length * 2654435761 + n).toString(16).padStart(8, "0").repeat(8).slice(0, 64),
       size: 400 + path.length * 37,
-      mode: path.includes("shadow") ? "640" : path.includes("sudoers") ? "440" : "644",
-      owner: "root",
+      mode: os === "windows" ? (path.endsWith(".exe") ? "signed" : "acl:4f1c09ab") : path.includes("shadow") ? "640" : path.includes("sudoers") ? "440" : "644",
+      owner: os === "windows" ? "NT SERVICE\\TrustedInstaller" : "root",
       mtime: NOW() - (changed.includes(path) ? ri(1, 30) * H : ri(10, 200) * D),
       status: changed.includes(path) ? "modified" : path === "/etc/ld.so.preload" ? "missing" : "ok",
     })),
     changed: changed.length,
+    unreadable: id === "h_mac" ? ["/etc/master.passwd"] : [],
   };
 }
 
 /* ---------------- Маршрутизатор ---------------- */
 
-let soc: SocConfig = { autoIncidents: true, bruteThreshold: 300, notifyDowntime: true, retentionDays: 90, sweepMinutes: 5 };
+let soc: SocConfig = { autoIncidents: true, bruteThreshold: 300, notifyDowntime: true, retentionDays: 90, sweepMinutes: 5, historyDays: 30, fimPaths: [], health: { enabled: true, cpu: 95, mem: 95, swap: 0, disk: 90, inode: 90, forMin: 10, offlineMin: 3 } };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -625,7 +712,7 @@ export async function demoRequest(method: string, url: string, body?: unknown): 
     if (method === "PUT") soc = { ...soc, ...(body as object) };
     return soc;
   }
-  if (p === "/api/compliance/controls") return { auto: CONTROLS().map(({ id, title, framework, severity }) => ({ id, title, framework, severity })), manual: MANUAL(), attest };
+  if (p === "/api/compliance/controls") return { auto: controls("h_web01").map(({ id, title, framework, severity }) => ({ id, title, framework, severity })), manual: MANUAL(), attest };
   if ((r = m(/^\/api\/compliance\/attest\/(.+)$/))) {
     attest = { ...attest, [r[1]]: { ...(body as { status: "attested"; note: string }), at: NOW() } };
     return { ok: true, attest };
@@ -662,15 +749,18 @@ export async function demoRequest(method: string, url: string, body?: unknown): 
   if ((r = m(/^\/api\/hosts\/([^/]+)\/(\w[\w-]*)$/))) {
     const [, id, what] = r;
     switch (what) {
-      case "history": return { history: history(id) };
+      case "history": {
+        const range = (u.searchParams.get("range") ?? "15m") as HistoryRange;
+        return { range, history: history(id, range in RANGE_MS ? range : "15m") };
+      }
       case "security": return posture(id);
       case "threats": return threats();
       case "vulns": return vulns(id);
       case "peers": return { peers: threats().attackers.slice(0, 12).map((a) => ({ ip: a.ip, count: a.count, geo: a.geo })) };
       case "processes": return processes(id);
-      case "persistence": return persistence();
+      case "persistence": return persistence(osOf(id));
       case "connections": return connections();
-      case "compliance": return { controls: CONTROLS() };
+      case "compliance": return { controls: controls(id) };
       case "fim": return fim(id);
       case "fim-baseline": return fim(id);
       case "tool": {
@@ -683,6 +773,14 @@ export async function demoRequest(method: string, url: string, body?: unknown): 
         return { ip: b.ip, geo: a?.geo ?? { country: GEO[2].country, countryCode: GEO[2].cc, city: GEO[2].city, isp: GEO[2].isp, lat: GEO[2].lat, lon: GEO[2].lon }, rdns: "scanner.example.net", whois: ["NetRange: 203.0.113.0 - 203.0.113.255", "OrgName: Documentation Example (RFC 5737)", "Country: ZZ"], known: !!a, attackCount: a?.count ?? 0, reputation: a ? "malicious" : "unknown", at: NOW() } satisfies IpIntel;
       }
       case "logtail": {
+        const want = u.searchParams.get("path") || "";
+        if (want.startsWith("eventlog:")) {
+          const lines = Array.from({ length: 80 }, (_, n) => {
+            const ts = new Date(NOW() - (80 - n) * 41000).toISOString().slice(0, 19).replace("T", " ");
+            return n % 6 === 0 ? `${ts} EventID=4625 Warning Microsoft-Windows-Security-Auditing: An account failed to log on. Account Name: admin Source Network Address: ${ip(n % 9)}` : n % 13 === 0 ? `${ts} EventID=7045 Information Service Control Manager: A service was installed in the system.` : `${ts} EventID=7036 Information Service Control Manager: The Windows Update service entered the running state.`;
+          });
+          return { path: want, lines, readable: true };
+        }
         const lines = Array.from({ length: 120 }, (_, n) => {
           const d = new Date(NOW() - (120 - n) * 37000);
           const ts = d.toISOString().replace("T", " ").slice(0, 19);
@@ -695,7 +793,7 @@ export async function demoRequest(method: string, url: string, body?: unknown): 
             ? `${ts} sudo: deploy : TTY=pts/1 ; PWD=/srv ; USER=root ; COMMAND=/usr/bin/systemctl restart nginx`
             : `${ts} kernel: [UFW BLOCK] IN=eth0 SRC=${a} DST=10.20.0.11 PROTO=TCP DPT=${pick([23, 445, 3389, 5900, 8080])}`;
         });
-        return { path: u.searchParams.get("path") || "/var/log/auth.log", lines };
+        return { path: want || "/var/log/auth.log", lines, readable: true };
       }
     }
   }
@@ -704,5 +802,5 @@ export async function demoRequest(method: string, url: string, body?: unknown): 
   if (m(/^\/api\/hosts(\/|$)/)) return { ok: true };
   const ext = demoExtRequest(method, p, body);
   if (ext !== undefined) return ext;
-  throw new Error("Недоступно в демо-режимі");
+  throw new Error(tr("Недоступно в демо-режимі"));
 }

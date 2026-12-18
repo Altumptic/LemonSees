@@ -33,7 +33,7 @@ echo "NPROC $(nproc 2>/dev/null)"
 echo "HOSTNAME $(hostname 2>/dev/null || cat /proc/sys/kernel/hostname)"
 echo "NETIO $(awk 'NR>2 {sub(/^ +/,""); split($0,a,":"); split(a[2],f," "); if (a[1] !~ /^(lo|veth|docker|br-|virbr|cni|flannel|cali|tun|tap|wg|ifb|dummy|bond[0-9]+\.|vnet)/) {rx+=f[1]; tx+=f[9]}} END{printf "%.0f %.0f", rx, tx}' /proc/net/dev)"
 echo "CONN $(cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | awk '$4=="01"{n++} END{print n+0}')"
-echo "PRETTY $( (. /etc/os-release 2>/dev/null; echo "$PRETTY_NAME") )"
+echo "PRETTY $( (. /etc/os-release 2>/dev/null; echo "${"$"}{PRETTY_NAME:-$(uname -sr)}") )"
 echo "INODES $( (df -iP / 2>/dev/null || df -i / 2>/dev/null) | awk 'NR>1{print $2, $3}' | tail -n 1)"
 echo "@@DISKS@@"
 (df -kPl 2>/dev/null || df -kP 2>/dev/null) | awk 'NR>1'
@@ -53,7 +53,8 @@ else
   echo "CPT1 $(sysctl -n kern.cp_time | tr ',' ' ')"
   sleep 1
   echo "CPT2 $(sysctl -n kern.cp_time | tr ',' ' ')"
-  echo "MEMBYTES $(sysctl -n hw.physmem64 2>/dev/null || sysctl -n hw.physmem)"
+  if [ "$U" = NetBSD ]; then MK=hw.physmem64; else MK=hw.physmem; fi
+  echo "MEMBYTES $(sysctl -n $MK)"
   if [ "$U" = FreeBSD ]; then
     echo "PAGESIZE $(sysctl -n hw.pagesize)"
     echo "PFREE $(sysctl -n vm.stats.vm.v_free_count)"
@@ -65,7 +66,7 @@ else
   fi
   echo "PRETTY $(uname -sr)"
 fi
-echo "BOOT $(sysctl -n kern.boottime | sed -E 's/.*sec = ([0-9]+).*/\1/')"
+echo "BOOT $(sysctl -n kern.boottime | sed -E 's/^[^0-9]*([0-9]+).*/\1/')"
 echo "NOWSEC $(date +%s)"
 echo "LOAD $(sysctl -n vm.loadavg | tr -d '{},')"
 echo "KERNEL $(uname -r)"

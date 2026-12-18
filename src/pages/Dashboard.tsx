@@ -345,7 +345,7 @@ function useFleetHistory(hosts: HostState[]) {
       const len = Math.min(...all.filter((a) => a.length).map((a) => a.length), 120);
       if (!alive || !isFinite(len) || len < 2) return;
       const tail = all.filter((a) => a.length).map((a) => a.slice(-len));
-      const avg = (k: "cpu" | "memPct" | "diskPct") => Array.from({ length: len }, (_, i) => tail.reduce((s, a) => s + a[i][k], 0) / tail.length);
+      const avg = (k: "cpu" | "memPct" | "diskPct") => Array.from({ length: len }, (_, i) => tail.reduce((s, a) => s + (a[i][k] ?? 0), 0) / tail.length);
       setHist({
         cpu: avg("cpu"),
         mem: avg("memPct"),

@@ -162,7 +162,7 @@ export default function CompliancePage() {
             {(results ?? []).map((c) => (
               <div key={c.id} className="grid grid-cols-12 items-center gap-3 border-b border-[var(--hairline)] px-4 py-2.5 last:border-0">
                 <div className="col-span-6 min-w-0">
-                  <div className="truncate text-[14.5px]">{c.title}</div>
+                  <div className="truncate text-[14.5px]">{t(c.title)}</div>
                   <div className="mono truncate text-[12px] text-muted-foreground">{c.evidence}</div>
                 </div>
                 <div className="col-span-3"><Tag>{c.framework}</Tag></div>
@@ -182,7 +182,7 @@ export default function CompliancePage() {
             return (
               <div key={c.id} className="grid grid-cols-12 items-center gap-3 border-b border-[var(--hairline)] px-4 py-2.5 last:border-0">
                 <div className="col-span-6 min-w-0">
-                  <div className="truncate text-[14.5px]">{c.title}</div>
+                  <div className="truncate text-[14.5px]">{t(c.title)}</div>
                   {a?.at ? <div className="mono truncate text-[12px] text-muted-foreground">{new Date(a.at).toLocaleDateString()}{a.note ? ` · ${a.note}` : ""}</div> : null}
                 </div>
                 <div className="col-span-2"><Tag>{c.framework}</Tag></div>

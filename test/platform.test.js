@@ -65,7 +65,7 @@ test("every Unix collector is read-only: nothing writes, deletes, kills, changes
     assert.ok(scripts.length >= 10, `${name}: only ${scripts.length} scripts captured`);
     for (const s of scripts) {
       // Вміст awk і sed у лапках — не команди оболонки; перенаправлення дозволені лише в /dev/null, 2>&1 і fd програми
-      const shell = s.replace(/(awk|sed)((?: -[A-Za-z] ?\S*)*) '[^']*'/g, "$1").replace(/(grep|find|printf|echo)([^\n|;]*?)'[^']*'/g, "$1$2").replaceAll("getent passwd", "getent");
+      const shell = s.replace(/\b(awk|sed) (?:-[^'\n]*)?'[^']*'/g, "$1").replace(/(grep|find|printf|echo)([^\n|;]*?)'[^']*'/g, "$1$2").replaceAll("getent passwd", "getent");
       const redirects = shell.replace(/\d?>\s*\/dev\/null/g, "").replace(/\d>&\d/g, "").replace(/<\s*\/dev\/null/g, "");
       assert.ok(!/[^-=<>\d]>{1,2}\s*["$/a-zA-Z]/.test(redirects), `${name}: writes to a file: ${/.{40}>{1,2}\s*["$/a-zA-Z].{20}/.exec(redirects)?.[0]}`);
       for (const bad of [/(^|[\s;|&(])(rm|mv|cp|dd|tee|chmod|chown|truncate|mkdir|touch|ln|kill|pkill|killall|reboot|shutdown|useradd|userdel|usermod|passwd|curl|wget|scp|eval)\s/m, /sed\s+-i/, /systemctl\s+(start|stop|restart|enable|disable|mask)/, /\b(apt|apt-get|dnf|yum|apk|pkg|zypper)\s+(-\S+\s+)*(install|remove|upgrade|update)\b(?!\S*[^\n]*(-s|--just-print|--simulate|-n))/]) {
@@ -103,8 +103,8 @@ test("values from the analyst stay inside quotes or are rejected", async () => {
   const win = [];
   const conn = { os: "windows", exec: async (c, o) => (win.push(Buffer.from(o.stdin, "base64").toString("utf8")), { stdout: "", stderr: "", code: 0 }) };
   for (const t of ["a;b", "-n", "$(id)", "a b", "`id`", "a'b", "a|b"]) await assert.rejects(runTool(conn, "ping", t), undefined, t);
-  await runTool(conn, "ping", "example.com");
-  assert.ok(!win[0].includes("example.com"), "the target is never plain text in the script");
+  await runTool(conn, "ping", "host-marker-7");
+  assert.ok(!win[0].includes("host-marker-7"), "the target is never plain text in the script");
   await assert.rejects(tailLog(conn, "eventlog:Sys'tem", 50));
   const nix = { os: "linux", exec: async () => ({ stdout: "", stderr: "", code: 0 }) };
   for (const p of ["/etc/shadow", "/var/log/../../etc/shadow", "/var/log/a;id", "/var/log/a b"]) await assert.rejects(tailLog(nix, p, 50), undefined, p);

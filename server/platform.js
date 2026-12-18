@@ -12,6 +12,8 @@ export const isBsd = (os) => os === "freebsd" || os === "openbsd" || os === "net
 /* ---------------- PowerShell ---------------- */
 
 const BOOTSTRAP =
+  // Сеанс, запущений із PowerShell 7, успадковує його шлях модулів, і в 5.1 зникають Get-FileHash, Get-Acl та інші: свої — першими
+  "$env:PSModulePath=$PSHOME+'\\Modules;'+[Environment]::GetEnvironmentVariable('PSModulePath','Machine');" +
   "$ErrorActionPreference='SilentlyContinue';$ProgressPreference='SilentlyContinue';" +
   "$c=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd().Trim()));" +
   "$r=(& ([ScriptBlock]::Create($c))|Out-String -Width 1000000);" +

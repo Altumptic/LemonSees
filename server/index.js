@@ -72,6 +72,7 @@ import { tailLog } from "./logs.js";
 import { HealthTracker, effective, describe } from "./health.js";
 import { MetricHistory, RANGES } from "./history.js";
 import { storageEvents } from "./store.js";
+import { say } from "./alertlang.js";
 
 const PORT = parseInt(process.env.LEMONSEES_PORT || process.env.SHOK_PORT || "5199", 10);
 const LOOPBACK = ["127.0.0.1", "::1", "localhost"];
@@ -137,7 +138,7 @@ function evaluateBruteforce(h, failed, threshold) {
     // оновлюємо лічильник у таймлайні не частіше разу на годину
     const last = open.timeline[open.timeline.length - 1];
     if (!last || Date.now() - (open.updatedAt || 0) > 3600000) {
-      open.timeline.push({ at: Date.now(), text: `Оновлення: ${failed} невдалих логінів за 24 год` });
+      open.timeline.push({ at: Date.now(), text: say(`Оновлення: ${failed} невдалих логінів за 24 год`, `Update: ${failed} failed sign-ins in 24 h`) });
       open.updatedAt = Date.now();
       persistIncidents();
     }
@@ -145,16 +146,16 @@ function evaluateBruteforce(h, failed, threshold) {
   }
   const severity = failed >= 5000 ? "critical" : failed >= 1500 ? "high" : "medium";
   const inc = sanitizeIncident({
-    title: `Брутфорс SSH на ${h.name}`,
+    title: say(`Брутфорс SSH на ${h.name}`, `SSH brute force on ${h.name}`),
     severity,
     status: "open",
     hostId: h.id,
     category: "brute-force",
-    detail: `Автоматично виявлено: ${failed} невдалих SSH-логінів за 24 год (поріг ${threshold}). Рекомендація: увімкнути fail2ban, заборонити PasswordAuthentication.`,
+    detail: say(`Автоматично виявлено: ${failed} невдалих входів за 24 год (поріг ${threshold}). Рекомендація: увімкнути захист від перебору (fail2ban, блокування облікових записів) і вимкнути вхід паролем.`, `Detected automatically: ${failed} failed sign-ins in 24 h (threshold ${threshold}). Recommendation: turn on brute-force protection (fail2ban, account lockout) and turn off password sign-in.`),
     auto: true,
     rule,
   });
-  inc.timeline = [{ at: Date.now(), text: `Автостворено: ${failed} невдалих логінів (поріг ${threshold})` }];
+  inc.timeline = [{ at: Date.now(), text: say(`Автостворено: ${failed} невдалих логінів (поріг ${threshold})`, `Created automatically: ${failed} failed sign-ins (threshold ${threshold})`) }];
   incidents.unshift(inc);
   persistIncidents();
   audit("incident.auto", inc.id, { rule, failed, host: h.name });
@@ -253,7 +254,7 @@ function applyHealth(h, events) {
     const rule = `health:${ev.key}`;
     if (ev.type === "raise") {
       if (loadSoc().autoIncidents) addIncident({ ...describe(ev, h, effective(loadSoc().health, h.health)), hostId: h.id, rule });
-    } else resolveIncident(rule, h.id, ev.value === null ? "Стан відновився" : `Стан відновився: ${ev.value}%`);
+    } else resolveIncident(rule, h.id, `${say("Стан відновився", "Back to normal")}${ev.value === null ? "" : `: ${ev.value}%`}`);
   }
 }
 
@@ -266,7 +267,7 @@ function resolveIncident(rule, hostId, text) {
   inc.updatedAt = now;
   if (inc.status === "open" && !inc.assignee) {
     inc.status = "closed";
-    inc.timeline.push({ at: now, text: "Закрито автоматично" });
+    inc.timeline.push({ at: now, text: say("Закрито автоматично", "Closed automatically") });
     ext?.notifyResolved(inc, text);
   }
   persistIncidents();
@@ -286,9 +287,9 @@ setInterval(() => {
   }
   // Зникли всі хости одразу — найімовірніше, немає мережі в самого LemonSees: один інцидент, а не десятки
   if (raises.length >= 3 && offline === hosts.length) {
-    if (loadSoc().autoIncidents) addIncident({ title: "Немає звʼязку з жодним хостом", severity: "high", category: "availability", detail: `Усі хости (${hosts.length}) стали недоступними одночасно. Перевір мережу, VPN або проксі компʼютера, де працює LemonSees.`, rule: OFFLINE_ALL });
+    if (loadSoc().autoIncidents) addIncident({ title: say("Немає звʼязку з жодним хостом", "No connection to any host"), severity: "high", category: "availability", detail: say(`Усі хости (${hosts.length}) стали недоступними одночасно. Перевір мережу, VPN або проксі компʼютера, де працює LemonSees.`, `All hosts (${hosts.length}) became unreachable at the same time. Check the network, VPN or proxy of the computer that runs LemonSees.`), rule: OFFLINE_ALL });
   } else for (const [h, ev] of raises) applyHealth(h, [ev]);
-  if (offline < hosts.length) resolveIncident(OFFLINE_ALL, "", "Звʼязок відновився");
+  if (offline < hosts.length) resolveIncident(OFFLINE_ALL, "", say("Звʼязок відновився", "Connection restored"));
 }, 15_000).unref();
 
 function onUpdate(id, state) {
@@ -342,7 +343,7 @@ for (const h of hosts) startHost(h);
 function addIncident(input) {
   if (input.rule && incidents.some((i) => i.rule === input.rule && i.hostId === (input.hostId ?? "") && i.status !== "closed")) return null;
   const inc = sanitizeIncident({ status: "open", auto: true, ...input });
-  inc.timeline = [{ at: Date.now(), text: `Автостворено: ${input.rule || "правило"}` }];
+  inc.timeline = [{ at: Date.now(), text: `${say("Автостворено", "Created automatically")}: ${input.rule || "rule"}` }];
   incidents.unshift(inc);
   persistIncidents();
   audit("incident.auto", inc.id, { rule: input.rule || "" });
@@ -946,7 +947,7 @@ app.get("/api/incidents", (req, res) => res.json(incidents));
 app.post("/api/incidents", (req, res) => {
   try {
     const inc = sanitizeIncident(req.body);
-    inc.timeline = [{ at: Date.now(), text: "Інцидент створено" }];
+    inc.timeline = [{ at: Date.now(), text: say("Інцидент створено", "Incident created") }];
     incidents.unshift(inc);
     saveIncidents(incidents);
     audit("incident.create", inc.id, { title: inc.title, severity: inc.severity });
@@ -966,7 +967,7 @@ app.put("/api/incidents/:id", (req, res) => {
     inc.timeline = prev.timeline.slice();
     if (req.body.note) inc.timeline.push({ at: Date.now(), text: String(req.body.note).trim() });
     if (prev.status !== inc.status)
-      inc.timeline.push({ at: Date.now(), text: `Статус → ${inc.status}` });
+      inc.timeline.push({ at: Date.now(), text: `${say("Статус", "Status")} → ${inc.status}` });
     incidents[idx] = inc;
     saveIncidents(incidents);
     audit("incident.update", inc.id, { status: inc.status });
@@ -1013,7 +1014,7 @@ function fimIncident(h, report) {
   const open = incidents.find((i) => i.rule === rule && i.hostId === h.id && i.status !== "closed");
   if (!open) {
     const paths = hit.map((f) => f.path).join(", ");
-    const inc = addIncident({ title: `FIM: змінено файлів: ${hit.length} на ${h.name}`, severity, hostId: h.id, category: "integrity", detail: `Змінені файли: ${paths}. Перевір, чи це плановані зміни; якщо ні — ізолюй хост і проаналізуй.`, rule });
+    const inc = addIncident({ title: say(`FIM: змінено файлів: ${hit.length} на ${h.name}`, `FIM: files changed on ${h.name}: ${hit.length}`), severity, hostId: h.id, category: "integrity", detail: say(`Змінені файли: ${paths}. Перевір, чи це плановані зміни; якщо ні — ізолюй хост і проаналізуй.`, `Changed files: ${paths}. Check whether the changes were planned; if not, isolate the host and investigate.`), rule });
     if (inc) {
       inc.timeline.push({ at: Date.now(), text: hit.map(sign).join(", ") });
       persistIncidents();
@@ -1029,7 +1030,7 @@ function fimIncident(h, report) {
   if (severity === "high" && ["medium", "low", "info"].includes(open.severity)) open.severity = "high";
   persistIncidents();
   audit("incident.update", open.id, { rule, host: h.name, files: news.length });
-  ext?.notifyIncident({ ...open, detail: `Змінені файли: ${news.map((f) => f.path).join(", ")}` });
+  ext?.notifyIncident({ ...open, detail: `${say("Змінені файли", "Changed files")}: ${news.map((f) => f.path).join(", ")}` });
 }
 
 app.post("/api/hosts/:id/fim", async (req, res) => {

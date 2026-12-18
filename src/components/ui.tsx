@@ -777,32 +777,50 @@ export function scoreTone(pct: number): Tone {
 /* ==================== Графіки (Nothing-стиль) ==================== */
 
 /** Заповнений часовий ряд (area). data — сирі значення; max авто. */
+/** Спокійне попередження про неповні дані. Не помилка: сторінка працює, але частину перевірити не вдалося. */
+export function Notice({ title, children, tone = "warning" }: { title: string; children?: ReactNode; tone?: "warning" | "info" }) {
+  return (
+    <div role="status" className="mb-5 rounded-xl border px-4 py-3 text-[14px]" style={{ borderColor: `color-mix(in oklab, var(--${tone}) 40%, transparent)`, background: `color-mix(in oklab, var(--${tone}) 7%, transparent)` }}>
+      <div className="font-medium">{title}</div>
+      {children && <div className="mt-0.5 leading-snug text-muted-foreground">{children}</div>}
+    </div>
+  );
+}
+
 export function AreaChart({
   data,
   height = 72,
   color = "var(--primary)",
   unit,
   fmt,
+  peak,
+  label,
 }: {
   data: number[];
   height?: number;
   color?: string;
   unit?: string;
   fmt?: (v: number) => string;
+  /** Максимуми тих самих інтервалів: тонка лінія над середнім. */
+  peak?: number[];
+  label?: string;
 }) {
   const w = 320;
   const h = height;
   if (!data || data.length < 2)
     return <div className="grid place-items-center text-[11px] text-muted-foreground" style={{ height: h }}>—</div>;
-  const max = Math.max(1, ...data);
+  const top = peak && peak.length === data.length ? peak : null;
+  const max = Math.max(1, ...data, ...(top ?? []));
   const step = w / (data.length - 1);
-  const pts = data.map((v, i) => [i * step, h - (v / max) * (h - 6) - 3]);
+  const xy = (v: number, i: number) => [i * step, h - (v / max) * (h - 6) - 3];
+  const pts = data.map(xy);
+  const peakLine = top?.map(xy).map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
   const line = pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
   const area = `0,${h} ${line} ${w},${h}`;
   const cur = data[data.length - 1];
   return (
     <div className="relative">
-      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="w-full" style={{ height: h }}>
+      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="w-full" style={{ height: h }} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
         <defs>
           <linearGradient id={`ac-${color.replace(/\W/g, "")}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={color} stopOpacity="0.28" />
@@ -810,6 +828,7 @@ export function AreaChart({
           </linearGradient>
         </defs>
         <polygon points={area} fill={`url(#ac-${color.replace(/\W/g, "")})`} />
+        {peakLine && <polyline points={peakLine} fill="none" stroke={color} strokeOpacity="0.45" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
         <polyline points={line} fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
       </svg>
       <div className="num absolute right-1 top-0 text-[12px] text-muted-foreground">

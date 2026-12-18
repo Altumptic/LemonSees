@@ -4,7 +4,8 @@ import { SshConfigImport } from "@/components/SshConfigImport";
 import { Cpu, HardDrive, MemoryStick, Server, Pencil, Trash2, Plug } from "lucide-react";
 import { api, useAppState } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import { fmtUptime, type HostInput, type HostState } from "@/lib/types";
+import { fmtUptime, type HealthLimits, type HostInput, type HostState } from "@/lib/types";
+import { alertText } from "@/lib/health";
 import {
   PageHeader,
   Panel,
@@ -84,12 +85,17 @@ export default function Hosts() {
                   <div className="mono truncate text-[12.5px] text-muted-foreground">
                     {h.user}@{h.host}:{h.port}
                   </div>
+                  {h.metrics?.osName && <div className="truncate text-[12px] text-muted-foreground">{h.metrics.osName}</div>}
                 </div>
-                <div className="col-span-2 flex items-center gap-2">
-                  <StatusDot status={h.status} />
-                  <span className="text-[12px] text-muted-foreground font-medium">
-                    {t(STATUS_LABEL[h.status])}
-                  </span>
+                <div className="col-span-2 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <StatusDot status={h.status} />
+                    <span className="text-[12px] text-muted-foreground font-medium">
+                      {t(STATUS_LABEL[h.status])}
+                    </span>
+                  </div>
+                  {!!h.alerts?.length && <div className="mt-0.5 truncate text-[12px] font-medium text-[var(--warning)]" title={h.alerts.map((a) => alertText(a, t)).join(", ")}>{h.alerts.map((a) => alertText(a, t)).join(", ")}</div>}
+                  {h.status !== "online" && h.error && <div className="mt-0.5 truncate text-[12px] text-muted-foreground" title={h.error}>{h.error}</div>}
                 </div>
                 <div className="col-span-3 grid grid-cols-3 gap-3">
                   <MiniStat icon={Cpu} value={h.metrics?.cpu ?? 0} />
@@ -144,6 +150,7 @@ export default function Hosts() {
                   jumpHostId: editing.jumpHostId ?? "",
                   proxy: editing.proxy ? { type: editing.proxy.type, host: editing.proxy.host, port: editing.proxy.port, user: editing.proxy.user, pass: "" } : { type: "none", host: "", port: 0, user: "" },
                   tags: editing.tags ?? [],
+                  health: editing.health ?? {},
                 }
               : EMPTY
           }
@@ -192,6 +199,15 @@ function HostForm({
   const [advanced, setAdvanced] = useState(!!(initial.jumpHostId || (initial.proxy && initial.proxy.type !== "none")));
   const proxy = form.proxy ?? { type: "none" as const, host: "", port: 0, user: "" };
   const setProxy = (p: Partial<NonNullable<HostInput["proxy"]>>) => setForm((f) => ({ ...f, proxy: { ...proxy, ...p } }));
+  const [alerts, setAlerts] = useState(Object.keys(initial.health ?? {}).length > 0);
+  const health: HealthLimits = form.health ?? {};
+  const setLimit = (k: Exclude<keyof HealthLimits, "enabled">, v: string) => {
+    const next = { ...health };
+    const n = parseInt(v, 10);
+    if (Number.isFinite(n)) next[k] = n;
+    else delete next[k]; // порожнє поле — діє загальне налаштування
+    setForm((f) => ({ ...f, health: next }));
+  };
   const [busy, setBusy] = useState(false);
   const [testResult, setTestResult] = useState<string>("");
 
@@ -324,6 +340,28 @@ function HostForm({
                   {t("Скинути (сервер перевстановлено)")}
                 </label>
               </div>
+            )}
+          </div>
+        )}
+
+        <button type="button" onClick={() => setAlerts((v) => !v)} aria-expanded={alerts} className="flex items-center gap-2 text-left text-[14px] font-medium text-[var(--primary)]">
+          {alerts ? "−" : "+"} {t("Власні пороги сповіщень")}
+        </button>
+        {alerts && (
+          <div className="grid gap-4 rounded-2xl bg-[var(--surface-raised)] p-4">
+            <label className="flex items-center gap-2 text-[14px]">
+              <input type="checkbox" checked={health.enabled === false} onChange={(e) => setForm((f) => { const { enabled: _old, ...rest } = health; return { ...f, health: e.target.checked ? { ...rest, enabled: false } : rest }; })} className="h-4 w-4 accent-[var(--primary)]" />
+              {t("Не сповіщати про стан цього хоста")}
+            </label>
+            {health.enabled !== false && (
+              <>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {([["cpu", "CPU, %"], ["mem", `${t("Памʼять")}, %`], ["swap", "Swap, %"], ["disk", `${t("Диск")}, %`], ["inode", "Inode, %"], ["forMin", t("Довше ніж, хв")], ["offlineMin", t("Без звʼязку, хв")]] as const).map(([k, label]) => (
+                    <TextInput key={k} label={label} value={health[k] === undefined ? "" : String(health[k])} onChange={(v) => setLimit(k, v)} />
+                  ))}
+                </div>
+                <p className="text-[13px] leading-snug text-muted-foreground">{t("Порожнє поле — діє загальне значення з налаштувань. 0 — цю перевірку вимкнено.")}</p>
+              </>
             )}
           </div>
         )}

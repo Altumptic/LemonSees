@@ -103,8 +103,8 @@ function HostTrend({ id }: { id: string }) {
         <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-[var(--c2)]" />RAM</span>
       </div>
       <div className="relative h-[34px]">
-        <div className="absolute inset-0"><MiniTrend data={h.map((s) => s.cpu)} color="var(--c1)" height={34} /></div>
-        <div className="absolute inset-0"><MiniTrend data={h.map((s) => s.memPct)} color="var(--c2)" height={34} /></div>
+        <div className="absolute inset-0"><MiniTrend data={h.map((s) => s.cpu ?? 0)} color="var(--c1)" height={34} /></div>
+        <div className="absolute inset-0"><MiniTrend data={h.map((s) => s.memPct ?? 0)} color="var(--c2)" height={34} /></div>
       </div>
     </div>
   );

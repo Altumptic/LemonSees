@@ -9,6 +9,7 @@ import { initVault, seal, open, sealBlob, openBlob, isSealedBlob, needsReseal } 
 import { readStore, writeStore, writeAtomic, noteStorage } from "./store.js";
 import { cleanFimPaths } from "./fim.js";
 import { cleanHealth, HEALTH_DEFAULTS } from "./health.js";
+import { ALERT_LANGS, setAlertLang } from "./alertlang.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const APP_ROOT = path.resolve(__dirname, "..");
@@ -249,7 +250,10 @@ let socCache = null;
 
 export function loadSoc() {
   // Налаштування читаються при кожному опитуванні хоста, тому розшифрований вміст тримаємо в памʼяті
-  socCache ??= { ...SOC_DEFAULTS, ...readJson(SOC_FILE, {}) };
+  if (!socCache) {
+    socCache = { ...SOC_DEFAULTS, ...readJson(SOC_FILE, {}) };
+    setAlertLang(socCache.lang);
+  }
   return { ...socCache, health: cleanHealth(socCache.health) };
 }
 
@@ -297,9 +301,12 @@ export function saveSoc(cfg) {
     historyDays: Math.max(1, Math.min(90, parseInt(cfg.historyDays, 10) || SOC_DEFAULTS.historyDays)),
     fimPaths: cleanFimPaths(cfg.fimPaths),
     health: cleanHealth(cfg.health),
+    // Мова інцидентів і сповіщень; не задано — інтерфейс підставить свою при першому вході
+    ...(ALERT_LANGS.includes(cfg.lang) ? { lang: cfg.lang } : {}),
   };
   writeJson(SOC_FILE, clean);
   socCache = clean;
+  setAlertLang(clean.lang);
   return clean;
 }
 

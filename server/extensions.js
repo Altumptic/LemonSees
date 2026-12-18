@@ -21,6 +21,7 @@ import { CATALOG, sanitizeIntegration, dispatch, wazuhPull } from "./integration
 import { AGENT_VERSION, installCommand, uninstallCommand, statusCommand, parseStatus, newAgentToken, sanitizeSample } from "./agent.js";
 import { authEnabled } from "./auth.js";
 import { osOf } from "./platform.js";
+import { say } from "./alertlang.js";
 import { fetchRuleLines, ruleApplies, EVENTLOG_RE } from "./logs.js";
 
 const q = (s) => `'${String(s).replace(/'/g, "'\\''")}'`;
@@ -281,7 +282,7 @@ export function mountExtensions(app, ctx) {
         setStatus(i.id, { ok: true, info: `${r.agents.length} agents · ${r.alerts.length} alerts` });
         return res.json({ ok: true, agents: r.agents.length, alerts: r.alerts.length });
       }
-      const [r] = await dispatch([i], { kind: "test", severity: "info", title: "LemonSees test", text: "Тестова подія від LemonSees by Altumptic — інтеграція працює." }, { force: true, onStatus: setStatus });
+      const [r] = await dispatch([i], { kind: "test", severity: "info", title: "LemonSees test", text: say("Тестова подія від LemonSees by Altumptic — інтеграція працює.", "Test event from LemonSees by Altumptic: the integration works.") }, { force: true, onStatus: setStatus });
       if (!r.ok) throw new Error(r.error);
       res.json(r);
     } catch (e) {
@@ -376,11 +377,14 @@ export function mountExtensions(app, ctx) {
           if (count < rule.threshold) continue;
           rule.lastHit = Date.now();
           ctx.addIncident({
-            title: `${rule.name} на ${h.name}`,
+            title: `${rule.name} ${say("на", "on")} ${h.name}`,
             severity: rule.severity,
             hostId: h.id,
             category: rule.category || "custom rule",
-            detail: `Власне правило «${rule.name}»: ${count} збігів за ${rule.windowMin} хв (поріг ${rule.threshold}). Шаблон: ${rule.pattern}${rule.technique ? `. MITRE ${rule.technique}` : ""}`,
+            detail: say(
+              `Власне правило «${rule.name}»: ${count} збігів за ${rule.windowMin} хв (поріг ${rule.threshold}). Шаблон: ${rule.pattern}${rule.technique ? `. MITRE ${rule.technique}` : ""}`,
+              `Custom rule “${rule.name}”: ${count} matches in ${rule.windowMin} min (threshold ${rule.threshold}). Pattern: ${rule.pattern}${rule.technique ? `. MITRE ${rule.technique}` : ""}`,
+            ),
             rule: `custom:${rule.id}:${h.id}`,
           });
         } catch (e) {
@@ -482,8 +486,8 @@ export function mountExtensions(app, ctx) {
 
   return {
     notifyIncident: (inc) => send({ id: inc.id, kind: inc.rule?.startsWith("fim") ? "fim" : "incident", severity: inc.severity, title: inc.title, text: inc.detail || "", host: hostName(inc.hostId) }),
-    notifyResolved: (inc, text) => send({ id: inc.id, kind: "incident", severity: "info", title: `Відновлено: ${inc.title}`, text, host: hostName(inc.hostId) }),
-    notifyDowntime: (evt) => send({ kind: "downtime", severity: evt.ok ? "info" : "high", title: evt.ok ? `${evt.name} відновився` : `${evt.name} недоступний`, text: `${evt.url} · ${evt.ok ? `HTTP ${evt.status}, ${evt.ms} ms` : evt.error || `HTTP ${evt.status}`}` }),
+    notifyResolved: (inc, text) => send({ id: inc.id, kind: "incident", severity: "info", title: `${say("Відновлено", "Resolved")}: ${inc.title}`, text, host: hostName(inc.hostId) }),
+    notifyDowntime: (evt) => send({ kind: "downtime", severity: evt.ok ? "info" : "high", title: evt.ok ? `${evt.name} ${say("відновився", "is back")}` : `${evt.name} ${say("недоступний", "is down")}`, text: `${evt.url} · ${evt.ok ? `HTTP ${evt.status}, ${evt.ms} ms` : evt.error || `HTTP ${evt.status}`}` }),
     runRules,
   };
 }

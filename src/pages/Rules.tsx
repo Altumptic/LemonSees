@@ -84,8 +84,13 @@ export default function RulesPage() {
                 <div className="min-w-[240px] flex-1">
                   <div className="text-[15px] font-medium">{t(r.name)}</div>
                   <div className="mono truncate text-[12.5px] text-muted-foreground">
-                    {r.source === "file" ? r.path : "journald"} · /{r.pattern}/ · ≥{r.threshold} {t("за")} {r.windowMin} {t("хв")}
+                    {r.source === "file" ? r.path : r.source === "eventlog" ? `Windows: ${r.path || "System, Security, Application"}` : t("системний журнал")} · /{r.pattern}/ · ≥{r.threshold} {t("за")} {r.windowMin} {t("хв")}
                   </div>
+                  {r.enabled && !!r.blind?.length && (
+                    <div className="mt-1 text-[12.5px] text-[var(--warning)]">
+                      {t("Не бачить журнал на")}: {r.blind.map((b) => b.host).join(", ")}
+                    </div>
+                  )}
                 </div>
                 {r.technique && <Pill color="var(--c2)">{r.technique}</Pill>}
                 <SeverityBadge level={r.severity} />
@@ -135,7 +140,7 @@ function RuleForm({ initial, hosts, onClose, onSave }: { initial: Partial<Detect
     setRes(t("Перевіряю…"));
     try {
       const r = await api.testRule(f, testHost);
-      setRes(`${r.count} ${t("збігів")} — ${r.triggered ? t("правило спрацювало б") : t("нижче порогу")}`);
+      setRes(`${r.count} ${t("збігів")} — ${r.triggered ? t("правило спрацювало б") : t("нижче порогу")}${r.readable === false ? `. ${t("Журнал недоступний повністю")}` : ""}`);
     } catch (e) {
       setRes((e as Error).message);
     }
@@ -149,19 +154,25 @@ function RuleForm({ initial, hosts, onClose, onSave }: { initial: Partial<Detect
         </L>
         <L label={t("Джерело")}>
           <select value={f.source} onChange={(e) => set({ source: e.target.value as DetectionRule["source"] })} className={inputCls}>
-            <option value="journal">journald ({t("за вікном часу")})</option>
+            <option value="journal">{t("Системний журнал (Linux, macOS, BSD)")}</option>
+            <option value="eventlog">{t("Журнал подій Windows")}</option>
             <option value="file">{t("Файл журналу")}</option>
           </select>
         </L>
-        {f.source === "file" ? (
+        {f.source === "eventlog" ? (
+          <L label={t("Назва журналу (порожньо — основні три)")}>
+            <input value={f.path ?? ""} onChange={(e) => set({ path: e.target.value })} placeholder="Security" className={`${inputCls} mono`} />
+          </L>
+        ) : f.source === "file" ? (
           <L label={t("Шлях до файлу")}>
             <input value={f.path ?? ""} onChange={(e) => set({ path: e.target.value })} placeholder="/var/log/nginx/error.log" className={`${inputCls} mono`} />
           </L>
         ) : (
           <div />
         )}
-        <L label={t("Шаблон (регулярний вираз, grep -E)")} full>
-          <input value={f.pattern ?? ""} onChange={(e) => set({ pattern: e.target.value })} placeholder="Failed password for .* from" className={`${inputCls} mono`} />
+        <L label={t("Шаблон (регулярний вираз)")} full>
+          <input value={f.pattern ?? ""} onChange={(e) => set({ pattern: e.target.value })} placeholder={f.source === "eventlog" ? "EventID=4720 " : "Failed password for .* from"} className={`${inputCls} mono`} />
+          {f.source === "eventlog" && <span className="mt-1 block text-[12.5px] font-normal text-muted-foreground">{t("Пиши за номером події: текст подій Windows перекладений мовою системи.")}</span>}
         </L>
         <L label={t("Поріг збігів")}>
           <input type="number" min={1} value={f.threshold} onChange={(e) => set({ threshold: parseInt(e.target.value, 10) || 1 })} className={inputCls} />

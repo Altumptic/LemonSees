@@ -2,6 +2,8 @@
 // Проти хибних тривог: значення має ТРИМАТИСЬ вище порога заданий час, а знімається тривога лише коли впаде на HYST нижче порога
 // й пробуде там половину цього часу. Короткий пік під час резервного копіювання чи коливання біля порога інцидентів не створює.
 
+import { say } from "./alertlang.js";
+
 export const HEALTH_DEFAULTS = { enabled: true, cpu: 95, mem: 95, swap: 0, disk: 90, inode: 90, forMin: 10, offlineMin: 3 };
 const LIMITS = { cpu: [0, 100], mem: [0, 100], swap: [0, 100], disk: [0, 100], inode: [0, 100], forMin: [1, 240], offlineMin: [0, 1440] };
 const HYST = 5;
@@ -126,18 +128,19 @@ export class HealthTracker {
   }
 }
 
-const NAME = { cpu: "Процесор", mem: "Памʼять", swap: "Swap", disk: "Диск", inode: "Inode" };
+const NAME = { cpu: ["Процесор", "Processor"], mem: ["Памʼять", "Memory"], swap: ["Swap", "Swap"], disk: ["Диск", "Disk"], inode: ["Inode", "Inodes"] };
 
 /** Поля інциденту для події raise. */
 export function describe(ev, host, cfg) {
   if (ev.field === "offline")
-    return { title: `Немає звʼязку з ${host.name}`, severity: "high", category: "availability", detail: `LemonSees не може зʼєднатися з хостом уже ${ev.value} хв. Поки звʼязку немає, моніторинг цього хоста не працює.` };
+    return { title: say(`Немає звʼязку з ${host.name}`, `No connection to ${host.name}`), severity: "high", category: "availability", detail: say(`LemonSees не може зʼєднатися з хостом уже ${ev.value} хв. Поки звʼязку немає, моніторинг цього хоста не працює.`, `LemonSees has not been able to reach this host for ${ev.value} min. While there is no connection, this host is not monitored.`) };
+  const name = say(...NAME[ev.field]);
   const what = ev.what ? ` ${ev.what}` : "";
   const full = ev.field === "disk" || ev.field === "inode";
   return {
-    title: `${NAME[ev.field]}${what}: ${ev.value}% на ${host.name}`,
+    title: `${name}${what}: ${ev.value}% ${say("на", "on")} ${host.name}`,
     severity: full ? (ev.value >= 97 ? "critical" : "high") : "medium",
     category: "resources",
-    detail: `${NAME[ev.field]}${what}: ${ev.value}% (поріг ${ev.limit}%${full ? "" : `, довше ніж ${cfg.forMin} хв`}).`,
+    detail: `${name}${what}: ${ev.value}% (${say("поріг", "threshold")} ${ev.limit}%${full ? "" : say(`, довше ніж ${cfg.forMin} хв`, `, for more than ${cfg.forMin} min`)}).`,
   };
 }

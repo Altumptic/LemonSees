@@ -3,7 +3,7 @@ import { FileLock2, FileWarning, FileCheck2, FileX2, RotateCcw, Fingerprint } fr
 import { api, useAppState, useHostSelection } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { fmtWhen, type FimReport } from "@/lib/types";
-import { EmptyState, GhostButton, HostBar, Kpi, PageHeader, Panel, Pill, SectionHeader } from "@/components/ui";
+import { EmptyState, GhostButton, HostBar, Kpi, PageHeader, Panel, Pill, SectionHeader, Notice } from "@/components/ui";
 import { Donut } from "@/components/charts";
 
 const STATUS: Record<string, { c: string; label: string }> = {
@@ -61,6 +61,11 @@ export default function FimPage() {
         <>
           <HostBar hosts={hosts} value={active} onChange={setHostId} onRefresh={() => active && scan(active)} loading={loading} />
           {err && <div className="mb-4 rounded-xl border border-[var(--danger)]/30 bg-[color-mix(in_oklab,var(--danger)_8%,transparent)] px-4 py-3 text-[14px] text-[var(--danger)]">{err}</div>}
+          {!!data?.unreadable?.length && (
+            <Notice title={`${t("Не вдалося прочитати")}: ${data.unreadable.length}`}>
+              {t("Для цих файлів потрібні права адміністратора. Їхній стан невідомий, тому вони не вважаються ні зміненими, ні видаленими.")} <span className="mono text-[12.5px]">{data.unreadable.join(" · ")}</span>
+            </Notice>
+          )}
           <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
             <Kpi label={t("Під наглядом")} value={files.length} icon={Fingerprint} tone="neutral" />
             <Kpi label={t("Змінено")} value={count("modified") + count("added")} icon={FileWarning} tone={count("modified") + count("added") ? "critical" : "ok"} />

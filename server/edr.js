@@ -101,6 +101,8 @@ export async function collectProcesses(conn) {
       return { user: p[0], pid: +p[1] || 0, ppid: +p[2] || 0, cpu: parseFloat(p[3]) || 0, mem: parseFloat(p[4]) || 0, uptimeSec: parseEtime(p[5]), stat: p[6] || "", comm: p.slice(7).join(" ") };
     });
   }
+  // FreeBSD показує простій процесора як процес «idle», а ядро — як pid 0: це не навантаження
+  rows = rows.filter((p) => p.pid > 0 && !(p.comm === "idle" && p.ppid === 0));
   rows.sort((a, b) => b.cpu - a.cpu || b.mem - a.mem);
   const sum = (k) => round1(rows.reduce((a, r) => a + r[k], 0));
   return { processes: rows.slice(0, MAX_ROWS), total: rows.length, cpuSum: sum("cpu"), memSum: sum("mem"), os, at: Date.now() };

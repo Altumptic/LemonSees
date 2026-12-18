@@ -9,7 +9,7 @@ const LEVEL = { critical: "critical", high: "warning", medium: "warning", low: "
 
 export function postureReport(f, failed = null) {
   const checks = runChecks(f);
-  const findings = checks.filter((c) => c.status === "bad").map((c) => ({ severity: LEVEL[c.severity], text: c.title, detail: c.evidence }));
+  const findings = checks.filter((c) => c.status === "bad").map((c) => ({ severity: LEVEL[c.severity], check: c.id, text: c.title, detail: c.evidence }));
   let risk = checks.filter((c) => c.status === "bad").reduce((a, c) => a + POINTS[c.severity], 0);
   if (failed > 10) {
     risk += failed > 50 ? 10 : 5;
