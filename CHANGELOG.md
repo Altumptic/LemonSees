@@ -1,5 +1,30 @@
 # Changelog
 
+## v3.8.0-rc.3 — 2026-12-19 (release candidate)
+
+Pre-release: it becomes 3.8.0 after at least 7 days in public if no problem is found. The stable version is 3.7.0.
+Please replace rc.2 with this version: the problems below were found by installing it on clean machines and by making
+real failed logins over SSH.
+
+### Fixed
+- **macOS hosts: login attacks were not seen at all** and the page looked quiet. `sshd` writes logins at a level that the
+  system log leaves out unless asked. The same fix applies to custom rules, the log viewer and key usage.
+- **Windows hosts with an ordinary account** delivered no metrics. Memory, disks, network and uptime now arrive; the
+  processor load is shown as unknown. Processes and services need an administrator and now say so.
+- **Linux desktop**: the AppImage did not start on a clean Ubuntu 24.04 (it needed FUSE 2).
+- **macOS desktop**: the code seal of the application was broken, so macOS could call it damaged. It now has an intact
+  ad-hoc signature. It is still not signed with an Apple certificate.
+- **Windows desktop**: the page policy blocked the application's own theme script.
+- The portable Windows version starts faster, and all packages are smaller.
+- An unknown processor load is shown as unknown, not as zero or as the previous value.
+
+### Added
+- **Every desktop build is installed, started, restarted and removed on a clean machine before a release is published.**
+- **Validation over real SSH in CI** on Ubuntu, Windows Server 2025 and macOS: metrics, scans, a changed file, real failed
+  logins followed by a successful one, an account without rights, the terminal and a replaced server key.
+
+Everything new in 3.8 is listed under rc.2 below.
+
 ## v3.8.0-rc.2 — 2026-12-18 (release candidate)
 
 Pre-release: it becomes 3.8.0 after at least 7 days in public if no problem is found. The stable version is 3.7.0.

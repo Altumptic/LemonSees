@@ -22,9 +22,33 @@ database search. It runs on every pull request.
 | Ubuntu | GitHub runner | nothing |
 | Debian 12 and 13, Ubuntu 24.04, Rocky 9, Fedora, Alpine, Arch, openSUSE Leap 15.6, Amazon Linux 2023, busybox | containers | No system name on busybox |
 
-What this does **not** prove: containers have no init system, no login log and no `sshd`, so on those distributions only
-metrics, files, processes and the checks that need no service were exercised. The runs execute the scripts locally, not
-over SSH. Attack detection on Windows, macOS and BSD is tested with recorded and generated log lines, not with a real attack.
+## Over real SSH in CI
+
+[`scripts/validate-ssh.mjs`](../scripts/validate-ssh.mjs) runs the whole engine against a real `sshd` on Ubuntu, Windows
+Server 2025 and macOS, on every pull request. It connects with a key, runs every scan, changes a file, makes six failed
+logins and then a successful one, connects with an ordinary account, types a command in the terminal, and replaces a
+server key. It expects exactly six failures, exactly one incident, and no password sent to the server with the wrong key.
+
+| System | What it found the first time (all fixed) |
+|---|---|
+| Ubuntu | nothing |
+| macOS | **No login was ever counted**: `sshd` logs at Info level, which `log show` omits without `--info` |
+| Windows Server 2025 | No metrics at all for an ordinary account, because WMI is closed to it over SSH |
+
+Limits: the client and the server are the same machine, so the address is `127.0.0.1`; RDP and SMB logins are not made.
+macOS keeps Info messages only for a limited time, so older logins there can be missing.
+
+## Installing the desktop builds
+
+[`installers.yml`](../.github/workflows/installers.yml) installs every package on a clean Windows Server 2025, Ubuntu
+24.04 and macOS (Intel and Apple silicon), checks the window, the engine and the Rust core, restarts it, checks that the data is
+still there and encrypted, and removes it. A release is published only if this passes.
+
+## What CI does not prove
+
+What the first table does **not** prove: containers have no init system, no login log and no `sshd`, so on those distributions only
+metrics, files, processes and the checks that need no service were exercised. The runs in the first
+table execute the scripts locally. Attack detection on BSD is tested with recorded log lines, not with a real attack.
 
 ## Method
 
