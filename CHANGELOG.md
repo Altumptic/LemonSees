@@ -46,6 +46,29 @@ Pre-release: it becomes 3.8.0 after at least 7 days in public if no problem is f
 - On Windows an account without administrator rights cannot read the Security log, so login attacks stay unknown.
 - Windows and macOS builds are not signed by a certificate authority; build-only `glob` advisory; `AUDIT:NONE`.
 
+## v3.7.0 — 2026-12-18 (stable)
+
+The same code as 3.7.0-rc.2; only the version number changed. The candidate was public for nine days (the Strata rule for
+a minor release is seven) and no problem was reported. Coming from 3.4.0, this release adds encryption of the stored
+data, SSH hygiene and login alerts, the standards pages, the Altumptic design and everything else listed under
+3.7.0-rc.1, 3.6.0-rc.1 and 3.5.0 below.
+
+### Before you upgrade
+- Data files are encrypted on first start. Older versions cannot read them, so export a backup first if you may go back.
+
+### Known issues
+Found while building 3.8 and fixed there, not here:
+- Monitors **Linux hosts only**. Windows, macOS and BSD hosts arrive in 3.8.
+- If the account may not read the login log, some pages show 0 failed logins instead of "unknown".
+- Settings and host files are not written atomically: a power failure during a save can damage the file being written.
+  Keep an exported backup.
+- With `LEMONSEES_MASTER_KEY`, the key is derived with a salt that is the same for every installation. Use a long, random
+  passphrase.
+
+Still open: validated on one real host, Windows and macOS builds are not signed by a certificate authority, the build
+tool chain contains a `glob` advisory (not shipped in the product), CodeQL alert 33 (missing rate limit) was reviewed and
+is a false positive because the per-address API limit runs before that route, `AUDIT:NONE`.
+
 ## v3.7.0-rc.2 — 2026-12-09 (release candidate)
 
 Pre-release: dependency updates on top of 3.7.0-rc.1, no new features and no change in behaviour. The 7-day public soak

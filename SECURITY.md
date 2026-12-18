@@ -47,9 +47,10 @@ Built to Strata 1.1 (the Altumptic Product Security Baseline), class **PSB-B**, 
 
 | Version | Supported |
 |---|---|
-| 3.7.x — release candidate from 2026-12-09, stable not before 2026-12-16 | ✅ latest: all fixes |
+| 3.8.0-rc.1 (pre-release) — stable not before 2026-12-25 | ✅ fixes go into the next candidate |
+| 3.7.x — stable from 2026-12-18 | ✅ latest stable: all fixes |
 | 3.6.0-rc.1 (pre-release) | ❌ superseded by 3.7.0-rc.1: pre-releases get no backports |
-| 3.4.x | ⚠️ security and data-loss fixes until 90 days after 3.7.0 is released |
+| 3.4.x | ⚠️ security and data-loss fixes until 2027-03-18 (90 days after 3.7.0) |
 | < 3.4 | ❌ please upgrade |
 
 LemonSees is a beta. A support period of the length the EU Cyber Resilience Act expects (Article 13(8)) is not promised
