@@ -175,7 +175,7 @@ export class HostConnection {
   }
 
   /** Виконати команду; повертає {code, stdout, stderr, truncated}. `stdin` — текст, який отримає команда (далі EOF). */
-  exec(command, { timeout = 25000, maxBytes = 48 * 1024 * 1024, stdin = null } = {}) {
+  exec(command, { timeout = 25000, maxBytes = 48 * 1024 * 1024, stdin = null, keepStdin = false } = {}) {
     return this.connect().then(
       (client) =>
         new Promise((resolve, reject) => {
@@ -233,7 +233,7 @@ export class HostConnection {
               clearTimeout(timer);
               if (!done) { done = true; reject(e); }
             });
-            if (stdin !== null) stream.end(stdin);
+            if (stdin !== null) keepStdin ? stream.write(stdin) : stream.end(stdin);
           });
         }),
     );

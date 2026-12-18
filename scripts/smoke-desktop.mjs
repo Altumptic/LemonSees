@@ -48,7 +48,8 @@ async function session(run) {
     const errors = [];
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data);
-      if (m.id) return waiting.get(m.id)?.(m.result ?? m);
+      const done = waiting.get(m.id);
+      if (typeof done === "function") return done(m.result ?? m);
       if (m.method === "Runtime.exceptionThrown") errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
       if (m.method === "Log.entryAdded" && m.params.entry.level === "error") errors.push(`${m.params.entry.text} ${m.params.entry.url ?? ""}`);
     };

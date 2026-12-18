@@ -303,3 +303,13 @@ test("posixCommand: one line, no character that zsh, fish or csh reads in its ow
     assert.match(r.stdout, /^it's\|!x\|back\\\\slash\|Київ\|in\|100%\|\/no\/such\/\*\n/);
   }
 });
+
+test("PowerShell input is one line and stays open: an EOF stalls the neighbouring command on Windows OpenSSH", async () => {
+  let seen;
+  const conn = { async exec(command, opts) { seen = { command, opts }; return { stdout: "{}", stderr: "", code: 0 }; } };
+  await runPsJson(conn, "'a'\n'b'");
+  assert.equal(seen.opts.keepStdin, true);
+  assert.match(seen.opts.stdin, /^[A-Za-z0-9+/=]+\n$/);
+  const boot = Buffer.from(seen.command.split(" ").pop(), "base64").toString("utf16le");
+  assert.ok(boot.includes("[Console]::In.ReadLine()") && !boot.includes("ReadToEnd"));
+});

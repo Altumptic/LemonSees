@@ -25,7 +25,7 @@ const BOOTSTRAP =
   // Сеанс, запущений із PowerShell 7, успадковує його шлях модулів, і в 5.1 зникають Get-FileHash, Get-Acl та інші: свої — першими
   "$env:PSModulePath=$PSHOME+'\\Modules;'+[Environment]::GetEnvironmentVariable('PSModulePath','Machine');" +
   "$ErrorActionPreference='SilentlyContinue';$ProgressPreference='SilentlyContinue';" +
-  // ReadLine, а не ReadToEnd: коли команд кілька водночас, OpenSSH для Windows інколи не передає кінець вводу, і сценарій чекав би до таймауту
+  // Один рядок, а не все до кінця вводу: кінець вводу навмисно не надсилаємо (див. runPsText)
   "$c=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadLine().Trim()));" +
   "$r=(& ([ScriptBlock]::Create($c))|Out-String -Width 1000000);" +
   "$b=[Text.Encoding]::UTF8.GetBytes($r);$o=[Console]::OpenStandardOutput();$o.Write($b,0,$b.Length);$o.Flush()";
@@ -36,9 +36,12 @@ export const encodePs = (script) => Buffer.from(script, "utf8").toString("base64
 /** Рядок аналітика як безпечний вираз PowerShell: у base64 немає ні лапок, ні `$`, ні зворотних апострофів. */
 export const psArg = (s) => `([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${Buffer.from(String(s), "utf8").toString("base64")}')))`;
 
-/** Виконує скрипт PowerShell і повертає текст. */
+/**
+ * Виконує скрипт PowerShell і повертає текст. Ввід лишається відкритим (`keepStdin`): EOF одразу після великого сценарію змушує OpenSSH для
+ * Windows приблизно в половині випадків заблокувати СУСІДНЮ команду того ж з'єднання до таймауту. Канал закриє сам хост, коли процес завершиться.
+ */
 export async function runPsText(conn, script, opts = {}) {
-  const r = await conn.exec(PS_COMMAND, { timeout: 60000, ...opts, stdin: `${encodePs(script)}\n` });
+  const r = await conn.exec(PS_COMMAND, { timeout: 60000, ...opts, stdin: `${encodePs(script)}\n`, keepStdin: true });
   return { text: r.stdout.replace(/^\uFEFF/, ""), truncated: !!r.truncated, code: r.code, stderr: r.stderr };
 }
 
