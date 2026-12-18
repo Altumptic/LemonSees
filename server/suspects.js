@@ -7,6 +7,8 @@
 // автоматизація з неправильними обліковими даними, можуть дати хибну тривогу, тому поріг налаштовується (за замовчуванням 10),
 // а серйозність залежить від адреси й методу входу.
 
+import { say } from "./alertlang.js";
+
 const DAY = 86_400_000;
 const MAX_PER_SWEEP = 20;
 
@@ -28,19 +30,25 @@ export function incidentFor(host, s) {
   const ip = clean(s.ip);
   const user = clean(s.user) || "(empty)";
   const method = clean(s.method, 32) || "?";
-  const when = s.accepted_ms ? ` Час входу: ${new Date(s.accepted_ms).toISOString()}.` : "";
+  const when = s.accepted_ms ? say(` Час входу: ${new Date(s.accepted_ms).toISOString()}.`, ` Sign-in time: ${new Date(s.accepted_ms).toISOString()}.`) : "";
   return {
-    title: `Підозрілий вхід на ${clean(host.name, 80)}: ${user} з ${ip}`,
+    title: say(`Підозрілий вхід на ${clean(host.name, 80)}: ${user} з ${ip}`, `Suspicious sign-in on ${clean(host.name, 80)}: ${user} from ${ip}`),
     severity: severityFor(s),
     hostId: host.id,
     category: "credential access",
     rule: ruleKey(host.id, s),
-    detail:
+    detail: say(
       `Успішний вхід (${method}) користувача ${user} з ${ip} після ${s.failures_before} невдалих спроб з цієї ж адреси за останні години` +
       `${s.private ? "; адреса внутрішня" : ""}.${when} ` +
       "Так виглядає вдалий підбір пароля, але це може бути й легітимний користувач, який кілька разів помилився, або автоматизація з неправильними обліковими даними. " +
       "Що зробити: перевір, чи це ти (last, who, journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth). Якщо ні, заблокуй адресу, зміни пароль чи ключ акаунта, перегляньте ~/.ssh/authorized_keys " +
       "та історію команд. LemonSees нічого не змінює на сервері сам.",
+      `A successful sign-in (${method}) by ${user} from ${ip} after ${s.failures_before} failed attempts from the same address in the last hours` +
+      `${s.private ? "; the address is internal" : ""}.${when} ` +
+      "This is what a guessed password looks like, but it can also be a legitimate user who mistyped a few times, or automation with wrong credentials. " +
+      "What to do: check whether it was you (last, who, journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth). If not, block the address, change the password or key of the account, review ~/.ssh/authorized_keys " +
+      "and the command history. LemonSees never changes anything on the server by itself.",
+    ),
   };
 }
 

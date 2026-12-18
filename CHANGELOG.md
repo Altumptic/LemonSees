@@ -1,5 +1,51 @@
 # Changelog
 
+## v3.8.0-rc.1 — 2026-12-18 (release candidate)
+
+Pre-release: it becomes 3.8.0 after at least 7 days in public if no problem is found. The stable version is 3.7.0.
+
+### Before you upgrade
+- All data files are encrypted on first start and 3.7 cannot read them. **Export a backup first** if you may go back.
+
+### Added
+- **Windows, macOS, FreeBSD and OpenBSD hosts**, over SSH and with nothing installed: metrics, every disk, posture,
+  vulnerabilities, compliance, processes, autostart, connections, login attacks (on Windows also RDP and SMB), file
+  integrity, logs and custom rules. Windows needs OpenSSH Server and PowerShell 5.1 or later.
+- **Host health alerts**: processor, memory, every disk, inodes, swap and lost connection, with a hold time against short
+  peaks; the incident closes when the host recovers. Global thresholds and separate ones per host.
+- **Metric history up to 90 days** with averages and peaks, seven ranges on the Metrics page.
+- **Your own files in the integrity check** (up to 50 paths).
+- **Full encrypted backup and restore**: hosts with their secrets, baselines, rules, incidents and settings.
+- **Language of alerts**: incidents and notifications follow the interface language (Ukrainian or English).
+- **Validation on real systems in CI**: Windows Server 2022 and 2025, macOS, Ubuntu, FreeBSD, OpenBSD and ten Linux images
+  ([docs/VALIDATION.md](docs/VALIDATION.md)).
+- **Strata 1.1 self-assessment** ([docs/compliance/STRATA.md](docs/compliance/STRATA.md)): the standard of altumptic.com/standards (ALT-65, in force since 2026-12-10) read against the repository: principles, labels with their proof, release rules, cryptography, and seven named gaps. Self-assessed, class B, no independent audit.
+- **Headless check** (`lemonsees-check <host|all> [--json] [--fail-on high]`): runs the read-only SSH hygiene scan through a running engine, for cron and CI. Exit 0 clean, 1 findings at or above the threshold, 2 error. The token comes from `LEMONSEES_TOKEN`, never from arguments.
+- **Version consistency check** (`npm run version:check`, in CI): package, lockfile, changelog and tag must agree (Strata release rule).
+- **Docker Compose** with an optional **Tor sidecar** (`--profile tor`): the web UI as an onion service and LemonSees traffic through Tor; read-only container, no capabilities. See [docs/security/TOR.md](docs/security/TOR.md) for limits.
+
+### Changed
+- **Unknown is shown as unknown.** Posture, vulnerabilities and compliance share one list of checks with three answers. What
+  the account may not read no longer counts as passed, failed or zero.
+- **Reports** use the Altumptic design and the interface language, and list what could not be checked.
+- **Dependencies**: `ws` 8.23.4, `mysql2` 3.27.0, `lucide-react` 1.94.0, JetBrains Mono 5.3.1, `@types/node` 26.6.12.
+
+### Security
+- **Every data file is encrypted at rest**, including hosts, rules, monitors and settings (before: only the secrets in them).
+- **Master password**: a random salt per installation and a stronger scrypt setting (N=2¹⁷). Before, the salt was the same
+  everywhere. Existing data is sealed again automatically.
+
+### Fixed
+- **Data loss**: files are written atomically, a spare copy is kept from the first save, a damaged file is restored from it, and an
+  unreadable one is never replaced with an empty one.
+- A login log without read access was shown as 0 failed logins.
+- The Events page scrolled by itself and dates covered host names; empty space on the Threats page; narrow screens.
+
+### Known issues
+- Not validated on a production fleet; details and limits in [docs/VALIDATION.md](docs/VALIDATION.md).
+- On Windows an account without administrator rights cannot read the Security log, so login attacks stay unknown.
+- Windows and macOS builds are not signed by a certificate authority; build-only `glob` advisory; `AUDIT:NONE`.
+
 ## v3.7.0 — 2026-12-18 (stable)
 
 The same code as 3.7.0-rc.2; only the version number changed. The candidate was public for nine days (the Strata rule for

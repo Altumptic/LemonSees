@@ -8,6 +8,8 @@ import mysql from "mysql2/promise";
 import Redis from "ioredis";
 import { MongoClient } from "mongodb";
 import { engineFamily, enginePort } from "./engines.js";
+import { osOf, runPsText, psArg } from "./platform.js";
+import { listeningPorts } from "./netops.js";
 
 const { Client: PgClient } = pg;
 const require = createRequire(import.meta.url);
@@ -53,6 +55,10 @@ export function closeTunnel(dbId) {
   }
 }
 
+export function closeAllTunnels() {
+  for (const id of [...tunnels.keys()]) closeTunnel(id);
+}
+
 export function closeTunnelsForHost(hostId, dbs) {
   for (const d of dbs) if (d.hostId === hostId) closeTunnel(d.id);
 }
@@ -68,7 +74,7 @@ function famOf(cfg) {
   const fam = engineFamily(cfg.type);
   if (!fam) throw new Error(`Невідомий тип БД: ${cfg.type}`);
   if (fam === "cloud") throw new Error("Хмарна БД: під'єднання через SSH недоступне (потрібні ключі API).");
-  if (fam === "soon") throw new Error("Для цього рушія ще немає драйвера у ШОК. Скоро додамо.");
+  if (fam === "soon") throw new Error("LemonSees ще не підтримує цей рушій бази даних.");
   return fam;
 }
 
@@ -269,8 +275,14 @@ function getSqlJs() {
 
 const sqliteCache = new Map(); // dbId -> { db, at }
 
+/** Windows: файл може бути відкритий самою програмою, тому читаємо зі спільним доступом, не блокуючи її. */
+async function sqliteBytesWindows(conn, file) {
+  const r = await runPsText(conn, `$f=[IO.File]::Open(${psArg(file)},'Open','Read','ReadWrite,Delete'); if($f.Length -le 37748736){$b=New-Object byte[] $f.Length; $i=0; while($i -lt $b.Length){$n=$f.Read($b,$i,$b.Length-$i); if($n -le 0){break}; $i+=$n}; [Convert]::ToBase64String($b)}else{'TOOBIG'}; $f.Close()`, { timeout: 60000, maxBytes: 64 * 1024 * 1024 });
+  return r.text.trim() === "TOOBIG" ? { stdout: "", truncated: true } : { stdout: r.text, truncated: r.truncated };
+}
+
 async function fetchSqliteBytes(conn, file) {
-  const r = await conn.exec(
+  const r = (await osOf(conn)) === "windows" ? await sqliteBytesWindows(conn, file) : await conn.exec(
     `base64 -w0 -- ${shq(file)} 2>/dev/null || base64 -- ${shq(file)} 2>/dev/null | tr -d '\\n'`,
     { timeout: 60000 },
   );
@@ -761,10 +773,8 @@ const DETECT = `
 LANG=C
 echo "@@DOCKER@@"
 docker ps --format '{{.Image}}|{{.Names}}|{{.Ports}}' 2>/dev/null
-echo "@@PORTS@@"
-(ss -tlnH 2>/dev/null || netstat -tlnp 2>/dev/null) | awk '{print $4}'
 echo "@@FILES@@"
-find /home /srv /opt /root /var/www /app /data /usr/local -maxdepth 5 \\
+find /home /Users /srv /opt /root /var/www /app /data /usr/local -maxdepth 5 \\
   \\( -path '*/docker/*' -o -name 'containerd' -o -path '*/fwupd/*' -o -path '*/PackageKit/*' \\
      -o -path '*/command-not-found/*' -o -path '*/snapd/*' -o -path '*/dpkg/*' -o -path '*/.cache/*' \\
      -o -path '*/node_modules/*' \\) -prune -o \\
@@ -788,9 +798,31 @@ function splitSections(text) {
   return sections;
 }
 
+const DETECT_WINDOWS = String.raw`
+'@@DOCKER@@'
+docker ps --format '{{.Image}}|{{.Names}}|{{.Ports}}' 2>$null
+'@@FILES@@'
+$skip='^(node_modules|AppData|\.cache|\.git|WinSxS|Windows|Package Cache)$'
+# Обхід ушир із межею часу: на машині з величезними теками користувачів пошук має повернути знайдене, а не зависнути
+$w=[Diagnostics.Stopwatch]::StartNew(); $hit=0
+$q=New-Object Collections.Queue
+foreach($r in "$env:SystemDrive\Users","$env:SystemDrive\inetpub","$env:ProgramData"){ if([IO.Directory]::Exists($r)){ $q.Enqueue(@($r,0)) } }
+while($q.Count -and $hit -lt 40 -and $w.Elapsed.TotalSeconds -lt 15){
+  $dir,$depth=$q.Dequeue()
+  try{
+    foreach($f in [IO.Directory]::EnumerateFiles($dir)){ if($f -match '\.(sqlite3?|db)$' -and $f -notmatch '\\Thumbs\.db$'){ $f; if(++$hit -ge 40){break} } }
+    if($depth -lt 5){ foreach($d in [IO.Directory]::EnumerateDirectories($dir)){
+      if([IO.Path]::GetFileName($d) -match $skip -or ([IO.File]::GetAttributes($d) -band [IO.FileAttributes]::ReparsePoint)){continue}
+      $q.Enqueue(@($d,($depth+1))) } }
+  }catch{}
+}
+'@@END@@'
+`;
+
 export async function detectDatabases(conn) {
-  const { stdout } = await conn.exec(DETECT, { timeout: 25000 });
-  const sections = splitSections(stdout);
+  const windows = (await osOf(conn)) === "windows";
+  const [text, ports] = await Promise.all([windows ? runPsText(conn, DETECT_WINDOWS, { timeout: 60000 }).then((r) => r.text) : conn.exec(DETECT, { timeout: 25000 }).then((r) => r.stdout), listeningPorts(conn).catch(() => [])]);
+  const sections = splitSections(text);
   const found = [];
   const seen = new Set();
   const push = (item) => {
@@ -818,10 +850,7 @@ export async function detectDatabases(conn) {
   }
 
   // Слухаючі порти
-  for (const addr of sections.PORTS || []) {
-    const m = String(addr).match(/:(\d+)$/);
-    if (!m) continue;
-    const port = parseInt(m[1], 10);
+  for (const port of ports) {
     const type = PORT_TYPE[port];
     if (!type) continue;
     push({
@@ -841,7 +870,7 @@ export async function detectDatabases(conn) {
       dbHost: "",
       dbPort: 0,
       dbFile: file,
-      name: `sqlite · ${file.split("/").pop()}`,
+      name: `sqlite · ${file.split(/[\\/]/).pop()}`,
       source: file,
     });
   }

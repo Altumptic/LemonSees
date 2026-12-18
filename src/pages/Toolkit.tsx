@@ -3,7 +3,7 @@ import { Wrench, Play } from "lucide-react";
 import { api, useAppState , useHostSelection } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import type { ToolResult } from "@/lib/types";
-import { HostBar, Panel, PrimaryButton, GhostButton, SectionHeader, EmptyState } from "@/components/ui";
+import { HostBar, PageHeader, Panel, PrimaryButton, GhostButton, SectionHeader, EmptyState } from "@/components/ui";
 
 const TOOLS = [
   { id: "dig", label: "dig (DNS)", needsPort: false },
@@ -41,9 +41,9 @@ export default function ToolkitPage() {
 
   return (
     <>
+      <PageHeader eyebrow={t("Утиліти")} title={t("Мережеві інструменти")} lede={t("Виконуються на віддаленому хості по SSH — точка огляду з інфраструктури")} />
       <HostBar hosts={hosts} value={active} onChange={setHostId} />
       <Panel className="mb-5">
-        <SectionHeader icon={Wrench} title={t("Мережеві інструменти")} sub={t("Виконуються на віддаленому хості по SSH — точка огляду з інфраструктури")} />
         <div className="mb-3 flex flex-wrap gap-1.5">
           {TOOLS.map((x) => (
             <GhostButton key={x.id} active={tool === x.id} onClick={() => setTool(x.id)}>
@@ -56,11 +56,11 @@ export default function ToolkitPage() {
             value={target}
             onChange={(e) => setTarget(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && run()}
-            placeholder={cur.needsPort ? "хост або IP" : "домен або IP (напр. github.com)"}
+            placeholder={cur.needsPort ? t("хост або IP") : t("домен або IP (напр. github.com)")}
             className="mono min-w-[220px] flex-1 rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[14.5px] outline-none focus:border-[var(--hairline-strong)] focus:ring-1 focus:ring-[var(--ring)]"
           />
           {cur.needsPort && (
-            <input value={port} onChange={(e) => setPort(e.target.value)} placeholder="порт" className="mono w-24 rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[14.5px] outline-none focus:border-[var(--hairline-strong)]" />
+            <input value={port} onChange={(e) => setPort(e.target.value)} placeholder={t("порт")} className="mono w-24 rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[14.5px] outline-none focus:border-[var(--hairline-strong)]" />
           )}
           <PrimaryButton onClick={run} disabled={loading}><Play className="h-3 w-3" /> {loading ? t("Виконую…") : t("Запустити")}</PrimaryButton>
         </div>

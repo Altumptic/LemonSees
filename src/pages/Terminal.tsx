@@ -3,7 +3,7 @@ import { Terminal as XTerm } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
 import { useAppState , useHostSelection } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import { tr, useI18n } from "@/lib/i18n";
 import { PageHeader, Panel, GhostButton, statusColor } from "@/components/ui";
 
 export default function TerminalPage() {
@@ -94,7 +94,7 @@ function TermView({ hostId }: { hostId: string }) {
     const ws = new WebSocket(`${proto}://${location.host}/ws/term?host=${encodeURIComponent(hostId)}`);
     ws.binaryType = "arraybuffer";
 
-    term.writeln("\x1b[38;5;180m[ШОК] Відкриваю SSH-сесію…\x1b[0m");
+    term.writeln(`\x1b[38;5;180m${tr("Відкриваю SSH-сесію…")}\x1b[0m`);
 
     ws.onopen = () => {
       const resize = () => {
@@ -110,7 +110,7 @@ function TermView({ hostId }: { hostId: string }) {
       if (typeof e.data === "string") term.write(e.data);
       else term.write(new Uint8Array(e.data as ArrayBuffer));
     };
-    ws.onclose = () => term.writeln("\r\n\x1b[38;5;180m[ШОК] Сесію завершено.\x1b[0m");
+    ws.onclose = () => term.writeln(`\r\n\x1b[38;5;180m${tr("Сесію завершено.")}\x1b[0m`);
 
     const sub = term.onData((data) => {
       if (ws.readyState === 1) {

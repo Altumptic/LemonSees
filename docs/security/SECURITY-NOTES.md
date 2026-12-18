@@ -1,7 +1,7 @@
 # LemonSees — Security design notes
 
-**Product class:** PSB-B (Security ops / infrastructure) under the Altumptic Product Security Baseline v1.0.
-**Applies to:** LemonSees 3.1.x (engine, web UI, Electron desktop app, optional agent).
+**Product class:** PSB-B (Security ops / infrastructure) under Strata 1.1, the Altumptic Product Security Baseline ([self-assessment](../compliance/STRATA.md)).
+**Applies to:** LemonSees 3.8.x (engine, web UI, Electron desktop app, optional agent).
 **Audit status:** `AUDIT:NONE` — no independent security audit has been performed yet.
 
 This note describes what LemonSees trusts, which primitives it uses, where keys live, and what it does **not** protect.
@@ -25,7 +25,7 @@ Plain language, no marketing. If something here is wrong, please report it — s
                                      network starts here (UNTRUSTED)      │
                       ┌───────────────────────────────────────────────────┼──────────┐
                       ▼                                                   ▼          ▼
-            Your Linux servers (SSH)                         Optional third parties   Proxy/Tor
+            Your servers (SSH)                               Optional third parties   Proxy/Tor
             — authenticated by pinned host key              (only if you enable them):
             — output is parsed as untrusted text            geo-IP, integrations, uptime URLs
 ```
@@ -42,7 +42,7 @@ Plain language, no marketing. If something here is wrong, please report it — s
 | Purpose | Primitive | Where |
 |---|---|---|
 | Secrets at rest | **AES-256-GCM**, 96-bit random IV, 128-bit tag, versioned `enc:v1:` format | `server/vault.js` |
-| Vault key | 256-bit random key; stored by **Electron safeStorage** (DPAPI / Keychain / libsecret) on desktop, derived with **scrypt** from `LEMONSEES_MASTER_KEY` on servers, or a 0600 key file as fallback | `server/vault.js`, `electron/main.js` |
+| Vault key | 256-bit random key; stored by **Electron safeStorage** (DPAPI / Keychain / libsecret) on desktop, derived with **scrypt** (N=2¹⁷, r=8, p=1, random 16-byte salt per installation) from `LEMONSEES_MASTER_KEY` on servers, or a 0600 key file as fallback | `server/vault.js`, `electron/main.js` |
 | Encrypted backups | **scrypt** (N=2¹⁵, r=8, p=1) → **AES-256-GCM**, versioned format | `server/vault.js` |
 | Integrity monitoring (FIM) | **SHA-256** of file content + mode/owner | `server/fim.js` |
 | Host-key pinning | **SHA-256** fingerprint, trust on first use | `server/ssh.js` |
@@ -61,7 +61,7 @@ SSH library negotiate legacy algorithms for old servers — that is an explicit,
 | SSH passwords, key passphrases, DB passwords, proxy passwords, integration tokens/API keys | config dir | **encrypted** (AES-256-GCM), file mode 0600 |
 | SSH private keys | wherever you keep them | LemonSees stores only the **path**, never the key |
 | Incidents, audit log, FIM baselines | config dir | **encrypted** (AES-256-GCM, format `LSENC2`, file name authenticated), file mode 0600, dir 0700. The audit log is encrypted line by line and keeps its hash chain. |
-| Hosts, rules, monitors | config dir | file mode 0600, dir 0700 — not encrypted (secrets inside them are) |
+| Hosts, databases, network, integrations, rules, monitors, agents, settings, attestations, metric history | config dir | **encrypted** (the same format) since 3.8; secrets inside them are encrypted a second time. Files written by older versions are sealed on first start |
 | SSH hygiene: parsed key inventory (fingerprints, comments, account names), expected-keys list | config dir (`ssh-hygiene.json`) | **encrypted** like the incidents, file mode 0600. Raw `authorized_keys` text is **not** stored; exports mask key comments by default. |
 | UI preferences | browser localStorage | no secrets |
 | Telemetry to Altumptic | — | **none** (`NO-TELEMETRY`) |
@@ -79,6 +79,11 @@ Secrets never appear in logs, API responses (masked as `••••••`), ba
 | Integrations (Datadog, Slack, Wazuh…) | forward / import alerts | only those you configure |
 
 All of the above honour the proxy / Tor route and the kill switch.
+
+**Reliability.** Files are written atomically (temporary file, `fsync`, rename) and the previous version is kept as
+`*.bak`, encrypted the same way. A damaged or missing file is restored from it; a file that cannot be opened is set aside,
+never replaced with an empty one; a damaged vault key stops the start. Such events are shown under *Security & network*.
+The previous version also means that a secret you change stays (encrypted) in `*.bak` until the next save of that file.
 
 **Erasing everything.** *Settings → Backup → Erase all data* removes every file LemonSees created in the configuration
 directory (data, generated TLS certificate, then the vault key) after a typed confirmation, and restarts or stops the
@@ -123,7 +128,7 @@ files are encrypted and the key is destroyed, what remains is unreadable without
   Limits that remain: the protection is only as strong as the key. With the key in a file next to the data (web mode,
   portable build) an attacker who can read the config directory gets both; use the OS keychain (installed desktop app) or
   `LEMONSEES_MASTER_KEY`. Plaintext copies written by older versions are overwritten in place, which does not guarantee they
-  are gone from the disk (use full-disk encryption). Hosts, rules and monitors files are not encrypted (their secrets are).
+  are gone from the disk (use full-disk encryption). Since 3.8 every data file is encrypted.
   Old versions cannot read the new files: downgrading needs a restore from backup.
 * **EX-002 (closed in v3.6.0-rc.1):** `style-src` no longer allows `unsafe-inline`. Trusted Types are enforced with no policy at all (`trusted-types 'none'`): the UI uses no HTML or script sinks, and the browser blocks any attempt.
 * **EX-003:** Windows builds are **not Authenticode-signed**; verify via SHA256SUMS + Sigstore signature + build
@@ -131,7 +136,14 @@ files are encrypted and the key is destroyed, what remains is unreadable without
 * **SSH hygiene is a beta feature, not yet validated on a real fleet.** It runs read-only commands (some through `sudo -n` when that works without a password), evaluates only the global `sshd` scope, and covers only the default `authorized_keys` files. Change alerts and the suspicious-login alert were run on one real host (Kali, OpenSSH 10.3, see VALIDATION.md); other distributions are not yet validated. Suspicious-login counts are per address, not per person (NAT can cause false alarms; the address allow-list in Settings removes known ones). See [features/ssh-hygiene.md](../features/ssh-hygiene.md#known-limits).
 * **Suspicious-login alerts count failures per address, not per person.** A shared (NAT) address or automation with wrong credentials can cause a false alarm. The threshold is configurable (default 10), internal addresses and key logins rank lower, and addresses or networks can be put on an allow-list in Settings (it hides only the incident, not the log). Without the Rust core a JavaScript twin does the same work.
 * **Host import reads `~/.ssh/config` of the machine that runs the engine**, not of the analyst's own computer when the web UI is used remotely. The path is fixed, key files are only checked for existence, and the file is size- and line-limited. `Include`, `Match`, `ProxyCommand` and `%`-token substitutions are not supported and are reported instead of being imported silently.
-* Targets must be **Linux** with a POSIX shell; Windows/macOS endpoints are not monitored.
+* **EX-004 (closed in 3.8):** with `LEMONSEES_MASTER_KEY` the vault key used one salt for every installation. It is now random
+  per installation; data sealed with the old salt still opens and is sealed again.
+* **An older encrypted file can be put back.** The file name is authenticated, the age is not: someone who can write to the
+  data directory could restore a genuine earlier version (for example from `*.bak`). The audit chain shows gaps inside the
+  log, not the replacement of the whole file.
+* Targets are Linux, Windows, macOS, FreeBSD and OpenBSD with an SSH server. On Windows, an account that is not an
+  administrator cannot read the Security event log, BitLocker and some other settings; those answers are *unknown*.
+  NetBSD is recognised but was never tested.
 * FIM is **periodic** (every sweep, default 5 min), not real-time (no inotify/auditd agent).
 * MITRE ATT&CK mapping of LemonSees' own incidents is **heuristic** (category keywords). Wazuh-imported alerts keep
   Wazuh's own MITRE IDs.

@@ -15,6 +15,7 @@ import {
   MapPlot,
   EmptyState,
   StatusDot,
+  Notice
 } from "@/components/ui";
 import { Treemap } from "@/components/charts2";
 import { MiniTrend } from "@/components/charts";
@@ -117,6 +118,11 @@ export default function ThreatsPage() {
         <Panel><div className="mono py-10 text-center text-[14.5px] text-[var(--danger)]">{err}</div></Panel>
       ) : data ? (
         <div className="space-y-6">
+          {data.source && data.source !== "ok" && (
+            <Notice title={data.source === "denied" ? t("Журнал входів недоступний") : t("Видно лише частину журналів входу")}>
+              {host?.metrics?.os === "windows" ? t("Щоб бачити спроби входу, обліковий запис має входити до групи «Читачі журналу подій» (Event Log Readers) або бути адміністратором. Нуль нижче не означає, що атак немає.") : t("Щоб бачити спроби входу, обліковий запис має входити до групи adm чи systemd-journal або мати sudo без пароля. Нуль нижче не означає, що атак немає.")}
+            </Notice>
+          )}
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <Kpi label={t("Атак (48 год)")} value={data.total.toLocaleString()} icon={Crosshair} tone={data.total > 1000 ? "critical" : data.total > 100 ? "warning" : "ok"} sub={t("невдалих спроб")} />
             <Kpi label={t("Унікальних IP")} value={data.uniqueIps} icon={Globe} tone="neutral" sub={t("джерел атак")} />
@@ -166,14 +172,6 @@ export default function ThreatsPage() {
               )}
             </Panel>
 
-            {/* Карта-дерево країн */}
-            {data.countries.length > 1 && (
-              <Panel className="xl:col-span-3">
-                <SectionHeader icon={Globe} title={t("Частка країн у спробах")} sub={t("Площа — кількість невдалих входів")} />
-                <Treemap items={data.countries.slice(0, 14).map((c) => ({ label: `${flag(c.cc)} ${c.country || c.cc}`, value: c.count }))} height={240} />
-              </Panel>
-            )}
-
             {/* Країни */}
             <Panel>
               <SectionHeader icon={Globe} title={t("Географія атак")} />
@@ -196,6 +194,14 @@ export default function ThreatsPage() {
                 </ul>
               )}
             </Panel>
+
+            {/* Карта-дерево країн */}
+            {data.countries.length > 1 && (
+              <Panel className="xl:col-span-3">
+                <SectionHeader icon={Globe} title={t("Частка країн у спробах")} sub={t("Площа — кількість невдалих входів")} />
+                <Treemap items={data.countries.slice(0, 14).map((c) => ({ label: `${flag(c.cc)} ${c.country || c.cc}`, value: c.count }))} height={240} />
+              </Panel>
+            )}
 
             {/* Підозрілі входи: успіх після серії невдалих */}
             {data.suspects && data.suspects.length > 0 && (

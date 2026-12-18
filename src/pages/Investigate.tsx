@@ -44,7 +44,7 @@ export default function InvestigatePage() {
             value={ip}
             onChange={(e) => setIp(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && run()}
-            placeholder="напр. 91.92.47.35"
+            placeholder={t("напр. 91.92.47.35")}
             className="mono flex-1 rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[14.5px] outline-none focus:border-[var(--hairline-strong)] focus:ring-1 focus:ring-[var(--ring)]"
           />
           <PrimaryButton onClick={run} disabled={loading}><Search className="h-3 w-3" /> {loading ? t("Шукаю…") : t("Дослідити")}</PrimaryButton>

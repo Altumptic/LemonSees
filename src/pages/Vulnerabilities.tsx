@@ -17,6 +17,7 @@ import {
   scoreTone,
   toneColor,
   StatusDot,
+  Notice,
 } from "@/components/ui";
 import { Donut, Radar, SEV_COLOR } from "@/components/charts";
 const SEV_TXT: Record<string, string> = { critical: "Критичні", high: "Високі", medium: "Середні", low: "Низькі", info: "Інфо" };
@@ -88,6 +89,11 @@ export default function VulnerabilitiesPage() {
         <Panel><div className="mono py-10 text-center text-[14.5px] text-[var(--danger)]">{err}</div></Panel>
       ) : data ? (
         <div className="space-y-6">
+          {!!data.unknownCount && (
+            <Notice title={`${t("Не вдалося перевірити")}: ${data.unknownCount}`}>
+              {data.admin === false ? t("Обліковий запис не має прав адміністратора на хості, тому частину налаштувань не видно. На оцінку це не впливає.") : t("Ці перевірки не враховані в оцінці. Вони позначені «невідомо» у повному списку.")}
+            </Notice>
+          )}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
             <Panel>
               <div className="flex items-center gap-5">
@@ -154,14 +160,14 @@ export default function VulnerabilitiesPage() {
               }
             />
             {rows.length === 0 ? (
-              <div className="py-8 text-center text-[14.5px] text-muted-foreground">{t("Вразливостей не знайдено. Хост добре налаштовано.")}</div>
+              <div className="py-8 text-center text-[14.5px] text-muted-foreground">{t("Серед виконаних перевірок проблем не виявлено.")}</div>
             ) : (
               <div className="overflow-hidden rounded-lg border border-[var(--hairline)]">
                 {rows.map((f) => (
                   <div key={f.id} className="border-b border-[var(--hairline)] last:border-0">
                     <button onClick={() => setOpen(open === f.id ? null : f.id)} className="grid w-full grid-cols-12 items-center gap-3 px-4 py-2.5 text-left hover:bg-[color-mix(in_oklab,var(--foreground)_2%,transparent)]">
                       <div className="col-span-6 min-w-0">
-                        <div className="truncate text-[14.5px]">{f.title}</div>
+                        <div className="truncate text-[14.5px]">{f.status === "vuln" ? `${t("Не виконано")}: ` : ""}{t(f.title)}</div>
                         <div className="mono truncate text-[12px] text-muted-foreground">{f.detail}</div>
                       </div>
                       <div className="col-span-2"><span className="text-[12px] text-muted-foreground font-medium">{t(f.categoryLabel)}</span></div>

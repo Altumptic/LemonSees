@@ -1,6 +1,6 @@
 {
   "name": "lemonsees",
-  "version": "3.7.0",
+  "version": "3.8.0-rc.1",
   "description": "LemonSees by Altumptic — agentless SOC platform over SSH: SIEM, EDR, FIM, NDR, MITRE ATT&CK, SOAR, GRC, Wazuh/Datadog integrations, optional agents, proxy/Tor routing with kill switch and encrypted secrets. Web app or portable desktop app for Windows and Linux.",
   "author": {
     "name": "Altumptic",
@@ -67,7 +67,9 @@
     "world-dots": "node scripts/world-dots.mjs",
     "test": "node --test \"test/**/*.test.js\"",
     "audit:prod": "npm audit --omit=dev --audit-level=critical",
-    "promo": "electron scripts/promo.cjs promo-out"
+    "promo": "electron scripts/promo.cjs promo-out",
+    "version:check": "node scripts/check-version.mjs",
+    "check": "node server/cli.js"
   },
   "build": {
     "appId": "com.altumptic.lemonsees",
@@ -145,7 +147,7 @@
     "npmRebuild": false
   },
   "dependencies": {
-    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/newsreader": "^5.3.1",
     "@fontsource-variable/outfit": "^5.3.1",
     "@fontsource-variable/syne": "^5.3.1",
@@ -153,9 +155,9 @@
     "@xterm/xterm": "^6.0.0",
     "express": "^5.3.0",
     "ioredis": "^6.1.1",
-    "lucide-react": "^1.89.0",
+    "lucide-react": "^1.94.0",
     "mongodb": "^7.10.0",
-    "mysql2": "^3.26.4",
+    "mysql2": "^3.27.0",
     "pg": "^8.23.1",
     "react": "^19.2.0",
     "react-dom": "^19.3.1",
@@ -163,11 +165,11 @@
     "sql.js": "^1.17.0",
     "ssh2": "^1.16.0",
     "undici": "^6.29.2",
-    "ws": "^8.23.1"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
@@ -189,5 +191,8 @@
   },
   "engines": {
     "node": ">=22.12"
+  },
+  "bin": {
+    "lemonsees-check": "server/cli.js"
   }
 }

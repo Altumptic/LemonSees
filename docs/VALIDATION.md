@@ -1,9 +1,30 @@
 # Validation on real servers
 
-This page records how LemonSees behaves on real Linux servers. It is the evidence behind the claims in the README.
+This page records how LemonSees behaves on real systems. It is the evidence behind the claims in the README.
 
-**Status: one real host so far** (2026-12-02, below). That is one distribution and one OpenSSH version: treat claims
-about other systems as unverified until more runs are recorded.
+**Status:** two real hosts run by hand (Kali Linux, Windows 11) and, in CI, throw-away machines with Windows Server 2022
+and 2025, macOS, Ubuntu, FreeBSD and OpenBSD, plus nine more Linux distributions and busybox in containers. **No production fleet yet.**
+
+## Automatic validation in CI
+
+[`scripts/validate-host.mjs`](../scripts/validate-host.mjs) runs the real collectors on each system and compares the
+answers with an independent source (Node's `os` module or the container's own tools, its own hash of a file, a file it changes on purpose): memory, processors, uptime,
+disks, the checks, processes, autostart, connections, file integrity, login log, log tail, custom rule, hygiene scan and
+database search. It runs on every pull request.
+
+| System | Where | What it found the first time (all fixed) |
+|---|---|---|
+| Windows Server 2022, 2025 | GitHub runner | File hashing failed when PowerShell 7 modules were on the path; the database search ran out of time |
+| Windows 11 Home | a real computer | Built-in PowerShell aliases hid two helper functions |
+| macOS (Apple silicon) | GitHub runner | Wrong uptime |
+| FreeBSD | virtual machine | Wrong uptime; kernel idle threads listed as busy processes |
+| OpenBSD | virtual machine | Memory shown as 0 |
+| Ubuntu | GitHub runner | nothing |
+| Debian 12 and 13, Ubuntu 24.04, Rocky 9, Fedora, Alpine, Arch, openSUSE Leap 15.6, Amazon Linux 2023, busybox | containers | No system name on busybox |
+
+What this does **not** prove: containers have no init system, no login log and no `sshd`, so on those distributions only
+metrics, files, processes and the checks that need no service were exercised. The runs execute the scripts locally, not
+over SSH. Attack detection on Windows, macOS and BSD is tested with recorded and generated log lines, not with a real attack.
 
 ## Method
 

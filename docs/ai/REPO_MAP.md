@@ -43,57 +43,70 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `docs/compliance/ISO27001.md` | ISO/IEC 27001:2022 Annex A: alignment table |
 | `docs/compliance/NIS2.md` | NIS2 (Directive (EU) 2022/2555): what LemonSees can support |
 | `docs/compliance/README.md` | Standards and regulations: where LemonSees stands |
+| `docs/compliance/STRATA.md` | Strata 1.1: where LemonSees stands |
 | `docs/features/ssh-hygiene.md` | SSH hygiene across the fleet |
 | `docs/legal/PRIVACY.md` | Privacy |
 | `docs/legal/TRADEMARKS.md` | Names and logos |
 | `docs/security/RELEASE-NOTES-FOOTER.md` | ## Verify this release |
 | `docs/security/SECURITY-NOTES.md` | LemonSees — Security design notes |
 | `docs/security/THREAT-MODEL.md` | LemonSees — Threat model (short) |
+| `docs/security/TOR.md` | Tor and concealment |
 | `docs/security/VERIFY.md` | Verify a LemonSees release |
 | `electron/main.js` | LemonSees by Altumptic — десктопна SOC-оболонка для Windows і Linux. |
 | `package.json` |  |
 | `scripts/build-core.mjs` | Збірка Rust-ядра у WebAssembly → server/core/lemonsees_core.wasm (+ .sha256). |
 | `scripts/build-info.mjs` | Пише server/build-info.json (коміт і час збірки) перед пакуванням. Викликається в CI; локально не потрібен |
+| `scripts/check-version.mjs` | Strata 1.1: one version number across tag, package, lockfile and changelog; the build fails if they differ. |
 | `scripts/gen-repo-map.mjs` | Генерує docs/ai/REPO_MAP.md: файл → однорядковий опис (перший коментар/doc-рядок) + розмір. |
 | `scripts/gen-third-party.mjs` | Перелік сторонніх ліцензій. |
 | `scripts/promo-overlay.js` | Оверлей «режисера» для промо-ролику LemonSees by Altumptic. |
 | `scripts/promo.cjs` | LemonSees by Altumptic — промо-ролик із ЖИВОГО застосунку (демо-режим), без монтажу картинок. |
 | `scripts/render.cjs` | LemonSees by Altumptic — генератор графіки через офскрін-рендер Electron. |
+| `scripts/validate-host.mjs` | Runs the REAL collectors against a real system and compares their answers with independent sources. No SSH and no mocks: |
 | `scripts/world-dots.mjs` | Генерує src/lib/worldDots.ts — крапкову маску суші (equirectangular) для карти атак. |
 | `server/agent.js` | Опційний агент LemonSees: легкий POSIX-sh колектор (лише читання, без root, без демонів). |
+| `server/alertlang.js` | Мова текстів, які двигун пише сам: інциденти, їхні подробиці й сповіщення в інтеграції (Slack, Telegram, пошта чергового). |
 | `server/allowlist.js` | Білий список адрес для сповіщень про підозрілі входи: окрема адреса або мережа (CIDR), IPv4 чи IPv6. |
 | `server/auth.js` | Доступ у веб-режимі. Якщо задано LEMONSEES_TOKEN — усі /api та /ws вимагають сесії. |
 | `server/authfallback.js` | Запасний пошук підозрілих входів на JavaScript — коли Rust-ядро недоступне (немає .wasm, LEMONSEES_CORE=off, збій модуля). |
 | `server/buildinfo.js` | Версія збірки (PSB versioning §1.4–1.5): одна правда для `--version`, `/api/info` і екрана «Про програму». |
-| `server/collector.js` | Збирач метрик: один exec на цикл. |
-| `server/compliance.js` | Комплаєнс: автоматичні контролі (CIS-подібні) перевіряються по SSH, |
-| `server/config.js` | Зберігання списку хостів у config/hosts.json поряд із програмою. |
+| `server/checks.js` | Єдиний перелік перевірок стану хоста: постура, вразливості й комплаєнс беруть результати звідси, тож не можуть суперечити одне одному. |
+| `server/cli.js` | Headless CLI: `lemonsees check <host/all>` для cron і CI. Лише клієнт вже запущеного двигуна (HTTP API), нічого не пише на хости. |
+| `server/collector.js` | Збирач метрик: один exec на цикл. Linux, macOS, BSD — sh; Windows — PowerShell (див. platform.js). |
+| `server/compliance.js` | Комплаєнс: автоматичні контролі (CIS-подібні) перевіряються по SSH, ручні (governance) атестує аналітик, стан зберігається локально. |
+| `server/config.js` | Дані й налаштування LemonSees у каталозі конфігурації: усі файли зашифровані й записуються атомарно (server/store.js). |
 | `server/core/index.js` | Фасад Rust-ядра (WebAssembly). Усі гарячі шляхи (аналіз auth-журналів, правила, FIM-diff) викликаються звідси. |
 | `server/db.js` | Робота з базами даних через SSH-тунель (local port forwarding). |
-| `server/edr.js` | EDR: телеметрія кінцевої точки по SSH — процеси та механізми персистентності. |
+| `server/edr.js` | EDR: телеметрія кінцевої точки по SSH — процеси та механізми автозапуску (персистентності). Linux, macOS, BSD, Windows. |
 | `server/engines.js` | Реєстр рушіїв БД. family визначає, який адаптер використовує сервер: |
 | `server/extensions.js` | Розширення двигуна LemonSees 3.1: мережа/приватність, інтеграції (у т.ч. Wazuh), агенти, власні правила. |
-| `server/fim.js` | FIM — контроль цілісності критичних файлів по SSH (як syscheck у Wazuh, але без агента). |
+| `server/facts.js` | Факти про стан безпеки хоста: один збір для постури, вразливостей і комплаєнсу. Лише читання. |
+| `server/fim.js` | FIM — контроль цілісності критичних файлів по SSH (як syscheck у Wazuh, але без агента). Linux, macOS, BSD, Windows. |
 | `server/geoip.js` | Гео-IP збагачення адрес атакуючих — OPT-IN (PSB P2 «least data»). |
 | `server/guard.js` | Захист периметра двигуна (PSB §5.1, §5.3): |
+| `server/health.js` | Сповіщення про стан хоста: процесор, памʼять, диск, inode, swap і втрата звʼязку. Чиста логіка без вводу-виводу (test/health.test.js). |
+| `server/history.js` | Історія метрик: останні виміри як є, далі хвилинні й 15-хвилинні інтервали. Для інтервалу зберігаються середнє і МАКСИМУМ: |
 | `server/hygiene.js` | SSH-гігієна парку (docs/features/ssh-hygiene.md): ефективні налаштування sshd, ключі в authorized_keys з відбитками, |
 | `server/hygienealerts.js` | Сповіщення про ЗМІНИ SSH-гігієни: новий ключ в authorized_keys і погіршення налаштувань sshd між двома сканами одного хоста. |
 | `server/index.js` | LemonSees by Altumptic — двигун SOC-платформи. |
 | `server/integrations.js` | Інтеграції LemonSees — повністю опційні: без них продукт працює автономно. |
+| `server/logs.js` | Журнали хоста: перегляд хвоста (сторінка «Події») і рядки для власних правил виявлення. Лише читання. |
 | `server/netops.js` | NDR та утиліти аналітика: активні зʼєднання, мережеві інструменти (dig/whois/ping/…), |
 | `server/netproxy.js` | Мережевий шар приватності: SOCKS5 / HTTP CONNECT проксі (VPN-шлюз, Tor, корпоративний проксі) |
-| `server/security.js` | Збір постури безпеки хоста по SSH (агентлес). Один exec на запит. |
+| `server/platform.js` | Платформний шар: яка ОС на хості та як безпечно виконати там скрипт лише для читання. |
+| `server/security.js` | Постура безпеки хоста по SSH (агентлес): порти, сесії, невдалі входи, брандмауер, оновлення, sshd. |
 | `server/ssh.js` | SSH-пул: одне тривале з'єднання на хост (multiplexing), |
 | `server/sshconfig.js` | Імпорт хостів з ~/.ssh/config (лише читання, лише на запит аналітика). |
 | `server/sshfallback.js` | JavaScript-близнюк `core/lemonsees-core/src/ssh.rs`: розбір хоста (крок 1) і оцінка парку (крок 2) для SSH-гігієни без Rust-ядра. |
+| `server/store.js` | Надійне зашифроване сховище файлів даних. Три гарантії: |
 | `server/suspects.js` | Автоматичні інциденти про «підозрілий вхід»: успішний вхід з адреси, яка перед тим багато разів невдало намагалась. |
 | `server/terminal.js` | Інтерактивний термінал (/ws/term): міст між WebSocket і SSH-shell. |
-| `server/threats.js` | Threat intelligence: аналіз auth.log / journald на предмет SSH-атак. |
+| `server/threats.js` | Threat intelligence: невдалі й успішні входи на хост (sshd у journald, auth.log, unified log; RDP, SMB і OpenSSH на Windows). |
 | `server/tls.js` | HTTPS для веб-режиму: власний сертифікат (LEMONSEES_TLS_CERT / LEMONSEES_TLS_KEY) |
 | `server/updates.js` | Ручна перевірка оновлень (CRA Annex I 2(c): користувача можна повідомити про оновлення безпеки). |
 | `server/uptime.js` | Uptime-моніторинг сайтів/ендпоінтів. HTTP-перевірки з двигуна (fetch), |
 | `server/vault.js` | Сховище секретів: AES-256-GCM для паролів, passphrase, токенів інтеграцій у конфігу. |
-| `server/vulns.js` | Аналіз вразливостей: config/exposure-скан хоста по SSH (у стилі легкого Lynis). |
+| `server/vulns.js` | Аналіз вразливостей: конфігурація, експозиція та стан патчів хоста (у стилі легкого Lynis). Linux, macOS, BSD, Windows. |
 | `src/App.tsx` |  |
 | `src/components/Brand.tsx` | Знак LemonSees (by Altumptic): лимон-«око» на глиняному тлі. |
 | `src/components/CommandPalette.tsx` |  |
@@ -108,10 +121,11 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/lib/demo.ts` | Демо-режим: повністю локальний «двигун» з правдоподібними даними. |
 | `src/lib/demoExt.ts` | Демо-дані для модулів 3.1: мережа/приватність, інтеграції, Wazuh, правила, агенти. |
 | `src/lib/engines.ts` | Клієнтський реєстр рушіїв БД (дзеркало server/engines.js). |
+| `src/lib/health.ts` | Назва активної тривоги про стан хоста: "disk:/data" → «Диск /data». |
 | `src/lib/i18n.ts` | Легка i18n: ключ — український рядок, словники — переклади. |
 | `src/lib/intent.ts` | Наміри через хеш: #/infra/hosts?new — сторінка відкриває форму створення. |
 | `src/lib/settings.ts` |  |
-| `src/lib/types.ts` |  |
+| `src/lib/types.ts` | Пороги сповіщень про стан; 0 — перевірку вимкнено. У хоста — лише поля, що відрізняються від загальних. |
 | `src/lib/worldDots.ts` | Згенеровано scripts/world-dots.mjs — не редагувати вручну. |
 | `src/main.tsx` |  |
 | `src/nav.ts` |  |
@@ -124,14 +138,14 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/pages/Dashboard.tsx` |  |
 | `src/pages/Database.tsx` |  |
 | `src/pages/Endpoints.tsx` |  |
-| `src/pages/Events.tsx` |  |
+| `src/pages/Events.tsx` | Типові журнали кожної ОС. `journal` — системний журнал (journald або unified log), `eventlog:` — журнал подій Windows. |
 | `src/pages/Fim.tsx` |  |
 | `src/pages/Hosts.tsx` |  |
 | `src/pages/Hygiene.tsx` | Локалізовані назви й поради за кодом знахідки. Невідомий код показує англійський текст з ядра. |
 | `src/pages/Incidents.tsx` |  |
 | `src/pages/Integrations.tsx` |  |
 | `src/pages/Investigate.tsx` |  |
-| `src/pages/Metrics.tsx` |  |
+| `src/pages/Metrics.tsx` | Невідоме значення показується прочерком, а не нулем |
 | `src/pages/Mitre.tsx` |  |
 | `src/pages/Networks.tsx` |  |
 | `src/pages/Persistence.tsx` |  |
@@ -157,6 +171,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/auth.test.js` | Авторизація веб-режиму: без сесії — 401, неправильний токен — 401, обмеження спроб — 429. |
 | `test/authfallback-nocore.test.js` | Підозрілі входи БЕЗ Rust-ядра: сповіщення не повинні від нього залежати. |
 | `test/authfallback.test.js` | JS-відповідник пошуку підозрілих входів (server/authfallback.js) мусить поводитись так само, як Rust-ядро. |
+| `test/cli.test.js` |  |
 | `test/core.test.js` | Тести Rust-ядра (WASM) та його інтеграції. Якщо .wasm не зібрано (npm run build:core) — тести ядра пропускаються, |
 | `test/csp.test.js` | CSP (PSB §5.1): жодного 'unsafe-inline' ні для скриптів, ні для стилів; nonce для стилів випадковий на кожну відповідь. |
 | `test/erase.test.js` | «Стерти всі дані» (CRA Annex I 2(m), GDPR ст. 17) і видалення старих закритих інцидентів (GDPR ст. 5(1)(e)). |
@@ -165,6 +180,8 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/hygiene-nocore.test.js` | Ті самі наскрізні сценарії гігієни (скан → порівняння → інциденти → планувальник), але БЕЗ Rust-ядра. |
 | `test/hygiene.test.js` | SSH-гігієна: серверна частина (docs/features/ssh-hygiene.md). Тести ядра, що потребують .wasm, пропускаються без нього. |
 | `test/hygienealerts.test.js` | Сповіщення про зміни SSH-гігієни: що вважається зміною, яка серйозність, і головне: коли порівнювати НЕ можна. |
+| `test/platform.test.js` | Різні ОС: гарантія «лише читання» для ВСІХ скриптів, розбір виводу, чесне «невідомо». Справжні системи перевіряє scripts/validate-host.mjs. |
+| `test/reliability.test.js` | Надійність даних аналітика: атомарний запис, відновлення з попередньої копії, ключ сховища, повна копія; сповіщення про стан і історія. |
 | `test/security.test.js` | Негативні тести безпеки (PSB §7): fail-closed, цілісність шифрування, Host/Origin, розбір недовіреного вводу. |
 | `test/sshconfig.test.js` | Імпорт з ~/.ssh/config: семантика OpenSSH, безпека читання, стійкість до сміття. |
 | `test/sshdjournal.test.js` | Регресія, знайдена на справжньому хості (Kali, OpenSSH 10.3, лише journald): з OpenSSH 9.8 події входу пише процес |

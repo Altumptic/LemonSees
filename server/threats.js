@@ -1,51 +1,11 @@
-// Threat intelligence: аналіз auth.log / journald на предмет SSH-атак.
-// Один прохід awk агрегує топ IP атакуючих, цільові логіни та успішні входи.
+// Threat intelligence: невдалі й успішні входи на хост (sshd у journald, auth.log, unified log; RDP, SMB і OpenSSH на Windows).
+// Рядки забираються з хоста, а рахує їх локально Rust-ядро (без нього — JS).
 import { geoLookup } from "./geoip.js";
 import { core } from "./core/index.js";
 import { loadSoc } from "./config.js";
 import { isAllowed } from "./allowlist.js";
-import { findSuspects } from "./authfallback.js";
-
-// Запасний шлях без ядра. Як і у rawScript, джерело одне (journald, інакше файли), щоб не рахувати подію двічі.
-const SCAN = String.raw`LANG=C
-{ J=$(timeout 15 journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --since "48 hours ago" --no-pager 2>/dev/null); if [ -n "$J" ]; then printf '%s\n' "$J"; else cat /var/log/auth.log /var/log/secure 2>/dev/null; fi; } | awk '
-/Failed password|authentication failure|Invalid user/ { if (match($0, /from [0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/)) { ip=substr($0,RSTART+5,RLENGTH-5); fip[ip]++; tot++ } }
-/Invalid user/ { if (match($0, /Invalid user [A-Za-z0-9._-]+/)) { u=substr($0,RSTART+13,RLENGTH-13); usr[u]++ } }
-/Accepted / { if (match($0, /from [0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/)) { a=substr($0,RSTART+5,RLENGTH-5); acc[a]++ } }
-END {
-  print "@@FAILED@@"; for (i in fip) print fip[i], i;
-  print "@@USERS@@"; for (u in usr) print usr[u], u;
-  print "@@ACCEPTED@@"; for (a in acc) print acc[a], a;
-  print "@@TOTAL@@"; print tot+0;
-  print "@@END@@";
-}'`;
-
-function sections(text) {
-  const s = {};
-  let cur = null;
-  for (const raw of text.split("\n")) {
-    const line = raw.replace(/\r$/, "").trim();
-    const m = line.match(/^@@([A-Z]+)@@$/);
-    if (m) {
-      cur = m[1];
-      s[cur] = [];
-    } else if (cur && line) {
-      s[cur].push(line);
-    }
-  }
-  return s;
-}
-
-function pairs(lines = [], limit = 100) {
-  return lines
-    .map((l) => {
-      const sp = l.indexOf(" ");
-      return sp > 0 ? { count: parseInt(l.slice(0, sp), 10) || 0, value: l.slice(sp + 1).trim() } : null;
-    })
-    .filter(Boolean)
-    .sort((a, b) => b.count - a.count)
-    .slice(0, limit);
-}
+import { findSuspects, parseLineTime } from "./authfallback.js";
+import { osOf, runPsText, isBsd, SH_PRELUDE } from "./platform.js";
 
 const AUTH_PATTERN = "sshd.*(Failed |Invalid user |Accepted |authentication failure)";
 
@@ -60,13 +20,62 @@ const AUTH_PATTERN = "sshd.*(Failed |Invalid user |Accepted |authentication fail
 export function rawScript({ hours = 48, maxLines = 400000, files = "/var/log/auth.log /var/log/secure", journal } = {}) {
   const h = Math.max(1, Math.min(168, Math.floor(Number(hours)) || 48));
   const n = Math.max(1000, Math.min(1_000_000, Math.floor(Number(maxLines)) || 400000));
-  const j = journal ?? `timeout 20 journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --since "${h} hours ago" --no-pager -o short-iso 2>/dev/null`;
+  const j = journal ?? `$S timeout 20 journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --since "${h} hours ago" --no-pager -o short-iso 2>/dev/null`;
   return [
-    "LANG=C",
+    SH_PRELUDE.trimEnd(),
     'echo "@@NOW@@ $(date +%s) $(date +%z)"',
+    // Чи маємо право бачити журнал sshd. Без прав journalctl мовчки віддає порожньо, і «0 атак» означало б «не бачу», а не «тихо»
+    `R=denied; { priv || id -Gn | grep -qwE 'adm|systemd-journal|wheel'; } && R=ok; for f in ${files}; do [ -r "$f" ] && R=ok; done; echo "@@SRC@@ $R"`,
     `J=$( ${j} | grep -aE '${AUTH_PATTERN}' | tail -n ${n} )`,
-    `if [ -n "$J" ]; then printf '%s\\n' "$J"; else tail -q -n ${n} ${files} 2>/dev/null | grep -aE '${AUTH_PATTERN}'; fi`,
+    `if [ -n "$J" ]; then printf '%s\\n' "$J"; else $S tail -q -n ${n} ${files} 2>/dev/null | grep -aE '${AUTH_PATTERN}'; fi`,
   ].join("\n");
+}
+
+/** macOS: unified log (потрібен адміністратор). BSD: /var/log/auth.log або authlog. */
+export function bsdAuthScript(os, { hours = 48, maxLines = 400000 } = {}) {
+  const h = Math.max(1, Math.min(168, Math.floor(Number(hours)) || 48));
+  const n = Math.max(1000, Math.min(1_000_000, Math.floor(Number(maxLines)) || 400000));
+  const head = `${SH_PRELUDE}echo "@@NOW@@ $(date +%s) $(date +%z)"\n`;
+  if (os === "darwin")
+    return `${head}{ priv || id -Gn | grep -qw admin; } && echo "@@SRC@@ ok" || echo "@@SRC@@ denied"
+$S log show --style syslog --last ${h}h --predicate 'process == "sshd" OR process == "sshd-session" OR process == "sshd-auth"' 2>/dev/null | grep -aE '${AUTH_PATTERN}' | tail -n ${n}`;
+  return `${head}F=/var/log/auth.log; [ -e "$F" ] || F=/var/log/authlog
+$S test -r "$F" && echo "@@SRC@@ ok" || echo "@@SRC@@ denied"
+$S tail -n ${n} "$F" 2>/dev/null | grep -aE '${AUTH_PATTERN}'`;
+}
+
+/**
+ * Windows: входи з журналу Security (4625 — невдалий, 4624 — успішний; типи 3 «мережа» і 10 «RDP») і журналу OpenSSH.
+ * Події зводяться до рядків того самого вигляду, що й у sshd, тож далі працює той самий аналізатор, що й для Linux.
+ * Імена з події — чужі дані: пробіли й керівні символи в них замінюються, а адресу беремо окремим полем і перевіряємо.
+ * Комп'ютерні акаунти ($) та анонімний вхід пропускаються: це службовий шум домену.
+ */
+export function windowsAuthScript({ hours = 48, maxLines = 50000 } = {}) {
+  const h = Math.max(1, Math.min(168, Math.floor(Number(hours)) || 48));
+  const n = Math.max(1000, Math.min(100_000, Math.floor(Number(maxLines)) || 50000));
+  return String.raw`
+$n=Get-Date; '@@NOW@@ '+[int64](($n.ToUniversalTime()-[datetime]'1970-01-01').TotalSeconds)+' +0000'
+$since=$n.AddHours(-${h}); $src='denied'; $L=New-Object Collections.Generic.List[string]
+function T($d){ $d.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss')+'+0000 host sshd[0]: ' }
+function IpOk($i){ $o=$null; $i -and $i -ne '-' -and [Net.IPAddress]::TryParse($i,[ref]$o) }
+try { $null=Get-WinEvent -LogName Security -MaxEvents 1 -ErrorAction Stop; $src='ok'
+  foreach($e in (Get-WinEvent -FilterHashtable @{LogName='Security';Id=4624,4625;StartTime=$since} -MaxEvents ${n})){
+    $v=$e.Properties; $f=($e.Id -eq 4625)
+    if($f){$t=[int]$v[10].Value;$ip=[string]$v[19].Value;$port=[string]$v[20].Value}else{$t=[int]$v[8].Value;$ip=[string]$v[18].Value;$port=[string]$v[19].Value}
+    if($t -ne 3 -and $t -ne 10){continue}
+    $u=([string]$v[5].Value) -replace '[\s\x00-\x1f]','_'
+    if($u -like '*$' -or $u -eq 'ANONYMOUS_LOGON' -or -not (IpOk $ip)){continue}
+    $ip=$ip -replace '^::ffff:',''
+    if($f){$L.Add((T $e.TimeCreated)+'Failed password for '+$u+' from '+$ip+' port '+$port+' ssh2')}
+    else{$L.Add((T $e.TimeCreated)+'Accepted '+$(if($t -eq 10){'rdp'}else{'network'})+' for '+$u+' from '+$ip+' port '+$port+' ssh2')}
+  } } catch {}
+try { foreach($e in (Get-WinEvent -FilterHashtable @{LogName='OpenSSH/Operational';StartTime=$since} -MaxEvents ${n} -ErrorAction Stop)){
+    $m=([string]$e.Message) -replace '[\r\n]+',' '
+    if($m -match '(Failed |Invalid user |Accepted |authentication failure)'){ $L.Add((T $e.TimeCreated)+($m -replace '^sshd(-session|-auth)?: ','')) } }
+  if($src -ne 'ok'){$src='partial'} } catch {}
+'@@SRC@@ '+$src
+$L.Reverse(); $L -join [char]10
+`;
 }
 
 /** "+0200" → хвилини. */
@@ -77,14 +86,31 @@ function tzMinutes(z) {
 
 /** Розбір виводу rawScript: час сервера, пояс і текст журналу. */
 export function parseRaw(stdout) {
-  const nl = stdout.indexOf("\n");
-  const head = /^@@NOW@@ (\d+) ([+-]\d{4})/.exec(stdout.slice(0, nl < 0 ? 0 : nl));
-  return { nowMs: head ? +head[1] * 1000 : Date.now(), tz: tzMinutes(head?.[2]), text: nl < 0 ? "" : stdout.slice(nl + 1) };
+  let text = stdout.replace(/\r\n/g, "\n");
+  const take = (re) => {
+    const nl = text.indexOf("\n");
+    const m = re.exec(nl < 0 ? text : text.slice(0, nl));
+    if (m) text = nl < 0 ? "" : text.slice(nl + 1);
+    return m;
+  };
+  const head = take(/^@@NOW@@ (\d+) ([+-]\d{4})/);
+  if (!head) {
+    const nl = text.indexOf("\n");
+    text = nl < 0 ? "" : text.slice(nl + 1);
+  }
+  const src = take(/^@@SRC@@ (\w+)/);
+  return { nowMs: head ? +head[1] * 1000 : Date.now(), tz: tzMinutes(head?.[2]), text, source: src?.[1] ?? "ok" };
 }
 
 /** Забирає рядки журналу з хоста разом із годинником і поясом сервера. Кидає помилку, якщо хост не відповів. */
 async function fetchAuthRaw(conn, { hours = 48, maxLines = 400000, timeout = 60000, maxBytes = 64 * 1024 * 1024 } = {}) {
-  const { stdout, truncated } = await conn.exec(rawScript({ hours, maxLines }), { timeout, maxBytes });
+  const os = await osOf(conn);
+  if (os === "windows") {
+    const r = await runPsText(conn, windowsAuthScript({ hours, maxLines }), { timeout: Math.max(timeout, 120000), maxBytes });
+    return { ...parseRaw(r.text), truncated: r.truncated };
+  }
+  const script = os === "darwin" || isBsd(os) ? bsdAuthScript(os, { hours, maxLines }) : rawScript({ hours, maxLines });
+  const { stdout, truncated } = await conn.exec(script, { timeout: os === "darwin" ? Math.max(timeout, 120000) : timeout, maxBytes });
   return { ...parseRaw(stdout), truncated: !!truncated };
 }
 
@@ -95,7 +121,7 @@ async function analyzeAuthLog(conn, opts = {}) {
   const raw = await fetchAuthRaw(conn, opts);
   // Поріг «підозрілого входу» один для сторінки загроз і для планових сповіщень (Налаштування → SOC)
   const rep = core.auth(raw.text, { now_ms: raw.nowMs, tz_offset_min: raw.tz, window_hours: hours, suspect_threshold: loadSoc().suspectThreshold });
-  return rep ? { rep, truncated: raw.truncated } : null;
+  return rep ? { rep, truncated: raw.truncated, source: raw.source } : null;
 }
 
 const collectViaCore = (conn) => analyzeAuthLog(conn);
@@ -130,15 +156,13 @@ export async function collectThreats(conn, { geo = true } = {}) {
     users = rep.users.map((u) => ({ user: u.user, count: u.count }));
     accepted = rep.accepted.map((a) => ({ ip: a.ip, count: a.count, user: a.user, method: a.method, private: a.private }));
     total = rep.total;
-    extra = { suspects: rep.suspects, hourly: rep.hourly, engine: "rust-wasm", truncated: rep.truncated || viaCore.truncated };
+    extra = { suspects: rep.suspects, hourly: rep.hourly, engine: "rust-wasm", truncated: rep.truncated || viaCore.truncated, source: viaCore.source };
   } else {
-    const { stdout } = await conn.exec(SCAN, { timeout: 40000 });
-    const s = sections(stdout);
-    attackers = pairs(s.FAILED, 50).map((p) => ({ ip: p.value, count: p.count, geo: null }));
-    users = pairs(s.USERS, 15).map((p) => ({ user: p.value, count: p.count }));
-    accepted = pairs(s.ACCEPTED, 10).map((p) => ({ ip: p.value, count: p.count }));
-    total = parseInt((s.TOTAL || ["0"])[0], 10) || 0;
-    extra = { suspects: [], hourly: [], engine: "awk" };
+    // Без Rust-ядра: той самий збір, простіший підсумок на JS
+    const raw = await fetchAuthRaw(conn);
+    const r = summarize(raw.text, { nowMs: raw.nowMs, tzOffsetMin: raw.tz });
+    ({ attackers, users, accepted, total } = r);
+    extra = { suspects: findSuspects(raw.text, { nowMs: raw.nowMs, tzOffsetMin: raw.tz, windowHours: 48, threshold: loadSoc().suspectThreshold }), hourly: r.hourly, engine: "js", truncated: raw.truncated, source: raw.source };
   }
 
   if (geo && attackers.length) {
@@ -164,9 +188,56 @@ export async function collectThreats(conn, { geo = true } = {}) {
   return { attackers, users, accepted, countries, total, uniqueIps: attackers.length, at: Date.now(), ...extra };
 }
 
-// Легка перевірка кількості невдалих логінів за 24 год (для монітора автоінцидентів).
+const FAILED_RE = /Failed (?:password|publickey|keyboard-interactive\/pam) for (?:invalid user )?(.*) from (\S+) port /;
+const ACCEPTED_RE = /Accepted (\S+) for (.*) from (\S+) port /;
+
+/** Підсумок журналу за вікно без Rust-ядра: атакуючі, цілі, успішні входи, погодинний розподіл. Рахуються лише рядки «Failed … for». */
+export function summarize(text, { nowMs, tzOffsetMin = 0, windowHours = 48 }) {
+  const att = new Map();
+  const usr = new Map();
+  const acc = new Map();
+  const hourly = new Array(windowHours).fill(0);
+  let total = 0;
+  const from = nowMs - windowHours * 3_600_000;
+  for (const line of text.split("\n")) {
+    const l = line.length > 4096 ? line.slice(0, 4096) : line;
+    const f = FAILED_RE.exec(l);
+    const a = f ? null : ACCEPTED_RE.exec(l);
+    if (!f && !a) continue;
+    const at = parseLineTime(l, { nowMs, tzOffsetMin });
+    if (at === null || at < from || at > nowMs + 300_000) continue;
+    if (f) {
+      total++;
+      const e = att.get(f[2]) ?? { ip: f[2], count: 0, geo: null, firstMs: at, lastMs: at, names: new Set() };
+      e.count++;
+      e.firstMs = Math.min(e.firstMs, at);
+      e.lastMs = Math.max(e.lastMs, at);
+      if (e.names.size < 1000) e.names.add(f[1]);
+      if (att.size < 50_000 || att.has(f[2])) att.set(f[2], e);
+      if (usr.size < 50_000 || usr.has(f[1])) usr.set(f[1], (usr.get(f[1]) || 0) + 1);
+      hourly[Math.min(windowHours - 1, Math.max(0, Math.floor((at - from) / 3_600_000)))]++;
+    } else {
+      const e = acc.get(a[3]) ?? { ip: a[3], count: 0, user: a[2], method: a[1] };
+      e.count++;
+      acc.set(a[3], e);
+    }
+  }
+  const top = (m, n) => [...m.values()].sort((x, y) => y.count - x.count).slice(0, n);
+  return {
+    attackers: top(att, 50).map(({ names, ...e }) => ({ ...e, users: names.size })),
+    users: [...usr].map(([user, count]) => ({ user, count })).sort((x, y) => y.count - x.count).slice(0, 15),
+    accepted: top(acc, 10),
+    total,
+    hourly,
+  };
+}
+
+/**
+ * Невдалі входи за останні 24 години (для монітора автоінцидентів і постури). null — журнал недоступний: це не нуль.
+ * Раніше рядки auth.log рахувались усі підряд, тож «за 24 години» насправді означало «відколи журнал не ротували».
+ */
 export async function countRecentFailed(conn) {
-  const cmd = `( timeout 12 journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --since "24 hours ago" --no-pager 2>/dev/null | grep -acE 'Failed password' ; timeout 8 grep -acE 'Failed password' /var/log/auth.log 2>/dev/null ; echo 0 ) | sort -rn | head -1`;
-  const { stdout } = await conn.exec(cmd, { timeout: 25000 });
-  return parseInt(stdout.trim(), 10) || 0;
+  const raw = await fetchAuthRaw(conn, { hours: 24, maxLines: 200000, maxBytes: 32 * 1024 * 1024 });
+  const n = summarize(raw.text, { nowMs: raw.nowMs, tzOffsetMin: raw.tz, windowHours: 24 }).total;
+  return raw.source === "denied" && n === 0 ? null : n;
 }

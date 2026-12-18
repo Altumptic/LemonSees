@@ -48,7 +48,7 @@ import { mountExtensions } from "./extensions.js";
 import { createGuard, buildCsp, securityHeaders } from "./guard.js";
 import { loadTls } from "./tls.js";
 import { setSshHooks } from "./ssh.js";
-import { CONFIG_DIR } from "./config.js";
+import { CONFIG_DIR, loadMetricHistory, saveMetricHistory, auditFailures, dumpStores, restoreStores } from "./config.js";
 import { Uptime } from "./uptime.js";
 import { HostConnection } from "./ssh.js";
 let ext = null; // розширення 3.1 (інтеграції, правила, агенти) — підключаються після створення app
@@ -66,7 +66,13 @@ import { readSshConfig } from "./sshconfig.js";
 import { scanVulns } from "./vulns.js";
 import { geoLookup } from "./geoip.js";
 import { collectProcesses, collectPersistence } from "./edr.js";
-import { collectConnections, runTool, investigateIp } from "./netops.js";
+import { collectConnections, collectPeers, runTool, investigateIp } from "./netops.js";
+import { detectOs, OS_LABEL } from "./platform.js";
+import { tailLog } from "./logs.js";
+import { HealthTracker, effective, describe } from "./health.js";
+import { MetricHistory, RANGES } from "./history.js";
+import { storageEvents } from "./store.js";
+import { say } from "./alertlang.js";
 
 const PORT = parseInt(process.env.LEMONSEES_PORT || process.env.SHOK_PORT || "5199", 10);
 const LOOPBACK = ["127.0.0.1", "::1", "localhost"];
@@ -82,6 +88,17 @@ let hosts = loadHosts();
 let dbs = loadDbs();
 let incidents = loadIncidents();
 const conns = new Map(); // id -> HostConnection
+
+// Фоновий запис інцидентів: повний диск чи зайнятий файл не має зупиняти двигун. Невдалий запис повториться за 15 с
+let incidentsDirty = false;
+function persistIncidents() {
+  try {
+    saveIncidents(incidents);
+    incidentsDirty = false;
+  } catch {
+    incidentsDirty = true; // подію вже записано у storageEvents()
+  }
+}
 
 const hostName = (id) => hosts.find((h) => h.id === id)?.name || id;
 function audit(action, target, meta) {
@@ -114,33 +131,33 @@ async function threatSweep() {
 }
 
 function evaluateBruteforce(h, failed, threshold) {
-  if (failed < threshold) return;
+  if (failed === null || failed < threshold) return; // null — журнал недоступний: про це каже сторінка «Загрози»
   const rule = "ssh-bruteforce";
   const open = incidents.find((i) => i.rule === rule && i.hostId === h.id && i.status !== "closed");
   if (open) {
     // оновлюємо лічильник у таймлайні не частіше разу на годину
     const last = open.timeline[open.timeline.length - 1];
     if (!last || Date.now() - (open.updatedAt || 0) > 3600000) {
-      open.timeline.push({ at: Date.now(), text: `Оновлення: ${failed} невдалих логінів за 24 год` });
+      open.timeline.push({ at: Date.now(), text: say(`Оновлення: ${failed} невдалих логінів за 24 год`, `Update: ${failed} failed sign-ins in 24 h`) });
       open.updatedAt = Date.now();
-      saveIncidents(incidents);
+      persistIncidents();
     }
     return;
   }
   const severity = failed >= 5000 ? "critical" : failed >= 1500 ? "high" : "medium";
   const inc = sanitizeIncident({
-    title: `Брутфорс SSH на ${h.name}`,
+    title: say(`Брутфорс SSH на ${h.name}`, `SSH brute force on ${h.name}`),
     severity,
     status: "open",
     hostId: h.id,
     category: "brute-force",
-    detail: `Автоматично виявлено: ${failed} невдалих SSH-логінів за 24 год (поріг ${threshold}). Рекомендація: увімкнути fail2ban, заборонити PasswordAuthentication.`,
+    detail: say(`Автоматично виявлено: ${failed} невдалих входів за 24 год (поріг ${threshold}). Рекомендація: увімкнути захист від перебору (fail2ban, блокування облікових записів) і вимкнути вхід паролем.`, `Detected automatically: ${failed} failed sign-ins in 24 h (threshold ${threshold}). Recommendation: turn on brute-force protection (fail2ban, account lockout) and turn off password sign-in.`),
     auto: true,
     rule,
   });
-  inc.timeline = [{ at: Date.now(), text: `Автостворено: ${failed} невдалих логінів (поріг ${threshold})` }];
+  inc.timeline = [{ at: Date.now(), text: say(`Автостворено: ${failed} невдалих логінів (поріг ${threshold})`, `Created automatically: ${failed} failed sign-ins (threshold ${threshold})`) }];
   incidents.unshift(inc);
-  saveIncidents(incidents);
+  persistIncidents();
   audit("incident.auto", inc.id, { rule, failed, host: h.name });
   ext?.notifyIncident(inc);
 }
@@ -187,6 +204,7 @@ function snapshot() {
     hosts: hosts.map((h) => ({
       ...publicHost(h),
       ...(hostStates.get(h.id) || { status: "connecting", error: "", metrics: null, containers: [], networks: [], volumes: [], dockerVersion: "-", updatedAt: 0 }),
+      alerts: health.active(h.id),
       id: h.id,
     })),
   };
@@ -209,23 +227,78 @@ function onStatus(id, status, error) {
   broadcast();
 }
 
-const metricHistory = new Map(); // id -> [{at,cpu,memPct,diskPct,rx,tx,conn}]
+/* ---------------- Історія метрик і сповіщення про стан ---------------- */
+
+const history = new MetricHistory(loadMetricHistory(), loadSoc().historyDays);
+let erased = false;
+function persistHistory() {
+  if (erased || !history.dirty) return;
+  history.days = loadSoc().historyDays;
+  try {
+    saveMetricHistory(history);
+    history.dirty = false;
+  } catch {
+    /* графіки не варті зупинки двигуна; подію записано у storageEvents() */
+  }
+}
+setInterval(persistHistory, 10 * 60_000).unref();
+process.on("exit", persistHistory);
+for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => process.exit(0));
+
+const health = new HealthTracker();
+for (const i of incidents) if (i.status !== "closed" && i.rule?.startsWith("health:") && i.hostId) health.seed(i.hostId, i.rule.slice(7));
+const OFFLINE_ALL = "health:offline-all";
+
+function applyHealth(h, events) {
+  for (const ev of events) {
+    const rule = `health:${ev.key}`;
+    if (ev.type === "raise") {
+      if (loadSoc().autoIncidents) addIncident({ ...describe(ev, h, effective(loadSoc().health, h.health)), hostId: h.id, rule });
+    } else resolveIncident(rule, h.id, `${say("Стан відновився", "Back to normal")}${ev.value === null ? "" : `: ${ev.value}%`}`);
+  }
+}
+
+/** Закриває автоматичний інцидент, коли причина зникла. Якщо аналітик уже взяв його в роботу — лише запис у таймлайн. */
+function resolveIncident(rule, hostId, text) {
+  const inc = incidents.find((i) => i.rule === rule && i.hostId === hostId && i.status !== "closed");
+  if (!inc) return;
+  const now = Date.now();
+  inc.timeline.push({ at: now, text });
+  inc.updatedAt = now;
+  if (inc.status === "open" && !inc.assignee) {
+    inc.status = "closed";
+    inc.timeline.push({ at: now, text: say("Закрито автоматично", "Closed automatically") });
+    ext?.notifyResolved(inc, text);
+  }
+  persistIncidents();
+  audit("incident.resolved", inc.id, { rule });
+}
+
+// Звʼязок із хостами перевіряється окремо від метрик: коли хост мовчить, метрик якраз і немає
+setInterval(() => {
+  if (incidentsDirty) persistIncidents();
+  const now = Date.now();
+  const raises = [];
+  let offline = 0;
+  for (const h of hosts) {
+    const online = hostStates.get(h.id)?.status === "online";
+    if (!online) offline++;
+    for (const ev of health.link(h.id, online, effective(loadSoc().health, h.health), now)) ev.type === "raise" ? raises.push([h, ev]) : applyHealth(h, [ev]);
+  }
+  // Зникли всі хости одразу — найімовірніше, немає мережі в самого LemonSees: один інцидент, а не десятки
+  if (raises.length >= 3 && offline === hosts.length) {
+    if (loadSoc().autoIncidents) addIncident({ title: say("Немає звʼязку з жодним хостом", "No connection to any host"), severity: "high", category: "availability", detail: say(`Усі хости (${hosts.length}) стали недоступними одночасно. Перевір мережу, VPN або проксі компʼютера, де працює LemonSees.`, `All hosts (${hosts.length}) became unreachable at the same time. Check the network, VPN or proxy of the computer that runs LemonSees.`), rule: OFFLINE_ALL });
+  } else for (const [h, ev] of raises) applyHealth(h, [ev]);
+  if (offline < hosts.length) resolveIncident(OFFLINE_ALL, "", say("Звʼязок відновився", "Connection restored"));
+}, 15_000).unref();
+
 function onUpdate(id, state) {
   hostStates.set(id, { ...state });
-  if (state.metrics && state.status === "online") {
-    const arr = metricHistory.get(id) || [];
-    const m = state.metrics;
-    arr.push({
-      at: state.updatedAt || Date.now(),
-      cpu: m.cpu ?? 0,
-      memPct: m.memPct ?? 0,
-      diskPct: m.diskPct ?? 0,
-      rx: m.netRxBps ?? 0,
-      tx: m.netTxBps ?? 0,
-      conn: m.connections ?? 0,
-    });
-    if (arr.length > 180) arr.shift();
-    metricHistory.set(id, arr);
+  const h = hosts.find((x) => x.id === id);
+  if (h && state.metrics && state.status === "online") {
+    const at = state.updatedAt || Date.now();
+    history.push(id, at, state.metrics);
+    applyHealth(h, health.metrics(id, state.metrics, effective(loadSoc().health, h.health), at));
   }
   broadcast();
 }
@@ -254,7 +327,11 @@ setSshHooks({
     const h = hosts.find((x) => x.id === id);
     if (h && !h.hostKey) {
       h.hostKey = fp;
-      saveHosts(hosts);
+      try {
+        saveHosts(hosts);
+      } catch {
+        /* ключ діє в памʼяті; подію записано у storageEvents() */
+      }
       audit("hostkey.pin", h.name, { fingerprint: fp });
     }
   },
@@ -264,11 +341,11 @@ for (const h of hosts) startHost(h);
 
 /** Створити інцидент із дедуплікацією за правилом (поки попередній не закрито). */
 function addIncident(input) {
-  if (input.rule && incidents.some((i) => i.rule === input.rule && i.status !== "closed")) return null;
+  if (input.rule && incidents.some((i) => i.rule === input.rule && i.hostId === (input.hostId ?? "") && i.status !== "closed")) return null;
   const inc = sanitizeIncident({ status: "open", auto: true, ...input });
-  inc.timeline = [{ at: Date.now(), text: `Автостворено: ${input.rule || "правило"}` }];
+  inc.timeline = [{ at: Date.now(), text: `${say("Автостворено", "Created automatically")}: ${input.rule || "rule"}` }];
   incidents.unshift(inc);
-  saveIncidents(incidents);
+  persistIncidents();
   audit("incident.auto", inc.id, { rule: input.rule || "" });
   ext?.notifyIncident(inc);
   broadcast();
@@ -335,6 +412,7 @@ app.post("/api/data/erase", (req, res) => {
       /* ignore */
     }
   }
+  erased = true;
   const result = eraseAllData();
   res.on("finish", () => {
     // Electron перезапускає застосунок (ключ ОС-сховища створиться заново); вебрежим зупиняє двигун
@@ -368,16 +446,33 @@ ext = mountExtensions(app, {
     broadcast();
   },
   tls: !!TLS,
-  backupData: () => ({ incidents, monitors, soc: loadSoc() }),
+  backupData: () => dumpStores({ hosts, dbs, incidents, monitors, fimBaselines }),
+  restoreBackup: (data) => {
+    for (const id of [...conns.keys()]) stopHost(id);
+    dbmod.closeAllTunnels();
+    const r = restoreStores(data);
+    hosts = loadHosts();
+    dbs = loadDbs();
+    incidents = loadIncidents();
+    monitors = loadMonitors();
+    fimBaselines = loadFimBaselines();
+    uptime.setMonitors(monitors);
+    for (const h of hosts) startHost(h);
+    broadcast();
+    return r;
+  },
+  storage: () => ({ events: storageEvents(), auditFailures: auditFailures() }),
   monitorCount: () => monitors.length,
 });
 
 
 app.get("/api/state", (req, res) => res.json(snapshot()));
 
-app.get("/api/hosts/:id/history", (req, res) =>
-  res.json({ history: metricHistory.get(req.params.id) || [] }),
-);
+app.get("/api/hosts/:id/history", (req, res) => {
+  const range = Object.hasOwn(RANGES, String(req.query.range)) ? String(req.query.range) : "15m";
+  const { step, points } = history.query(req.params.id, RANGES[range]);
+  res.json({ range, step, history: points });
+});
 
 /* ---------------- Uptime-монітори ---------------- */
 
@@ -489,6 +584,12 @@ app.delete("/api/hosts/:id", (req, res) => {
   dbmod.closeTunnelsForHost(req.params.id, dbs);
   audit("host.remove", req.params.id, { name: hostName(req.params.id) });
   stopHost(req.params.id);
+  history.forget(req.params.id);
+  health.forget(req.params.id);
+  if (fimBaselines[req.params.id]) {
+    delete fimBaselines[req.params.id];
+    saveFimBaselines(fimBaselines);
+  }
   hosts.splice(idx, 1);
   saveHosts(hosts);
   broadcast();
@@ -501,8 +602,8 @@ app.post("/api/hosts/test", async (req, res) => {
   try {
     const cfg = sanitizeHost(req.body);
     conn = new HostConnection(cfg, () => {});
-    const r = await conn.exec("echo ok && uname -sr", { timeout: 15000 });
-    res.json({ ok: r.stdout.includes("ok"), output: r.stdout.trim() });
+    const os = await detectOs(conn);
+    res.json({ ok: true, os, output: OS_LABEL[os] });
   } catch (e) {
     res.status(400).json({ error: e.message });
   } finally {
@@ -717,19 +818,7 @@ app.post("/api/hosts/:id/peers", async (req, res) => {
   if (!conn) return res.status(400).json({ error: "Хост не підключено" });
   const geo = req.query.geo !== "0";
   try {
-    const r = await conn.exec(
-      `ss -tunH state established 2>/dev/null | awk '{print $5}' | sed -E 's/:[0-9]+$//; s/^\\[//; s/\\]$//' | sort | uniq -c | sort -rn | head -20`,
-      { timeout: 20000 },
-    );
-    const peers = r.stdout
-      .trim()
-      .split("\n")
-      .map((l) => {
-        const m = l.trim().match(/^(\d+)\s+(.+)$/);
-        return m ? { ip: m[2], count: parseInt(m[1], 10) || 0, geo: null } : null;
-      })
-      .filter(Boolean)
-      .filter((p) => p.ip && p.ip !== "*" && !p.ip.startsWith("127."));
+    const peers = await collectPeers(conn);
     if (geo && peers.length) {
       try {
         const g = await geoLookup(peers.map((p) => p.ip));
@@ -807,15 +896,10 @@ app.post("/api/hosts/:id/investigate", async (req, res) => {
 app.get("/api/hosts/:id/logtail", async (req, res) => {
   const conn = conns.get(req.params.id);
   if (!conn) return res.status(400).json({ error: "Хост не підключено" });
-  const path = String(req.query.path || "/var/log/syslog");
-  const lines = Math.max(20, Math.min(1000, parseInt(req.query.lines, 10) || 200));
-  if (!/^\/var\/log\/[a-zA-Z0-9._/-]+$/.test(path) || path.includes(".."))
-    return res.status(400).json({ error: "Дозволено лише /var/log/*" });
   try {
-    const r = await conn.exec(`tail -n ${lines} '${path}' 2>&1`, { timeout: 20000 });
-    res.json({ path, lines: r.stdout.split("\n") });
+    res.json(await tailLog(conn, String(req.query.path || "journal"), req.query.lines));
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(400).json({ error: e.message });
   }
 });
 
@@ -863,7 +947,7 @@ app.get("/api/incidents", (req, res) => res.json(incidents));
 app.post("/api/incidents", (req, res) => {
   try {
     const inc = sanitizeIncident(req.body);
-    inc.timeline = [{ at: Date.now(), text: "Інцидент створено" }];
+    inc.timeline = [{ at: Date.now(), text: say("Інцидент створено", "Incident created") }];
     incidents.unshift(inc);
     saveIncidents(incidents);
     audit("incident.create", inc.id, { title: inc.title, severity: inc.severity });
@@ -883,7 +967,7 @@ app.put("/api/incidents/:id", (req, res) => {
     inc.timeline = prev.timeline.slice();
     if (req.body.note) inc.timeline.push({ at: Date.now(), text: String(req.body.note).trim() });
     if (prev.status !== inc.status)
-      inc.timeline.push({ at: Date.now(), text: `Статус → ${inc.status}` });
+      inc.timeline.push({ at: Date.now(), text: `${say("Статус", "Status")} → ${inc.status}` });
     incidents[idx] = inc;
     saveIncidents(incidents);
     audit("incident.update", inc.id, { status: inc.status });
@@ -912,7 +996,7 @@ async function fimSweep() {
     const conn = conns.get(h.id);
     if (!conn || !conn.ready || !fimBaselines[h.id]) continue;
     try {
-      fimIncident(h, diffFim(await scanFim(conn), fimBaselines[h.id]));
+      fimIncident(h, diffFim(await scanFim(conn, loadSoc().fimPaths), fimBaselines[h.id]));
     } catch {
       /* хост недоступний */
     }
@@ -923,24 +1007,30 @@ function fimIncident(h, report) {
   const soc = loadSoc();
   if (!soc.autoIncidents || !report.changed) return;
   const rule = "fim-change";
-  const changed = report.files.filter((f) => f.status === "modified" || f.status === "added" || f.status === "missing").map((f) => f.path);
-  const openInc = incidents.find((i) => i.rule === rule && i.hostId === h.id && i.status !== "closed");
-  if (openInc) return;
-  const critical = changed.some((p) => /shadow|sudoers|authorized_keys|sshd|ld\.so\.preload|pam\.d/.test(p));
-  const inc = sanitizeIncident({
-    title: `FIM: змінено ${changed.length} критичн. файл(ів) на ${h.name}`,
-    severity: critical ? "high" : "medium",
-    status: "open",
-    hostId: h.id,
-    category: "integrity",
-    detail: `Змінені файли: ${changed.join(", ")}. Перевір, чи це плановані зміни; якщо ні — ізолюй хост і проаналізуй.`,
-    auto: true,
-    rule,
-  });
-  inc.timeline = [{ at: Date.now(), text: `Автостворено FIM: ${changed.join(", ")}` }];
-  incidents.unshift(inc);
-  saveIncidents(incidents);
-  audit("incident.auto", inc.id, { rule, host: h.name });
+  const hit = report.files.filter((f) => f.status === "modified" || f.status === "added" || f.status === "missing");
+  const severity = hit.some((f) => f.critical) ? "high" : "medium";
+  // Підпис зміни — шлях і новий вміст: повторна зміна того самого файлу теж нова подія
+  const sign = (f) => `${f.path} [${f.status === "missing" ? "missing" : `${String(f.sha256).slice(0, 12)} ${f.mode}`.trim()}]`;
+  const open = incidents.find((i) => i.rule === rule && i.hostId === h.id && i.status !== "closed");
+  if (!open) {
+    const paths = hit.map((f) => f.path).join(", ");
+    const inc = addIncident({ title: say(`FIM: змінено файлів: ${hit.length} на ${h.name}`, `FIM: files changed on ${h.name}: ${hit.length}`), severity, hostId: h.id, category: "integrity", detail: say(`Змінені файли: ${paths}. Перевір, чи це плановані зміни; якщо ні — ізолюй хост і проаналізуй.`, `Changed files: ${paths}. Check whether the changes were planned; if not, isolate the host and investigate.`), rule });
+    if (inc) {
+      inc.timeline.push({ at: Date.now(), text: hit.map(sign).join(", ") });
+      persistIncidents();
+    }
+    return;
+  }
+  // Відкритий інцидент не має ховати НОВІ зміни: дописуємо їх і сповіщаємо знову
+  const known = open.timeline.map((t) => t.text).join("\n");
+  const news = hit.filter((f) => !known.includes(sign(f)));
+  if (!news.length) return;
+  open.timeline.push({ at: Date.now(), text: news.map(sign).join(", ") });
+  open.updatedAt = Date.now();
+  if (severity === "high" && ["medium", "low", "info"].includes(open.severity)) open.severity = "high";
+  persistIncidents();
+  audit("incident.update", open.id, { rule, host: h.name, files: news.length });
+  ext?.notifyIncident({ ...open, detail: `${say("Змінені файли", "Changed files")}: ${news.map((f) => f.path).join(", ")}` });
 }
 
 app.post("/api/hosts/:id/fim", async (req, res) => {
@@ -948,7 +1038,7 @@ app.post("/api/hosts/:id/fim", async (req, res) => {
   const h = hosts.find((x) => x.id === req.params.id);
   if (!conn || !h) return res.status(400).json({ error: "Хост не підключено" });
   try {
-    const files = await scanFim(conn);
+    const files = await scanFim(conn, loadSoc().fimPaths);
     // Перше сканування автоматично стає базовою лінією
     if (!fimBaselines[h.id]) {
       fimBaselines[h.id] = { at: Date.now(), files };
@@ -968,7 +1058,7 @@ app.post("/api/hosts/:id/fim-baseline", async (req, res) => {
   const h = hosts.find((x) => x.id === req.params.id);
   if (!conn || !h) return res.status(400).json({ error: "Хост не підключено" });
   try {
-    const files = await scanFim(conn);
+    const files = await scanFim(conn, loadSoc().fimPaths);
     fimBaselines[h.id] = { at: Date.now(), files };
     saveFimBaselines(fimBaselines);
     audit("fim.baseline", h.name, { files: files.length });

@@ -39,8 +39,8 @@ export default function ProcessesPage() {
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <Kpi label={t("Процесів")} value={data.total} icon={Activity} tone="neutral" />
-            <Kpi label={t("CPU (сума)")} value={`${data.cpuSum}%`} icon={Cpu} tone={data.cpuSum > 120 ? "warning" : "neutral"} />
-            <Kpi label={t("RAM (сума)")} value={`${data.memSum}%`} icon={MemoryStick} tone={data.memSum > 85 ? "warning" : "neutral"} />
+            <Kpi label={t("CPU (сума)")} value={`${Math.round(data.cpuSum * 10) / 10}%`} icon={Cpu} tone={data.cpuSum > 120 ? "warning" : "neutral"} />
+            <Kpi label={t("RAM (сума)")} value={`${Math.round(data.memSum * 10) / 10}%`} icon={MemoryStick} tone={data.memSum > 85 ? "warning" : "neutral"} />
             <Kpi label={t("Топ-споживач")} value={data.processes[0]?.comm.slice(0, 14) || "—"} icon={Cpu} tone="neutral" sub={`${data.processes[0]?.cpu ?? 0}% CPU`} />
           </div>
 

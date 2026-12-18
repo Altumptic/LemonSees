@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import {
+import { Activity,
   Languages,
   Palette,
   SlidersHorizontal,
@@ -25,7 +25,7 @@ import { useSettings, isElectron, DEFAULTS, type AppSettings, type Lang, type Th
 import { useI18n } from "@/lib/i18n";
 import { api } from "@/lib/api";
 import { useIntent } from "@/lib/intent";
-import type { SocConfig } from "@/lib/types";
+import type { HealthLimits, SocConfig } from "@/lib/types";
 
 const LANGS: ReadonlyArray<readonly [Lang, string]> = [
   ["uk", "Українська"],
@@ -64,6 +64,7 @@ export default function SettingsPage() {
   const aboutRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [backupPass, setBackupPass] = useState("");
+  const [backupFull, setBackupFull] = useState(false);
   const [eraseText, setEraseText] = useState("");
   const [eraseMsg, setEraseMsg] = useState("");
   const [update, setUpdate] = useState<{ state: "idle" | "busy" | "done" | "error"; text?: string; url?: string }>({ state: "idle" });
@@ -99,6 +100,15 @@ export default function SettingsPage() {
 
   useIntent("about", () => setTimeout(() => aboutRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 120));
 
+  const health: HealthLimits = soc.health ?? {};
+  const setHealth = (patch: HealthLimits) => updateSoc({ health: { ...health, ...patch } });
+
+  // Інциденти й сповіщення пише двигун, тож мову він має знати сам. Є два варіанти: українська або англійська.
+  const setLang = (lang: typeof settings.lang) => {
+    set({ lang });
+    updateSoc({ lang: lang === "uk" ? "uk" : "en" });
+  };
+
   const updateSoc = (patch: Partial<SocConfig>) => {
     const next = { ...soc, ...patch };
     setSoc(next);
@@ -114,11 +124,11 @@ export default function SettingsPage() {
   const exportBackup = async () => {
     if (backupPass.length < 10) return flash(t("Пароль бекапу — щонайменше 10 символів"));
     try {
-      const blob = await api.backupExport(settings, backupPass);
+      const blob = await api.backupExport(settings, backupPass, backupFull);
       const file = new Blob([JSON.stringify(blob, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(file);
-      a.download = `lemonsees-backup-${new Date().toISOString().slice(0, 10)}.lsbackup.json`;
+      a.download = `lemonsees-${backupFull ? "full-" : ""}backup-${new Date().toISOString().slice(0, 10)}.lsbackup.json`;
       a.click();
       URL.revokeObjectURL(a.href);
       flash(t("Зашифровану резервну копію збережено. Без пароля її не відкрити."));
@@ -130,15 +140,19 @@ export default function SettingsPage() {
   const importSettings = async (file: File) => {
     try {
       const blob = JSON.parse(await file.text());
-      const data = await api.backupImport(blob, backupPass);
+      let data = await api.backupImport(blob, backupPass);
+      const n = data.summary;
+      const what = [n.full ? `${t("хостів")}: ${n.hosts}` : "", n.full ? `${t("баз даних")}: ${n.dbs}` : "", `${t("інцидентів")}: ${n.incidents}`, `${t("моніторів")}: ${n.monitors}`, `${t("правил")}: ${n.rules}`].filter(Boolean).join(", ");
+      if (!confirm(`${t("Замінити поточні дані даними з копії?")}\n${what}\n${t("Копію створено")}: ${new Date(data.exportedAt).toLocaleString()}`)) return;
+      data = await api.backupImport(blob, backupPass, true);
       if (data.settings) {
         const allowed = Object.keys(DEFAULTS) as (keyof AppSettings)[];
         const patch: Partial<AppSettings> = {};
         for (const k of allowed) if (k in data.settings && k !== "hostId") (patch as Record<string, unknown>)[k] = (data.settings as Record<string, unknown>)[k];
         set(patch);
       }
-      if (data.soc) updateSoc(data.soc);
-      flash(t("Налаштування імпортовано."));
+      if (data.soc) setSoc((p) => ({ ...p, ...data.soc }));
+      flash(data.skipped ? `${t("Дані відновлено. Непридатних записів пропущено")}: ${data.skipped}` : t("Дані відновлено."));
     } catch (e) {
       flash((e as Error).message || t("Не вдалося прочитати файл резервної копії."));
     }
@@ -227,7 +241,7 @@ export default function SettingsPage() {
         <Panel title={<Title icon={Languages}>{t("Мова інтерфейсу")}</Title>}>
           <div className="flex flex-wrap gap-2">
             {LANGS.map(([code, label]) => (
-              <GhostButton key={code} active={settings.lang === code} onClick={() => set({ lang: code })}>
+              <GhostButton key={code} active={settings.lang === code} onClick={() => setLang(code)}>
                 <span className="mono text-[11.5px] uppercase">{code}</span> {label}
               </GhostButton>
             ))}
@@ -277,29 +291,53 @@ export default function SettingsPage() {
           </div>
         </Panel>
 
+        {/* Стан хостів */}
+        <Panel title={<Title icon={Activity}>{t("Сповіщення про стан хостів")}</Title>} className="xl:col-span-2">
+          <p className="mb-4 max-w-3xl text-[14.5px] text-muted-foreground">{t("Перевищення порога стає інцидентом, лише якщо тримається вказаний час, і закривається саме, коли стан відновився. Окремі пороги для хоста задаються в його картці.")}</p>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <Toggle label={t("Стежити за станом")} desc={t("Процесор, памʼять, кожен диск, inode і втрата звʼязку.")} on={health.enabled !== false} onChange={(v) => setHealth({ enabled: v })} />
+            {health.enabled !== false && (
+              <>
+                <Slider label={t("Процесор")} desc={t("0 — не перевіряти.")} min={0} max={100} step={1} value={health.cpu ?? 95} unit="%" onChange={(v) => setHealth({ cpu: v })} />
+                <Slider label={t("Памʼять")} desc={t("0 — не перевіряти.")} min={0} max={100} step={1} value={health.mem ?? 95} unit="%" onChange={(v) => setHealth({ mem: v })} />
+                <Slider label={t("Диск")} desc={t("Кожен диск окремо. Спрацьовує за хвилину, без очікування.")} min={0} max={100} step={1} value={health.disk ?? 90} unit="%" onChange={(v) => setHealth({ disk: v })} />
+                <Slider label="Inode" desc={t("Файлова система може закінчити inode раніше за місце. Лише Unix.")} min={0} max={100} step={1} value={health.inode ?? 90} unit="%" onChange={(v) => setHealth({ inode: v })} />
+                <Slider label="Swap" desc={t("0 — не перевіряти.")} min={0} max={100} step={1} value={health.swap ?? 0} unit="%" onChange={(v) => setHealth({ swap: v })} />
+                <Slider label={t("Скільки має триматися")} desc={t("Короткі піки процесора й памʼяті не рахуються.")} min={1} max={120} step={1} value={health.forMin ?? 10} unit={t("хв")} onChange={(v) => setHealth({ forMin: v })} />
+                <Slider label={t("Втрата звʼязку")} desc={t("Через скільки хвилин без відповіді створити інцидент. 0 — не перевіряти.")} min={0} max={120} step={1} value={health.offlineMin ?? 3} unit={t("хв")} onChange={(v) => setHealth({ offlineMin: v })} />
+              </>
+            )}
+            <Slider label={t("Історія метрик")} desc={t("Скільки днів зберігати графіки навантаження.")} min={1} max={90} step={1} value={soc.historyDays ?? 30} unit={t("днів")} onChange={(v) => updateSoc({ historyDays: v })} />
+            <AddressList id="fim-paths" label={t("Додаткові файли під контролем")} desc={t("Повні шляхи, по одному в рядку, до 50. Додаються до стандартного списку на всіх хостах. Після зміни онови базову лінію.")} value={soc.fimPaths ?? []} onChange={(v) => updateSoc({ fimPaths: v })} placeholder={"/opt/app/config.yml\nC:/app/web.config"} split={/\r?\n/} />
+          </div>
+        </Panel>
+
         {/* Демо */}
         <Panel title={<Title icon={FlaskConical}>{t("Демо-режим")}</Title>}>
           <p className="mb-4 text-[14.5px] text-muted-foreground">
-            {t("Правдоподібні дані 6 хостів, інцидентів, атак і комплаєнсу — без підключення до серверів. Для знайомства з продуктом і презентацій.")}
+            {t("Правдоподібні дані 8 хостів, інцидентів, атак і комплаєнсу — без підключення до серверів. Для знайомства з продуктом і презентацій.")}
           </p>
           <Toggle label={t("Увімкнути демо-дані")} desc={t("Живий двигун призупиняється, поки демо активне.")} on={settings.demo} onChange={(v) => set({ demo: v })} />
         </Panel>
 
         {/* Дані */}
         <Panel title={<Title icon={DatabaseBackup}>{t("Резервна копія")}</Title>}>
-          <p className="mb-4 text-[14.5px] text-muted-foreground">{t("Налаштування, параметри SOC, інциденти, монітори й правила — у файлі, зашифрованому твоїм паролем (scrypt + AES-256-GCM). Секрети (паролі, ключі, токени) не експортуються.")}</p>
+          <p className="mb-4 text-[14.5px] text-muted-foreground">{t("Файл шифрується твоїм паролем (scrypt + AES-256-GCM). Без пароля його не відкрити, і відновити пароль неможливо.")}</p>
           <label className="mb-4 block">
             <div className="mb-1.5 text-[13.5px] font-medium">{t("Пароль бекапу (мін. 10 символів)")}</div>
             <input type="password" value={backupPass} onChange={(e) => setBackupPass(e.target.value)} autoComplete="new-password" className="h-10 w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--surface)] px-3 text-[14.5px] outline-none focus:border-[var(--primary)]" />
           </label>
+          <div className="mb-4">
+            <Toggle label={t("Повна копія для перенесення")} desc={t("Хости й бази з паролями, ключі інтеграцій, базові лінії, очікувані SSH-ключі. Без цього у файлі лише налаштування, інциденти, монітори й правила, без секретів. Файли приватних SSH-ключів не копіюються ніколи.")} on={backupFull} onChange={setBackupFull} />
+          </div>
           <div className="flex flex-wrap gap-2">
             <PrimaryButton onClick={exportBackup}>
               <Download className="h-4 w-4" /> {t("Експортувати")}
             </PrimaryButton>
             <GhostButton onClick={() => fileRef.current?.click()}>
-              <Upload className="h-4 w-4" /> {t("Імпортувати налаштування")}
+              <Upload className="h-4 w-4" /> {t("Відновити з копії")}
             </GhostButton>
-            <input ref={fileRef} type="file" aria-label={t("Імпортувати налаштування")} accept="application/json,.json" className="hidden" onChange={(e) => e.target.files?.[0] && importSettings(e.target.files[0])} />
+            <input ref={fileRef} type="file" aria-label={t("Відновити з копії")} accept="application/json,.json" className="hidden" onChange={(e) => e.target.files?.[0] && importSettings(e.target.files[0])} />
           </div>
 
           <div className="mt-6 rounded-2xl border border-[color-mix(in_oklab,var(--danger)_35%,transparent)] p-4">
@@ -329,10 +367,10 @@ export default function SettingsPage() {
         {/* Про продукт */}
         <div ref={aboutRef} className="scroll-mt-24 xl:col-span-2">
           <Panel title={<Title icon={Info}>{t("Про LemonSees")}</Title>}>
-            <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr]">
+            <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr] [&>*]:min-w-0">
               <div className="flex gap-5">
                 <BrandMark className="h-16 w-16 shrink-0" />
-                <div>
+                <div className="min-w-0 [overflow-wrap:anywhere]">
                   <div className="brand-word text-[26px] leading-tight text-[var(--fg-display)]">LemonSees</div>
                   <div className="text-[14.5px] text-muted-foreground">
                     {t("Агентлес SOC-платформа")} · {t("версія")} <span className="num">{info?.version ?? "—"}</span>
@@ -452,23 +490,23 @@ function Toggle({ label, desc, on, onChange }: { label: string; desc: string; on
   );
 }
 
-function AddressList({ label, desc, value, onChange }: { label: string; desc: string; value: string[]; onChange: (v: string[]) => void }) {
+function AddressList({ label, desc, value, onChange, id = "suspect-allow", placeholder = "10.0.0.0/8", split = /[\s,;]+/ }: { label: string; desc: string; value: string[]; onChange: (v: string[]) => void; id?: string; placeholder?: string; split?: RegExp }) {
   const [text, setText] = useState(value.join("\n"));
   useEffect(() => setText(value.join("\n")), [value]);
   return (
     <div className="rounded-2xl border border-[var(--hairline)] p-4">
-      <label className="text-[14.5px] font-medium" htmlFor="suspect-allow">
+      <label className="text-[14.5px] font-medium" htmlFor={id}>
         {label}
       </label>
       <div className="mb-3 mt-0.5 text-[13.5px] leading-snug text-muted-foreground">{desc}</div>
       <textarea
-        id="suspect-allow"
+        id={id}
         rows={3}
         spellCheck={false}
         value={text}
-        placeholder="10.0.0.0/8"
+        placeholder={placeholder}
         onChange={(e) => setText(e.target.value)}
-        onBlur={() => onChange(text.split(/[\s,;]+/).filter(Boolean))}
+        onBlur={() => onChange(text.split(split).map((x) => x.trim()).filter(Boolean))}
         className="num w-full resize-y rounded-xl border border-[var(--hairline)] bg-transparent p-2 text-[13.5px]"
       />
     </div>

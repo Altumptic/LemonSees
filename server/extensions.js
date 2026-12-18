@@ -20,6 +20,9 @@ import { GEO_PROVIDER } from "./geoip.js";
 import { CATALOG, sanitizeIntegration, dispatch, wazuhPull } from "./integrations.js";
 import { AGENT_VERSION, installCommand, uninstallCommand, statusCommand, parseStatus, newAgentToken, sanitizeSample } from "./agent.js";
 import { authEnabled } from "./auth.js";
+import { osOf } from "./platform.js";
+import { say } from "./alertlang.js";
+import { fetchRuleLines, ruleApplies, EVENTLOG_RE } from "./logs.js";
 
 const q = (s) => `'${String(s).replace(/'/g, "'\\''")}'`;
 
@@ -34,6 +37,15 @@ export const RULE_PRESETS = [
   { name: "Сплеск блокувань UFW", source: "journal", pattern: "UFW BLOCK", threshold: 500, windowMin: 10, severity: "medium", technique: "T1595", category: "recon / scan" },
   { name: "Зміни crontab", source: "journal", pattern: "crontab.*(REPLACE|BEGIN EDIT)", threshold: 1, windowMin: 60, severity: "medium", technique: "T1053", category: "persistence" },
   { name: "Встановлення пакетів", source: "file", path: "/var/log/dpkg.log", pattern: " install ", threshold: 1, windowMin: 60, severity: "low", technique: "T1072", category: "misconfiguration" },
+  // Windows: за номером події, бо текст подій перекладений мовою системи
+  { name: "Windows: журнал безпеки очищено", source: "eventlog", path: "Security", pattern: "EventID=1102 ", threshold: 1, windowMin: 60, severity: "critical", technique: "T1070", category: "defense-evasion" },
+  { name: "Windows: встановлено нову службу", source: "eventlog", path: "System", pattern: "EventID=7045 ", threshold: 1, windowMin: 60, severity: "medium", technique: "T1543", category: "persistence" },
+  { name: "Windows: створено користувача", source: "eventlog", path: "Security", pattern: "EventID=4720 ", threshold: 1, windowMin: 60, severity: "high", technique: "T1136", category: "persistence" },
+  { name: "Windows: додано до групи з правами", source: "eventlog", path: "Security", pattern: "EventID=47(28|32|56) ", threshold: 1, windowMin: 60, severity: "high", technique: "T1098", category: "privilege-escalation" },
+  { name: "Windows: блокування облікового запису", source: "eventlog", path: "Security", pattern: "EventID=4740 ", threshold: 1, windowMin: 60, severity: "medium", technique: "T1110", category: "credential access" },
+  { name: "Windows: Defender знайшов загрозу", source: "eventlog", path: "Microsoft-Windows-Windows Defender/Operational", pattern: "EventID=(1006|1116) ", threshold: 1, windowMin: 60, severity: "high", technique: "T1204", category: "malware" },
+  { name: "Windows: захист Defender вимкнено", source: "eventlog", path: "Microsoft-Windows-Windows Defender/Operational", pattern: "EventID=(5001|5010|5012) ", threshold: 1, windowMin: 60, severity: "critical", technique: "T1562", category: "defense-evasion" },
+  { name: "Windows: аварійне перезавантаження", source: "eventlog", path: "System", pattern: "EventID=(41|1001|6008) ", threshold: 1, windowMin: 60, severity: "medium", technique: "T1529", category: "downtime" },
 ];
 
 function sanitizeRule(r, existing) {
@@ -42,7 +54,7 @@ function sanitizeRule(r, existing) {
     id: existing?.id ?? r.id ?? "rule_" + crypto.randomBytes(4).toString("hex"),
     name: String(r.name || "").trim().slice(0, 120),
     enabled: r.enabled !== false,
-    source: ["journal", "file"].includes(r.source) ? r.source : "journal",
+    source: ["journal", "file", "eventlog"].includes(r.source) ? r.source : "journal",
     path: String(r.path || "").trim().slice(0, 300),
     pattern: String(r.pattern || "").slice(0, 500),
     threshold: Math.max(1, Math.min(1e6, parseInt(r.threshold, 10) || 1)),
@@ -67,6 +79,7 @@ function sanitizeRule(r, existing) {
     if (t?.error) throw new Error("Шаблон не підтримується рушієм (лінійні регулярні вирази): " + String(t.error.message).split("\n").pop());
   }
   if (rule.source === "file" && !rule.path.startsWith("/")) throw new Error("Вкажи абсолютний шлях до файлу журналу");
+  if (rule.source === "eventlog" && rule.path && !EVENTLOG_RE.test(rule.path)) throw new Error("Некоректна назва журналу");
   return rule;
 }
 
@@ -77,26 +90,22 @@ function ruleCommand(rule) {
   return `timeout 20 journalctl --since "-${rule.windowMin}min" --no-pager 2>/dev/null | grep -cE -e ${pat} || true`;
 }
 
-/** Сирий журнал для правила + годинник сервера: регулярку виконує Rust-ядро (лінійний час), а не віддалений grep. */
-function ruleFetchCommand(rule) {
-  const head = `echo "@@NOW@@ $(date +%s) $(date +%z)"; `;
-  if (rule.source === "file") return head + `timeout 15 tail -n 100000 ${q(rule.path)} 2>/dev/null`;
-  return head + `timeout 20 journalctl --since "-${rule.windowMin}min" --no-pager -o short-iso 2>/dev/null | tail -n 200000`;
-}
-
-/** Кількість збігів правила за його вікно. Ядро — якщо доступне; інакше резервний віддалений grep. */
-async function ruleCount(conn, rule) {
+/**
+ * Кількість збігів правила за його вікно: { count, readable } або null, якщо правило не для цієї ОС.
+ * Регулярний вираз виконує Rust-ядро (лінійний час). Без ядра — резервний віддалений grep (лише Unix).
+ */
+export async function ruleCount(conn, rule) {
+  const os = await osOf(conn);
+  if (!ruleApplies(rule, os)) return null;
   if (core.available()) {
-    const { stdout } = await conn.exec(ruleFetchCommand(rule), { timeout: 30000, maxBytes: 32 * 1024 * 1024 });
-    const nl = stdout.indexOf("\n");
-    const m = /^@@NOW@@ (\d+) ([+-])(\d\d)(\d\d)/.exec(stdout.slice(0, nl < 0 ? 0 : nl));
-    const tz = m ? (m[2] === "-" ? -1 : 1) * (+m[3] * 60 + +m[4]) : 0;
-    const r = core.rules(nl < 0 ? "" : stdout.slice(nl + 1), [{ id: "r", pattern: rule.pattern, threshold: rule.threshold, window_min: rule.windowMin, group_by: rule.groupBy || "none" }], { now_ms: m ? +m[1] * 1000 : Date.now(), tz_offset_min: tz });
+    const raw = await fetchRuleLines(conn, rule);
+    const r = core.rules(raw.text, [{ id: "r", pattern: rule.pattern, threshold: rule.threshold, window_min: rule.windowMin, group_by: rule.groupBy || "none" }], { now_ms: raw.nowMs, tz_offset_min: raw.tz });
     // З group_by рахуємо найактивнішу групу (одна IP/один користувач), а не суму по всіх
-    if (r?.results?.[0]) return rule.groupBy && rule.groupBy !== "none" ? r.results[0].top_group : r.results[0].in_window;
+    if (r?.results?.[0]) return { count: rule.groupBy && rule.groupBy !== "none" ? r.results[0].top_group : r.results[0].in_window, readable: raw.readable };
   }
+  if (os === "windows") throw new Error("Правила для Windows потребують Rust-ядра");
   const { stdout } = await conn.exec(ruleCommand(rule), { timeout: 30000 });
-  return parseInt(stdout.trim(), 10) || 0;
+  return { count: parseInt(stdout.trim(), 10) || 0, readable: true };
 }
 
 /* ---------------- Підключення ---------------- */
@@ -143,6 +152,7 @@ export function mountExtensions(app, ctx) {
     const n = getNetConfig();
     res.json({
       vault: vaultInfo(),
+      storage: ctx.storage(),
       tls: !!ctx.tls,
       auth: authEnabled(),
       proxy: proxyEnabled() ? { type: n.proxy.type, host: n.proxy.host, port: n.proxy.port } : null,
@@ -166,34 +176,44 @@ export function mountExtensions(app, ctx) {
 
   /* ----- Шифрований бекап ----- */
 
+  // full — повна копія для відновлення на іншому компʼютері: разом із паролями хостів, ключами інтеграцій і базовими лініями.
+  // Без full секретів у файлі немає. Обидва варіанти зашифровані паролем аналітика.
   app.post("/api/backup/export", (req, res) => {
     try {
       const { settings, passphrase } = req.body || {};
+      const full = req.body?.full === true;
       const data = ctx.backupData();
-      const payload = {
-        app: "LemonSees",
-        vendor: "Altumptic",
-        exportedAt: new Date().toISOString(),
-        settings: settings && typeof settings === "object" ? settings : {},
-        soc: data.soc,
-        incidents: data.incidents,
-        monitors: data.monitors,
-        rules,
-        // інтеграції та мережа — без секретів (вони лишаються лише у сховищі цього ПК)
-        integrations: integrations.map(publicIntegration),
-        network: publicNetwork(network),
-      };
-      ctx.audit("backup.export", "encrypted", {});
-      res.json(encryptBackup(payload, String(passphrase || "")));
+      const common = { app: "LemonSees", vendor: "Altumptic", full, exportedAt: new Date().toISOString(), settings: settings && typeof settings === "object" ? settings : {} };
+      const payload = full
+        ? { ...common, ...data, rules, integrations, network, agents }
+        : { ...common, soc: data.soc, incidents: data.incidents, monitors: data.monitors, rules, integrations: integrations.map(publicIntegration), network: publicNetwork(network) };
+      const blob = encryptBackup(payload, String(passphrase || ""));
+      ctx.audit("backup.export", full ? "full" : "settings", {});
+      res.json(blob);
     } catch (e) {
       res.status(400).json({ error: e.message });
     }
   });
+  // Без `restore` файл лише розшифровується і показується його вміст. З `restore` дані з копії ЗАМІНЮЮТЬ поточні;
+  // попередні версії файлів лишаються поруч як .bak.
   app.post("/api/backup/import", (req, res) => {
     try {
       const data = decryptBackup(req.body?.blob, String(req.body?.passphrase || ""));
-      ctx.audit("backup.import", "settings", {});
-      res.json({ settings: data.settings || {}, soc: data.soc || null, exportedAt: data.exportedAt });
+      const count = (v) => (Array.isArray(v) ? v.length : 0);
+      const summary = { full: data.full === true, hosts: count(data.hosts), dbs: count(data.dbs), incidents: count(data.incidents), monitors: count(data.monitors), rules: count(data.rules) };
+      let skipped = 0;
+      if (req.body?.restore === true) {
+        const valid = (r) => { try { return r(); } catch { skipped++; return null; } };
+        if (Array.isArray(data.rules)) saveRules((rules = data.rules.map((r) => valid(() => sanitizeRule(r, { id: String(r.id || "") || undefined, lastHit: r.lastHit ?? null }))).filter(Boolean)));
+        if (data.full === true) {
+          if (Array.isArray(data.integrations)) saveIntegrations((integrations = data.integrations.map((i) => valid(() => sanitizeIntegration(i, { id: i.id }))).filter(Boolean)));
+          if (data.network) setNetConfig((network = saveNetwork(data.network, null)));
+          if (data.agents && typeof data.agents === "object") saveAgents((agents = data.agents));
+        }
+        skipped += ctx.restoreBackup(data).skipped;
+      }
+      ctx.audit("backup.import", req.body?.restore === true ? "restore" : "read", { ...summary, skipped });
+      res.json({ settings: data.settings || {}, soc: data.soc || null, exportedAt: data.exportedAt, summary, restored: req.body?.restore === true, skipped });
     } catch (e) {
       res.status(400).json({ error: e.message });
     }
@@ -262,7 +282,7 @@ export function mountExtensions(app, ctx) {
         setStatus(i.id, { ok: true, info: `${r.agents.length} agents · ${r.alerts.length} alerts` });
         return res.json({ ok: true, agents: r.agents.length, alerts: r.alerts.length });
       }
-      const [r] = await dispatch([i], { kind: "test", severity: "info", title: "LemonSees test", text: "Тестова подія від LemonSees by Altumptic — інтеграція працює." }, { force: true, onStatus: setStatus });
+      const [r] = await dispatch([i], { kind: "test", severity: "info", title: "LemonSees test", text: say("Тестова подія від LemonSees by Altumptic — інтеграція працює.", "Test event from LemonSees by Altumptic: the integration works.") }, { force: true, onStatus: setStatus });
       if (!r.ok) throw new Error(r.error);
       res.json(r);
     } catch (e) {
@@ -315,7 +335,9 @@ export function mountExtensions(app, ctx) {
 
   /* ----- Власні правила виявлення ----- */
 
-  app.get("/api/rules", (req, res) => res.json({ rules, presets: RULE_PRESETS }));
+  // Хости, де правило «сліпе»: журнал недоступний або перевірка впала. Без цього «0 спрацювань» виглядало б як «усе гаразд»
+  const blind = new Map(); // ruleId -> Map(hostName -> причина)
+  app.get("/api/rules", (req, res) => res.json({ rules: rules.map((r) => ({ ...r, blind: [...(blind.get(r.id) ?? [])].map(([host, reason]) => ({ host, reason })) })), presets: RULE_PRESETS }));
   app.put("/api/rules", (req, res) => {
     try {
       const list = (req.body?.rules || []).map((r) => sanitizeRule(r, rules.find((x) => x.id === r.id)));
@@ -332,8 +354,9 @@ export function mountExtensions(app, ctx) {
       const rule = sanitizeRule(req.body?.rule || {});
       const conn = ctx.conns.get(req.body?.hostId);
       if (!conn) throw new Error("Хост не підключено");
-      const count = await ruleCount(conn, rule);
-      res.json({ count, triggered: count >= rule.threshold });
+      const r = await ruleCount(conn, rule);
+      if (!r) throw new Error("Це джерело журналу не для ОС вибраного хоста");
+      res.json({ count: r.count, readable: r.readable, triggered: r.count >= rule.threshold });
     } catch (e) {
       res.status(400).json({ error: e.message });
     }
@@ -341,26 +364,34 @@ export function mountExtensions(app, ctx) {
 
   async function runRules() {
     for (const rule of rules.filter((r) => r.enabled)) {
+      const blindHere = new Map();
       for (const h of ctx.hosts()) {
         if (rule.hosts.length && !rule.hosts.includes(h.id)) continue;
         const conn = ctx.conns.get(h.id);
         if (!conn || !conn.ready) continue;
         try {
-          const count = await ruleCount(conn, rule);
+          const r = await ruleCount(conn, rule);
+          if (!r) continue;
+          if (!r.readable) blindHere.set(h.name, "denied");
+          const { count } = r;
           if (count < rule.threshold) continue;
           rule.lastHit = Date.now();
           ctx.addIncident({
-            title: `${rule.name} на ${h.name}`,
+            title: `${rule.name} ${say("на", "on")} ${h.name}`,
             severity: rule.severity,
             hostId: h.id,
             category: rule.category || "custom rule",
-            detail: `Власне правило «${rule.name}»: ${count} збігів за ${rule.windowMin} хв (поріг ${rule.threshold}). Шаблон: ${rule.pattern}${rule.technique ? `. MITRE ${rule.technique}` : ""}`,
+            detail: say(
+              `Власне правило «${rule.name}»: ${count} збігів за ${rule.windowMin} хв (поріг ${rule.threshold}). Шаблон: ${rule.pattern}${rule.technique ? `. MITRE ${rule.technique}` : ""}`,
+              `Custom rule “${rule.name}”: ${count} matches in ${rule.windowMin} min (threshold ${rule.threshold}). Pattern: ${rule.pattern}${rule.technique ? `. MITRE ${rule.technique}` : ""}`,
+            ),
             rule: `custom:${rule.id}:${h.id}`,
           });
-        } catch {
-          /* хост недоступний */
+        } catch (e) {
+          if (conn.ready) blindHere.set(h.name, String(e.message).slice(0, 160));
         }
       }
+      blind.set(rule.id, blindHere);
     }
     saveRules(rules);
   }
@@ -382,6 +413,7 @@ export function mountExtensions(app, ctx) {
     const interval = Math.max(10, Math.min(60, parseInt(req.body?.interval, 10) || 30));
     const token = agents[req.params.id]?.token || newAgentToken();
     const pushUrl = mode === "push" ? String(req.body?.pushUrl || "").trim() : "";
+    if ((await osOf(conn).catch(() => "")) !== "linux") return res.status(400).json({ error: "Агент працює лише на Linux. Для цієї системи моніторинг іде по SSH без агента." });
     if (mode === "push" && !/^https?:\/\//.test(pushUrl)) return res.status(400).json({ error: "Для push-режиму вкажи URL двигуна (https://…/api/agent/ingest)" });
     try {
       const { stdout, stderr, code } = await conn.exec(installCommand({ interval, pushUrl, token, insecure: !!req.body?.insecure }), { timeout: 40000 });
@@ -454,7 +486,8 @@ export function mountExtensions(app, ctx) {
 
   return {
     notifyIncident: (inc) => send({ id: inc.id, kind: inc.rule?.startsWith("fim") ? "fim" : "incident", severity: inc.severity, title: inc.title, text: inc.detail || "", host: hostName(inc.hostId) }),
-    notifyDowntime: (evt) => send({ kind: "downtime", severity: evt.ok ? "info" : "high", title: evt.ok ? `${evt.name} відновився` : `${evt.name} недоступний`, text: `${evt.url} · ${evt.ok ? `HTTP ${evt.status}, ${evt.ms} ms` : evt.error || `HTTP ${evt.status}`}` }),
+    notifyResolved: (inc, text) => send({ id: inc.id, kind: "incident", severity: "info", title: `${say("Відновлено", "Resolved")}: ${inc.title}`, text, host: hostName(inc.hostId) }),
+    notifyDowntime: (evt) => send({ kind: "downtime", severity: evt.ok ? "info" : "high", title: evt.ok ? `${evt.name} ${say("відновився", "is back")}` : `${evt.name} ${say("недоступний", "is down")}`, text: `${evt.url} · ${evt.ok ? `HTTP ${evt.status}, ${evt.ms} ms` : evt.error || `HTTP ${evt.status}`}` }),
     runRules,
   };
 }

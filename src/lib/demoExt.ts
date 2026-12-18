@@ -100,6 +100,8 @@ let rules: DetectionRule[] = [
   { id: "rule_ufw", name: "Сплеск блокувань UFW", enabled: false, source: "journal", path: "", pattern: "UFW BLOCK", threshold: 500, windowMin: 10, severity: "medium", technique: "T1595", category: "recon / scan", hosts: [], lastHit: null },
 ];
 const PRESETS = [
+  { name: "Windows: журнал безпеки очищено", source: "eventlog", path: "Security", pattern: "EventID=1102 ", threshold: 1, windowMin: 60, severity: "critical", technique: "T1070", category: "defense evasion" },
+  { name: "Windows: встановлено нову службу", source: "eventlog", path: "System", pattern: "EventID=7045 ", threshold: 1, windowMin: 60, severity: "medium", technique: "T1543", category: "persistence" },
   { name: "Невдалі sudo", source: "journal", pattern: "sudo.*(authentication failure|incorrect password)", threshold: 3, windowMin: 15, severity: "high", technique: "T1548", category: "privilege-escalation" },
   { name: "Створено нового користувача", source: "journal", pattern: "useradd.*new user", threshold: 1, windowMin: 60, severity: "medium", technique: "T1136", category: "persistence" },
   { name: "Вхід root по SSH", source: "journal", pattern: "Accepted .* for root from", threshold: 1, windowMin: 60, severity: "high", technique: "T1078", category: "credential access" },
@@ -130,16 +132,17 @@ const status = (): SecurityStatus => ({
   killSwitch: network.killSwitch,
   hardenedCrypto: network.hardenedCrypto,
   strictHostKeys: network.strictHostKeys,
-  pinnedHosts: 6,
-  totalHosts: 6,
+  pinnedHosts: 8,
+  totalHosts: 8,
   bastionHosts: 1,
+  storage: { events: [], auditFailures: 0 },
 });
 
 /** Повертає відповідь або undefined, якщо маршрут не з 3.1. */
 export function demoExtRequest(method: string, p: string, body: unknown): unknown {
-  if (p === "/api/info") return { version: "3.7.0", commit: "demo", channel: "stable", auth: true, authed: true, platform: "demo", web: true, vendor: "Altumptic" };
+  if (p === "/api/info") return { version: "3.8.0-rc.1", commit: "demo", channel: "rc", auth: true, authed: true, platform: "demo", web: true, vendor: "Altumptic" };
   if (p === "/api/updates/check")
-    return { current: "3.7.0", channel: "stable", checkedAt: new Date().toISOString(), newer: false, latest: { version: "3.7.0-rc.2", url: "https://github.com/Altumptic/LemonSees/releases/tag/v3.7.0-rc.2", publishedAt: "2026-12-09T00:00:00Z", prerelease: true } };
+    return { current: "3.8.0-rc.1", channel: "rc", checkedAt: new Date().toISOString(), newer: false, latest: { version: "3.8.0-rc.1", url: "https://github.com/Altumptic/LemonSees/releases/tag/v3.8.0-rc.1", publishedAt: "2026-12-09T00:00:00Z", prerelease: true } };
   if (p === "/api/data/erase") throw new Error("Стирання даних недоступне в демо-режимі: демо нічого не зберігає на диску");
   if (p === "/api/network") {
     if (method === "PUT") {

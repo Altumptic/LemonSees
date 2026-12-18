@@ -41,13 +41,14 @@ IP addresses: redact them first.
 - [Threat model and non-goals](docs/security/THREAT-MODEL.md)
 - [Verify a release](docs/security/VERIFY.md) — SHA256SUMS, Sigstore signature, GitHub attestation, SBOM
 
-Product class under the Altumptic Product Security Baseline: **PSB-B**. Independent audit: **none yet** (`AUDIT:NONE`).
+Built to Strata 1.1 (the Altumptic Product Security Baseline), class **PSB-B**, self-assessed on 2026-12-18 ([details](docs/compliance/STRATA.md)). Independent audit: **none yet** (`AUDIT:NONE`).
 
 ## Supported versions
 
 | Version | Supported |
 |---|---|
-| 3.7.x — stable from 2026-12-18 | ✅ latest: all fixes |
+| 3.8.0-rc.1 (pre-release) — stable not before 2026-12-25 | ✅ fixes go into the next candidate |
+| 3.7.x — stable from 2026-12-18 | ✅ latest stable: all fixes |
 | 3.6.0-rc.1 (pre-release) | ❌ superseded by 3.7.0-rc.1: pre-releases get no backports |
 | 3.4.x | ⚠️ security and data-loss fixes until 2027-03-18 (90 days after 3.7.0) |
 | < 3.4 | ❌ please upgrade |

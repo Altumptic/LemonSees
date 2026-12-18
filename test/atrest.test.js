@@ -73,6 +73,7 @@ test("no temporary files are left behind", () => {
 
 test("a file cannot be swapped for another one of the same directory (the file name is authenticated)", () => {
   const hyg = raw("ssh-hygiene.json");
+  fs.rmSync(path.join(dir, "incidents.json.bak"), { force: true }); // без попередньої версії, з якої можна відновитись
   fs.writeFileSync(path.join(dir, "incidents.json"), hyg);
   assert.deepEqual(cfg.loadIncidents(), [], "decryption fails, so it is treated as empty…");
   const locked = fs.readdirSync(dir).filter((f) => f.startsWith("incidents.json.locked-"));
@@ -82,6 +83,7 @@ test("a file cannot be swapped for another one of the same directory (the file n
 
 test("tampering with one byte of a sealed file is detected, and the file is kept for recovery", () => {
   cfg.saveFimBaselines({ h1: { files: {} } });
+  fs.rmSync(path.join(dir, "fim-baseline.json.bak"), { force: true });
   const s = raw("fim-baseline.json");
   const mid = Math.floor(s.length / 2);
   fs.writeFileSync(path.join(dir, "fim-baseline.json"), s.slice(0, mid) + (s[mid] === "A" ? "B" : "A") + s.slice(mid + 1));

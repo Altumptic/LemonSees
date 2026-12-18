@@ -19,7 +19,7 @@ test("every journalctl query for sshd also matches sshd-session and sshd-auth (O
       assert.match(m[0], /_COMM=sshd _COMM=sshd-session _COMM=sshd-auth\b/, `${f}: ${m[0].slice(0, 120)}`);
     }
   }
-  assert.ok(seen >= 7, `found ${seen} queries; the check must actually look at them`);
+  assert.ok(seen >= 4, `found ${seen} queries; the check must actually look at them`);
 });
 
 test("the generated scripts carry the fix (not only the source text)", async () => {

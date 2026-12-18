@@ -80,6 +80,7 @@ jobs:
           ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
       - name: Dependency audit (critical CVEs block)
         run: npm audit --audit-level=critical
+      - run: npm run version:check
       - run: npm run typecheck
       - name: AI repo map is up to date
         run: npm run docs:check
@@ -88,3 +89,104 @@ jobs:
       - run: npm run build
       - name: Server syntax check
         run: for f in server/*.js electron/*.js; do node --check "$f"; done
+
+  # The real collectors on real systems, compared with independent sources (scripts/validate-host.mjs)
+  hosts:
+    name: Collectors on ${{ matrix.name }}
+    needs: core
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows Server 2022, os: windows-2022 }
+          - { name: Windows Server 2025, os: windows-2025 }
+          - { name: macOS (Apple silicon), os: macos-latest }
+          - { name: Ubuntu, os: ubuntu-latest }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: lemonsees-core-wasm
+          path: server/core-dl
+      - run: mv server/core-dl/lemonsees_wasm.wasm server/core/lemonsees_core.wasm
+        shell: bash
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - run: npm test
+      - run: node scripts/validate-host.mjs
+
+  distros:
+    name: Collectors on Linux distributions
+    needs: core
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: lemonsees-core-wasm
+          path: server/core-dl
+      - run: mv server/core-dl/lemonsees_wasm.wasm server/core/lemonsees_core.wasm
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - name: Validate in containers
+        run: |
+          rc=0
+          for image in debian:12-slim debian:13-slim ubuntu:24.04 rockylinux:9 fedora:latest alpine:latest archlinux:latest opensuse/leap:15.6 amazonlinux:2023 busybox:latest; do
+            echo "::group::$image"
+            name="ls-$(echo "$image" | tr -c 'a-z0-9\n' '-')"
+            docker run -d --rm --name "$name" "$image" sleep 600 || { rc=1; echo "::endgroup::"; continue; }
+            node scripts/validate-host.mjs --docker "$name" || { rc=1; echo "::error::$image failed"; }
+            docker kill "$name" >/dev/null || true
+            echo "::endgroup::"
+          done
+          exit $rc
+
+  bsd:
+    name: Collectors on ${{ matrix.system }}
+    needs: core
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: FreeBSD, release: "14.3", prepare: "pkg install -y node22 npm-node22" }
+          - { system: OpenBSD, release: "7.8", prepare: "pkg_add node" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: lemonsees-core-wasm
+          path: server/core-dl
+      - run: mv server/core-dl/lemonsees_wasm.wasm server/core/lemonsees_core.wasm
+      - if: matrix.system == 'FreeBSD'
+        uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
+        with:
+          release: ${{ matrix.release }}
+          usesh: true
+          prepare: ${{ matrix.prepare }}
+          run: |
+            ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts --omit=dev --no-audit --no-fund
+            node scripts/validate-host.mjs
+      - if: matrix.system == 'OpenBSD'
+        uses: vmactions/openbsd-vm@f1ca8bc8ecc5b6ef7218e5b914836e067e1546d3 # v1.4.9
+        with:
+          release: ${{ matrix.release }}
+          usesh: true
+          prepare: ${{ matrix.prepare }}
+          run: |
+            ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --ignore-scripts --omit=dev --no-audit --no-fund
+            node scripts/validate-host.mjs

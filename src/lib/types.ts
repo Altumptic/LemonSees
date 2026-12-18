@@ -1,5 +1,9 @@
 import { settingsStore } from "./settings";
 
+export type HostOs = "linux" | "darwin" | "freebsd" | "openbsd" | "netbsd" | "windows";
+/** Пороги сповіщень про стан; 0 — перевірку вимкнено. У хоста — лише поля, що відрізняються від загальних. */
+export type HealthLimits = { enabled?: boolean; cpu?: number; mem?: number; swap?: number; disk?: number; inode?: number; forMin?: number; offlineMin?: number };
+
 export type HostStatus = "online" | "connecting" | "offline" | "error";
 
 export type ContainerState = "running" | "restarting" | "paused" | "exited" | "created" | "dead";
@@ -13,7 +17,13 @@ export type Metrics = {
   diskUsedKb: number;
   diskPct: number;
   uptimeSec: number;
-  load1: number;
+  load1: number | null; // у Windows такого показника немає
+  swapTotalMb?: number;
+  swapUsedMb?: number;
+  disks?: { mount: string; fs: string; totalKb: number; usedKb: number; pct: number }[];
+  inodePct?: number | null;
+  os?: HostOs;
+  osName?: string;
   kernel: string;
   cores: number;
   hostname?: string;
@@ -61,6 +71,9 @@ export type HostState = {
   proxy?: ProxyPublic;
   hostKey?: string;
   tags?: string[];
+  health?: HealthLimits;
+  /** Активні тривоги про стан: "cpu", "mem", "disk:/data", "offline"… */
+  alerts?: string[];
 };
 
 export type HostInput = {
@@ -77,6 +90,7 @@ export type HostInput = {
   proxy?: ProxyInput;
   resetHostKey?: boolean;
   tags?: string[];
+  health?: HealthLimits;
 };
 
 /** Хост із ~/.ssh/config машини, де працює LemonSees (імпорт; див. server/sshconfig.js). */
@@ -158,22 +172,30 @@ export type TableResult = {
 
 /* ---------------- SOC / GRC ---------------- */
 
-export type Finding = { severity: "critical" | "warning" | "info"; text: string };
+export type Finding = { severity: "critical" | "warning" | "info"; text: string; detail?: string; check?: string };
 
 export type SecurityPosture = {
   risk: number;
   grade: "ok" | "info" | "warning" | "critical";
+  os?: HostOs;
+  osName?: string;
+  admin?: boolean; // чи мав обліковий запис права, щоб перевірити все
+  score?: number;
+  unknowns?: string[]; // перевірки, які не вдалося виконати
   findings: Finding[];
-  ports: { proto: string; port: number; addr: string; public: boolean }[];
+  ports: { proto: string; port: number; addr: string; public: boolean; process?: string }[];
+  portsKnown?: boolean;
   publicPortCount: number;
   sessions: { user: string; tty: string; from: string }[];
   lastLogins: string[];
-  failedLogins: number;
-  firewall: { tool: string; active: boolean };
-  updates: number;
-  suid: number;
+  // null — не вдалося дізнатися (немає прав або команди): це не 0 і не «вимкнено»
+  failedLogins: number | null;
+  firewall: { tool: string; active: boolean | null };
+  updates: number | null;
+  securityUpdates?: number | null;
+  suid: number | null;
   ssh: { rootLogin: string; passwordAuth: string; emptyPasswords: string; x11: string; maxAuthTries: string };
-  fail2ban: boolean;
+  fail2ban: boolean | null;
   at: number;
 };
 
@@ -224,7 +246,9 @@ export type ThreatReport = {
   suspects?: Suspect[];
   /** Спроб на годину за 48 год, від найстарішої до найновішої. */
   hourly?: number[];
-  engine?: "rust-wasm" | "awk";
+  engine?: "rust-wasm" | "js";
+  /** Чи бачимо журнал входів: denied — немає прав, partial — лише частину джерел. */
+  source?: "ok" | "partial" | "denied";
   truncated?: boolean;
 };
 export type SocConfig = {
@@ -237,6 +261,10 @@ export type SocConfig = {
   retentionDays?: number; // скільки днів тримати аудит
   incidentRetentionDays?: number; // через скільки днів видаляти закриті інциденти; 0 — не видаляти
   sweepMinutes?: number; // як часто перевіряти брутфорс
+  lang?: "uk" | "en"; // мова інцидентів і сповіщень
+  historyDays?: number; // скільки днів зберігати історію метрик
+  fimPaths?: string[]; // власні файли під контролем цілісності
+  health?: HealthLimits;
 };
 
 /* ---------------- FIM (контроль цілісності файлів) ---------------- */
@@ -250,7 +278,7 @@ export type FimFile = {
   mtime: number;
   status: "ok" | "modified" | "added" | "missing" | "new";
 };
-export type FimReport = { baselineAt: number | null; at: number; files: FimFile[]; changed: number };
+export type FimReport = { baselineAt: number | null; at: number; files: FimFile[]; changed: number; unreadable?: string[] };
 
 /* ---------------- SSH-гігієна парку ---------------- */
 
@@ -342,6 +370,8 @@ export type VulnReport = {
   grade: "ok" | "info" | "warning" | "critical";
   findings: VulnFinding[];
   vulnCount: number;
+  unknownCount?: number;
+  admin?: boolean;
   bySeverity: Record<string, number>;
   categories: VulnCategory[];
   os: string;
@@ -350,7 +380,10 @@ export type VulnReport = {
 
 export type Peer = { ip: string; count: number; geo: Geo | null };
 
-export type MetricSample = { at: number; cpu: number; memPct: number; diskPct: number; rx: number; tx: number; conn: number };
+type SampleKey = "cpu" | "memPct" | "diskPct" | "rx" | "tx" | "conn";
+/** Для інтервалів (довгі діапазони) поля …Max — найбільше значення всередині інтервалу. */
+export type MetricSample = { at: number } & Record<SampleKey, number | null> & Partial<Record<`${SampleKey}Max`, number | null>>;
+export type HistoryRange = "15m" | "1h" | "6h" | "24h" | "7d" | "30d" | "90d";
 
 export type MonitorCheck = { at: number; ok: boolean; status: number; ms: number; error: string };
 export type MonitorStats = { uptimePct: number | null; checks: number; avgMs: number; last: MonitorCheck | null; up: boolean };
@@ -441,10 +474,12 @@ export function fmtWhen(ts: number): string {
   const hour12 = !settingsStore.value.clock24;
   const now = Date.now();
   const diff = Math.floor((now - ts) / 1000);
-  if (diff < 60) return "щойно";
-  if (diff < 3600) return `${Math.floor(diff / 60)} хв тому`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)} год тому`;
-  return d.toLocaleString(undefined, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12 });
+  const lang = settingsStore.value.lang;
+  if (diff < 60) return { uk: "щойно", en: "just now", ru: "только что", pl: "przed chwilą", zh: "刚刚" }[lang] ?? "just now";
+  const ago = (n: number, unit: "minute" | "hour") => new Intl.RelativeTimeFormat(lang, { numeric: "always", style: "short" }).format(-n, unit);
+  if (diff < 3600) return ago(Math.floor(diff / 60), "minute");
+  if (diff < 86400) return ago(Math.floor(diff / 3600), "hour");
+  return d.toLocaleString(lang, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12 });
 }
 
 export function fmtUptime(sec: number): string {
@@ -452,9 +487,10 @@ export function fmtUptime(sec: number): string {
   const d = Math.floor(sec / 86400);
   const h = Math.floor((sec % 86400) / 3600);
   const m = Math.floor((sec % 3600) / 60);
-  if (d > 0) return `${d}д ${String(h).padStart(2, "0")}г`;
-  if (h > 0) return `${h}г ${String(m).padStart(2, "0")}хв`;
-  return `${m}хв`;
+  const [D, H, M] = { uk: ["д", "г", "хв"], ru: ["д", "ч", "мин"], pl: ["d", "g", "min"] }[settingsStore.value.lang as "uk" | "ru" | "pl"] ?? ["d", "h", "m"];
+  if (d > 0) return `${d}${D} ${String(h).padStart(2, "0")}${H}`;
+  if (h > 0) return `${h}${H} ${String(m).padStart(2, "0")}${M}`;
+  return `${m}${M}`;
 }
 
 export function fmtGb(kb: number): string {
@@ -488,6 +524,7 @@ export type SecurityStatus = {
   pinnedHosts: number;
   totalHosts: number;
   bastionHosts: number;
+  storage?: { events: { at: number; file: string; kind: "recovered" | "locked" | "write-failed" | "no-backup"; detail: string }[]; auditFailures: number };
 };
 
 export type IntegrationType = "datadog" | "slack" | "teams" | "telegram" | "webhook" | "splunk" | "elastic" | "syslog" | "pagerduty" | "wazuh";
@@ -511,7 +548,8 @@ export type DetectionRule = {
   id: string;
   name: string;
   enabled: boolean;
-  source: "journal" | "file";
+  source: "journal" | "file" | "eventlog";
+  blind?: { host: string; reason: string }[]; // хости, де журнал недоступний: правило там нічого не бачить
   path: string;
   pattern: string;
   threshold: number;

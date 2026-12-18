@@ -4,9 +4,9 @@
 
 # LemonSees
 
-**A calm, agentless SOC console for Linux fleets — by [Altumptic](https://altumptic.com)**
+**A calm, agentless SOC console for Linux, Windows, macOS and BSD servers — by [Altumptic](https://altumptic.com)**
 
-See attacks, file changes and suspicious logins on your Linux servers — over plain SSH, with nothing installed on them.<br/>
+See attacks, file changes and suspicious logins on your servers — over plain SSH, with nothing installed on them.<br/>
 Self-hosted web app, Windows installer/portable `.exe`, Linux AppImage/`.deb`, or macOS `.dmg`.
 
 `BETA` · `PSB-B` · `SIGNED (Sigstore)` · `ATTESTED` · `SBOM` · `NO-TELEMETRY` · `LOCAL-FIRST` · `FAIL-CLOSED` · `TOR-CAPABLE` · `AUDIT:NONE` · `DISCLOSURE:OK`
@@ -23,18 +23,20 @@ Self-hosted web app, Windows installer/portable `.exe`, Linux AppImage/`.deb`, o
 
 ## What it is
 
-LemonSees is a self-hosted monitor for a small Linux fleet, roughly **3–30 servers**. It reads what it needs over SSH —
+LemonSees is a self-hosted monitor for a small fleet, roughly **3–30 servers**: Linux, Windows, macOS, FreeBSD and
+OpenBSD. It reads what it needs over SSH —
 failed and successful logins, hashes of critical files, running services, basic metrics — and shows it on one calm
 dashboard with incidents and alerts. Nothing is installed on the servers. Everything runs on your machine or your own
 server; no data is sent to Altumptic.
 
-> **Status: beta.** The log analysis core is tested on synthetic logs and a fake SSH host, not yet on a real fleet — we
-> are looking for testers (see [Help us test](docs/TESTING.md)). There is **no independent security audit yet**
+> **Status: beta.** The collectors are checked in CI on real Windows Server, macOS, FreeBSD, OpenBSD and Ubuntu
+> machines and nine more Linux distributions in containers, but not yet on a real production fleet: we are looking for
+> testers ([what was validated](docs/VALIDATION.md), [help us test](docs/TESTING.md)). There is **no independent security audit yet**
 > (`AUDIT:NONE`), and the Windows and macOS builds are not code-signed by a certificate authority.
 
 ## Who it is for
 
-- Self-hosters and homelab owners with a handful of Linux servers.
+- Self-hosters and homelab owners with a handful of servers.
 - Small teams and freelance sysadmins who want to see attacks and file changes without running a SIEM.
 - Anyone who finds Wazuh too heavy for a few servers and does not want agents on them.
 
@@ -43,7 +45,23 @@ server; no data is sent to Altumptic.
 - Large SOCs with thousands of endpoints, real-time file monitoring, or active response.
 - Compliance certification: LemonSees helps collect evidence; it does not certify anything.
 
+## What you can monitor
+
+| System on the host | Metrics, disks | Posture checks | Login log | File integrity | SSH hygiene |
+|---|---|---|---|---|---|
+| **Linux** (systemd or not) | yes | yes | journald, `auth.log`, `secure` | yes | yes |
+| **Windows** 10/11, Server 2016+ (OpenSSH Server) | yes | yes: Defender, BitLocker, firewall profiles, SMBv1, RDP, LSA… | Security event log: RDP, SMB, SSH | yes | global `sshd` settings and keys where readable |
+| **macOS** | yes | yes: FileVault, SIP, Gatekeeper… | unified log | yes | yes |
+| **FreeBSD, OpenBSD** | yes | yes | `auth.log`, `authlog` | yes | yes |
+
+Nothing is installed on the host. A value the account is not allowed to read is shown as **unknown**, never as zero or
+"passed".
+
 ## Features (beta)
+
+- **Host health alerts** — processor, memory, every disk, inodes, swap and lost connection. A threshold must be exceeded
+  for a set time before an incident opens, and the incident closes when the host recovers. Thresholds are global or per host.
+- **Metric history** — up to 90 days, with averages and peaks, kept encrypted on your machine.
 
 - **SOC analytics** — alert volume by severity, MTTA / MTTR, response-SLA gauge, handling funnel, Sankey incident flow,
   day×hour heatmap, half-year activity calendar, most affected hosts, analyst workload.
@@ -53,9 +71,8 @@ server; no data is sent to Altumptic.
   never applied). Read-only. [Details and limits](docs/features/ssh-hygiene.md).
 - **Import from `~/.ssh/config`** — add your servers in one step: pick the hosts, and LemonSees takes the address, user, port and
   key from the file you already have. Read-only; key contents are never opened.
-- **File integrity (FIM)** — SHA-256 + mode/owner of `/etc/shadow`, `sudoers`, `sshd_config`, `authorized_keys`, cron,
-  systemd units…; checked on every sweep (default 5 min); drift opens an incident.
-- **Detection rules** — your own regex + threshold + time window over journald or any log file, with MITRE technique,
+- **File integrity (FIM)** — SHA-256 + mode/owner of the critical files of each system, plus up to 50 paths of your own; checked on every sweep (default 5 min); drift opens an incident.
+- **Detection rules** — your own regex + threshold + time window over the system log, a Windows event log or any log file, with MITRE technique,
   severity and host scope; templates and a live *test on host*.
 - **Threat intel** — brute-force sources on a world map (geo-IP is opt-in), targeted usernames, IP investigation. A successful login after a run of failures from the same address raises an incident and a notification.
 - **EDR / NDR** — processes, persistence, posture with a hardening radar, configuration vulnerabilities with
@@ -64,7 +81,8 @@ server; no data is sent to Altumptic.
   subset with human attestations, reports and an audit log.
 - **Privacy routing** — SSH and every outbound call via **Tor / SOCKS5 / HTTP proxy** or a **bastion**, globally or per
   host, with a **kill switch**, DNS through the proxy and a *“Which IP do servers see?”* check.
-- **Encryption** — secrets encrypted at rest with AES-256-GCM, key in the OS keychain; encrypted backups; HTTPS for web mode.
+- **Encryption and reliability** — every data file encrypted at rest (AES-256-GCM), key in the OS keychain or derived from a
+  passphrase; atomic writes with the previous version kept; full encrypted backup and restore; HTTPS for web mode.
 - **Integrations (optional)** — out: Datadog, Slack, Microsoft Teams, Telegram, HMAC-signed webhooks, Splunk HEC,
   Elastic/OpenSearch, Syslog CEF, PagerDuty. In: **Wazuh** agents and alerts.
 - **Optional agent** — one read-only `sh` script, no root, pull (over SSH) or push (HTTPS + per-agent token).
@@ -72,6 +90,10 @@ server; no data is sent to Altumptic.
   `g`-shortcuts, customisable overview, Paper & Ink themes (Altumptic brand, WCAG 2.2 AA contrast), 80–150 % UI scale, EN · UK · RU · PL · ZH.
 
 <table>
+<tr>
+<td width="50%"><img src=".github/assets/screens/posture-windows.png" alt="Posture of a Windows Server host" /><br/><sub><b>Posture</b> of a Windows Server host</sub></td>
+<td width="50%"><img src=".github/assets/screens/metrics.png" alt="Host metrics" /><br/><sub><b>Metrics</b> — every disk, 15 minutes to 90 days</sub></td>
+</tr>
 <tr>
 <td width="50%"><img src=".github/assets/screens/analytics-flow.png" alt="Incident flow" /><br/><sub><b>SOC analytics</b> — Sankey flow, SLA gauge, funnel</sub></td>
 <td width="50%"><img src=".github/assets/screens/mitre.png" alt="MITRE ATT&CK" /><br/><sub><b>MITRE ATT&CK</b> matrix</sub></td>
@@ -93,12 +115,12 @@ server; no data is sent to Altumptic.
 ## LemonSees and Wazuh — an honest comparison
 
 LemonSees is not a drop-in replacement for Wazuh. It optimises for **nothing installed on targets, privacy and a calm
-UI** for small Linux fleets, and it can sit **next to** an existing Wazuh.
+UI** for small fleets, and it can sit **next to** an existing Wazuh.
 
 | | LemonSees | Wazuh |
 |---|---|---|
 | On the monitored servers | nothing by default (SSH); optional sh agent | Wazuh agent on every endpoint |
-| Endpoints | Linux with a POSIX shell | Linux, Windows, macOS, more |
+| Endpoints | Linux, Windows, macOS, FreeBSD, OpenBSD over SSH | Linux, Windows, macOS, more |
 | FIM | periodic SHA-256 sweep (default every 5 min) | real-time (inotify / whodata) |
 | Detection content | built-in checks + your regex rules | large decoder/rule set maintained by Wazuh |
 | Active response | no (detect & report) | yes |
@@ -109,7 +131,7 @@ UI** for small Linux fleets, and it can sit **next to** an existing Wazuh.
 
 ## ⚡ Try it in 30 seconds
 
-Open LemonSees and click **Try the demo** (or *Settings → Demo mode*): six realistic hosts, a month of incidents, attacks,
+Open LemonSees and click **Try the demo** (or *Settings → Demo mode*): eight realistic hosts (Linux, Windows Server and macOS), a month of incidents, attacks,
 FIM drift, Wazuh data and agents — all generated locally; demo IPs come from documentation ranges (RFC 5737).
 
 ## 📦 Install
@@ -189,7 +211,7 @@ Keyboard: <kbd>Ctrl</kbd>+<kbd>K</kbd> search · <kbd>Ctrl</kbd>+<kbd>B</kbd> si
 
 ## 🔐 Security
 
-Altumptic Product Security Baseline class **PSB-B**. Read before deploying:
+Strata 1.1, the Altumptic Product Security Baseline, class **PSB-B** ([self-assessment](docs/compliance/STRATA.md)). Read before deploying:
 
 - [Security design notes](docs/security/SECURITY-NOTES.md) — trust boundaries, cryptography, data inventory, known limits
 - [Threat model & non-goals](docs/security/THREAT-MODEL.md)

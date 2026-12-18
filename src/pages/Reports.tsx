@@ -24,6 +24,7 @@ type Bundle = {
   vulns: VulnReport;
   threats: ThreatReport;
   incidents: Incident[];
+  version: string;
   at: number;
 };
 
@@ -50,7 +51,7 @@ function coverage(bundle: Bundle) {
 
 export default function ReportsPage() {
   const { hosts } = useAppState();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { settings } = useSettings();
   const [hostId, setHostId] = useHostSelection();
   const [bundle, setBundle] = useState<Bundle | null>(null);
@@ -77,7 +78,7 @@ export default function ReportsPage() {
       setProgress(t("Аналіз загроз…"));
       const threats = await api.threats(active, settings.geoip);
       const incidents = (await api.listIncidents()).filter((i) => !i.hostId || i.hostId === active);
-      setBundle({ host: hostObj.name, security, auto, manual: ctrls.manual, attest: ctrls.attest, vulns, threats, incidents, at: Date.now() });
+      setBundle({ host: hostObj.name, security, auto, manual: ctrls.manual, attest: ctrls.attest, vulns, threats, incidents, version: (await api.info().catch(() => null))?.version ?? "", at: Date.now() });
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -91,11 +92,11 @@ export default function ReportsPage() {
 
   const download = () => {
     if (!bundle) return;
-    const html = buildHtml(bundle, cov, posture);
+    const html = buildHtml(bundle, cov, posture, t, lang);
     const blob = new Blob([html], { type: "text/html" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `SHOK-report-${bundle.host}-${new Date().toISOString().slice(0, 10)}.html`;
+    a.download = `LemonSees-report-${bundle.host}-${new Date().toISOString().slice(0, 10)}.html`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -182,8 +183,8 @@ export default function ReportsPage() {
               <ul className="space-y-2">
                 {bundle.vulns.findings.filter((f) => f.status === "vuln").slice(0, 6).map((f) => (
                   <li key={f.id} className="flex items-start justify-between gap-3 text-[14.5px]">
-                    <span className="min-w-0"><span className="truncate">{f.title}</span><div className="mono text-[12px] text-muted-foreground">{f.remediation}</div></span>
-                    <span className="shrink-0 text-[12px] font-medium" style={{ color: f.severity === "critical" || f.severity === "high" ? "var(--danger)" : "var(--warning)" }}>{f.severity}</span>
+                    <span className="min-w-0"><span className="truncate">{t(f.title)}</span><div className="mono text-[12px] text-muted-foreground">{f.remediation}</div></span>
+                    <span className="shrink-0 text-[12px] font-medium" style={{ color: f.severity === "critical" || f.severity === "high" ? "var(--danger)" : "var(--warning)" }}>{t(SEV_UA[f.severity] ?? f.severity)}</span>
                   </li>
                 ))}
                 {bundle.vulns.vulnCount === 0 && <li className="text-[14.5px] text-muted-foreground">{t("Вразливостей не знайдено.")}</li>}
@@ -210,75 +211,75 @@ export default function ReportsPage() {
 
 /* --------- Генерація standalone HTML-звіту --------- */
 
-function buildHtml(b: Bundle, cov: ReturnType<typeof coverage>, posture: number): string {
-  const esc = (s: unknown) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c] || c);
-  const bar = (pct: number, color: string) =>
-    `<div style="background:#e6e8ec;border-radius:6px;height:10px;overflow:hidden"><div style="width:${pct}%;height:100%;background:${color}"></div></div>`;
-  const col = (p: number) => (p >= 85 ? "#16a34a" : p >= 60 ? "#2563eb" : p >= 40 ? "#d97706" : "#dc2626");
+const SEV_UA: Record<string, string> = { critical: "критичний", high: "високий", medium: "середній", low: "низький", info: "інфо" };
+const STATUS_UA: Record<string, string> = { open: "відкритий", investigating: "розслідується", mitigated: "локалізовано", closed: "закрито" };
+
+/** Самодостатній файл: без скриптів і без зовнішніх ресурсів, у кольорах бренду, придатний для друку. */
+function buildHtml(b: Bundle, cov: ReturnType<typeof coverage>, posture: number, t: (s: string) => string, lang: string): string {
+  const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const T = (s: string) => esc(t(s));
+  const col = (p: number) => (p >= 85 ? "#3d6a2c" : p >= 60 ? "#3e5c9a" : p >= 40 ? "#855a10" : "#a52e27");
+  const bar = (pct: number) => `<div class="bar"><i style="width:${Math.max(0, Math.min(100, pct))}%;background:${col(pct)}"></i></div>`;
+  const sev = (x: string) => `<span class="sev ${esc(x)}">${T(SEV_UA[x] ?? x)}</span>`;
+  const table = (head: string[], rows: string[][], empty: string) =>
+    `<table><thead><tr>${head.map((h) => `<th scope="col">${T(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${head.length}" class="m">${T(empty)}</td></tr>`}</tbody></table>`;
+  const kpi = (label: string, value: string, color = "") => `<div class="kpi"><div class="l">${T(label)}</div><div class="v"${color ? ` style="color:${color}"` : ""}>${esc(value)}</div></div>`;
+
   const failed = b.auto.filter((c) => c.status === "fail");
-  const vulns = b.vulns.findings.filter((f) => f.status === "vuln");
+  const bad = b.vulns.findings.filter((f) => f.status === "vuln");
+  const unknown = b.vulns.findings.filter((f) => f.status === "unknown");
+  const open = b.incidents.filter((i) => i.status !== "closed");
+  const denied = b.threats.source === "denied";
 
-  return `<!doctype html><html lang="uk"><head><meta charset="utf-8"><title>SHOK Report — ${esc(b.host)}</title>
+  return `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>LemonSees · ${esc(b.host)}</title>
 <style>
-  :root{--ink:#0d0e12;--gold:#c9a463}
-  *{box-sizing:border-box}
-  body{font:14px/1.55 'Segoe UI',system-ui,Arial,sans-serif;color:#1a1d24;margin:0;background:#f4f5f7}
-  .wrap{max-width:900px;margin:0 auto;padding:40px 28px}
-  header{display:flex;align-items:center;gap:16px;border-bottom:3px solid var(--gold);padding-bottom:18px;margin-bottom:24px}
-  header .t{font-size:24px;font-weight:800;letter-spacing:1px}
-  header .s{color:#6b7280;font-size:13px}
-  h2{font-size:16px;margin:28px 0 12px;padding-bottom:6px;border-bottom:1px solid #e2e5ea}
-  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-  .kpi{background:#fff;border:1px solid #e2e5ea;border-radius:10px;padding:14px}
-  .kpi .l{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:#6b7280}
-  .kpi .v{font-size:26px;font-weight:700;margin-top:6px}
-  table{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border:1px solid #e2e5ea;border-radius:10px;overflow:hidden}
-  th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #eef0f3}
-  th{background:#fafbfc;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#6b7280}
-  .cov{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
-  .cov .row{margin-bottom:4px;display:flex;justify-content:space-between;font-size:13px}
-  .pill{display:inline-block;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:600}
-  .crit{background:#fee2e2;color:#b91c1c}.high{background:#ffedd5;color:#c2410c}.med{background:#fef9c3;color:#a16207}.low{background:#e0e7ff;color:#4338ca}
-  footer{margin-top:36px;padding-top:16px;border-top:1px solid #e2e5ea;color:#9aa1ab;font-size:11px;text-align:center}
+*{box-sizing:border-box}
+body{font:15px/1.55 Outfit,ui-sans-serif,system-ui,"Segoe UI",sans-serif;color:#191c1a;margin:0;background:#f2eee6}
+.wrap{max-width:960px;margin:0 auto;padding:48px 28px}
+header{border-bottom:2px solid #984b2a;padding-bottom:20px;margin-bottom:28px}
+.brand{font:600 15px Syne,Outfit,system-ui,sans-serif;color:#984b2a}
+h1{font:500 34px/1.15 Newsreader,"Iowan Old Style",Georgia,serif;margin:8px 0 6px;color:#111311}
+h2{font:500 22px/1.25 Newsreader,"Iowan Old Style",Georgia,serif;margin:36px 0 12px;color:#111311}
+.m{color:#565a53}small{font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{background:#fffdf9;border:1px solid #e0dacd;border-radius:14px;padding:16px}
+.kpi .l{font-size:13px;color:#565a53}.kpi .v{font-size:28px;font-weight:500;margin-top:4px;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:14px;background:#fffdf9;border:1px solid #e0dacd}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid #e0dacd;vertical-align:top;overflow-wrap:anywhere}
+th{font-weight:500;font-size:13px;color:#565a53}
+.cov{display:grid;grid-template-columns:1fr 1fr;gap:16px}.cov div.r{display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px}
+.bar{background:#ebe6dc;border-radius:6px;height:8px;overflow:hidden}.bar i{display:block;height:100%}
+.sev{font-weight:500;white-space:nowrap}.critical{color:#a52e27}.high{color:#a8521f}.medium{color:#855a10}.low,.info{color:#4b5d80}
+.note{background:#fffdf9;border:1px solid #cdc5b5;border-radius:14px;padding:14px 16px;margin:20px 0}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid #cdc5b5;color:#565a53;font-size:13px}
+@media(max-width:640px){.kpis,.cov{grid-template-columns:1fr 1fr}}
+@media print{body{background:#fff}.wrap{padding:0;max-width:none}tr,.kpi,.note{break-inside:avoid}h2{break-after:avoid}}
 </style></head><body><div class="wrap">
-<header><div>
-  <div class="t">ШОК · Security &amp; Compliance Report</div>
-  <div class="s">Host: <b>${esc(b.host)}</b> · ${new Date(b.at).toLocaleString()} · agentless over SSH</div>
-</div></header>
+<header><div class="brand">LemonSees by Altumptic</div>
+<h1>${T("Звіт про безпеку й відповідність")}</h1>
+<div class="m">${esc(b.host)}${b.security.osName ? ` · ${esc(b.security.osName)}` : ""} · ${esc(new Date(b.at).toLocaleString(lang))}</div></header>
 
-<h2>Executive summary</h2>
-<div class="kpis">
-  <div class="kpi"><div class="l">Posture</div><div class="v" style="color:${col(posture)}">${posture}%</div></div>
-  <div class="kpi"><div class="l">Hardening</div><div class="v" style="color:${col(b.vulns.secScore)}">${b.vulns.secScore}%</div></div>
-  <div class="kpi"><div class="l">Vulnerabilities</div><div class="v">${b.vulns.vulnCount}</div></div>
-  <div class="kpi"><div class="l">Attacks 48h</div><div class="v">${b.threats.total.toLocaleString()}</div></div>
-</div>
+<div class="kpis">${kpi("Постура", `${posture}%`, col(posture))}${kpi("Захищеність", `${b.vulns.secScore}%`, col(b.vulns.secScore))}${kpi("Вразливостей", String(b.vulns.vulnCount))}${kpi("Невдалих входів за 48 год", denied ? t("невідомо") : b.threats.total.toLocaleString(lang))}</div>
 
-<h2>Standards coverage</h2>
-<div class="cov">
-  ${cov.map((f) => `<div><div class="row"><span>${esc(f.label)} (${f.key})</span><span>${f.passed}/${f.total} · ${f.pct}%</span></div>${bar(f.pct, col(f.pct))}</div>`).join("")}
-</div>
+<div class="note">${T("Звіт показує стан налаштувань, які LemonSees прочитав із хоста. Посилання на CIS, NIST, ISO 27001 і GDPR служать орієнтиром: це не сертифікація і не висновок аудитора.")}${unknown.length ? ` <b>${T("Не вдалося перевірити")}: ${unknown.length}.</b> ${unknown.map((u) => T(u.title)).join("; ")}.` : ""}${denied ? ` <b>${T("Журнал входів недоступний")}.</b>` : ""}</div>
 
-<h2>Vulnerabilities (${vulns.length})</h2>
-<table><tr><th>Severity</th><th>Finding</th><th>Category</th><th>Remediation</th></tr>
-${vulns.map((v) => `<tr><td><span class="pill ${v.severity === "critical" ? "crit" : v.severity === "high" ? "high" : v.severity === "medium" ? "med" : "low"}">${v.severity}</span></td><td>${esc(v.title)}<br><small style="color:#6b7280">${esc(v.detail)}</small></td><td>${esc(v.categoryLabel)}</td><td><small>${esc(v.remediation)}</small></td></tr>`).join("") || `<tr><td colspan="4">None</td></tr>`}
-</table>
+<h2>${T("Покриття стандартів")}</h2>
+<div class="cov">${cov.map((f) => `<div><div class="r"><span>${esc(f.label)}</span><span>${f.passed}/${f.total} · ${f.pct}%</span></div>${bar(f.pct)}</div>`).join("") || `<span class="m">${T("Немає даних")}</span>`}</div>
 
-<h2>Failed compliance controls (${failed.length})</h2>
-<table><tr><th>Framework</th><th>Control</th><th>Evidence</th></tr>
-${failed.map((c) => `<tr><td>${esc(c.framework)}</td><td>${esc(c.title)}</td><td><small style="color:#6b7280">${esc(c.evidence)}</small></td></tr>`).join("") || `<tr><td colspan="3">None — all passed</td></tr>`}
-</table>
+<h2>${T("Не виконані перевірки")} (${bad.length})</h2>
+${table(["Серйозність", "Перевірка", "Категорія", "Як виправити"], bad.map((v) => [sev(v.severity), `${T(v.title)}<br><small class="m">${esc(v.detail)}</small>`, T(v.categoryLabel), `<small>${esc(v.remediation)}</small>`]), "Серед виконаних перевірок проблем не виявлено.")}
 
-<h2>Top attackers (geo-IP)</h2>
-<table><tr><th>IP</th><th>Attempts</th><th>Country</th><th>ISP</th></tr>
-${b.threats.attackers.slice(0, 12).map((a) => `<tr><td>${esc(a.ip)}</td><td>${a.count.toLocaleString()}</td><td>${esc(a.geo?.country || "—")}</td><td>${esc(a.geo?.isp || "—")}</td></tr>`).join("") || `<tr><td colspan="4">None</td></tr>`}
-</table>
+<h2>${T("Провалені контролі")} (${failed.length})</h2>
+${table(["Стандарт", "Контроль", "Доказ"], failed.map((c) => [esc(c.framework), T(c.title), `<small class="m">${esc(c.evidence)}</small>`]), "Провалених контролів немає.")}
 
-<h2>Open incidents (${b.incidents.filter((i) => i.status !== "closed").length})</h2>
-<table><tr><th>Severity</th><th>Title</th><th>Status</th></tr>
-${b.incidents.filter((i) => i.status !== "closed").map((i) => `<tr><td>${esc(i.severity)}</td><td>${esc(i.title)}</td><td>${esc(i.status)}</td></tr>`).join("") || `<tr><td colspan="3">None</td></tr>`}
-</table>
+<h2>${T("Топ атакуючих")}</h2>
+${table(["IP", "Спроб", "Країна", "Провайдер"], b.threats.attackers.slice(0, 12).map((a) => [esc(a.ip), a.count.toLocaleString(lang), esc(a.geo?.country || "—"), esc(a.geo?.isp || "—")]), denied ? "Журнал входів недоступний" : "Атак не зафіксовано.")}
 
-<footer>Generated by ШОК v1.5.0 · SOC &amp; GRC platform · agentless over SSH — this report contains no data beyond what was collected from the host.</footer>
+<h2>${T("Відкриті інциденти")} (${open.length})</h2>
+${table(["Серйозність", "Назва", "Статус"], open.map((i) => [sev(i.severity), esc(i.title), T(STATUS_UA[i.status] ?? i.status)]), "Відкритих інцидентів немає.")}
+
+<footer>LemonSees ${esc(b.version)} · AUDIT:NONE · altumptic.com</footer>
 </div></body></html>`;
 }

@@ -4,7 +4,7 @@ import { api, useAppState } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 import type { NetworkConfig, ProxyType, SecurityStatus } from "@/lib/types";
-import { GhostButton, Kpi, PageHeader, Panel, Pill, PrimaryButton, SectionHeader, StatusDot } from "@/components/ui";
+import { GhostButton, Kpi, PageHeader, Panel, Pill, PrimaryButton, SectionHeader, StatusDot, Notice } from "@/components/ui";
 
 const PRESETS: { label: string; hint: string; type: ProxyType; host: string; port: number }[] = [
   { label: "Tor", hint: "Tor Browser / tor service", type: "socks5", host: "127.0.0.1", port: 9050 },
@@ -100,6 +100,19 @@ export default function PrivacyPage() {
         <Kpi label={t("Закріплені ключі")} value={sec ? `${sec.pinnedHosts}/${sec.totalHosts}` : "—"} icon={Fingerprint} tone={sec && sec.pinnedHosts === sec.totalHosts ? "ok" : "info"} sub={t("захист від MITM")} />
         <Kpi label={t("Веб-доступ")} value={<span className="text-[26px]">{sec?.tls ? "HTTPS" : "HTTP"}</span>} icon={ShieldCheck} tone={sec?.tls || !sec?.auth ? "ok" : "warning"} sub={sec?.auth ? t("токен увімкнено") : t("лише локально")} />
       </div>
+
+      {sec?.storage && (sec.storage.events.length > 0 || sec.storage.auditFailures > 0) && (
+        <Notice title={t("Сховище даних потребує уваги")}>
+          <ul className="mt-1 space-y-1">
+            {sec.storage.auditFailures > 0 && <li>{t("Не вдалося записати подій аудиту")}: {sec.storage.auditFailures}</li>}
+            {sec.storage.events.map((e, i) => (
+              <li key={i}>
+                <span className="mono text-[12.5px]">{e.file}</span>: {t(e.kind === "recovered" ? "пошкоджено, відновлено з попередньої копії" : e.kind === "locked" ? "не вдалося розшифрувати, файл збережено поруч" : e.kind === "no-backup" ? "збережено, але без запасної копії" : "не вдалося записати, чинна версія ціла")} <span className="mono text-[12px]">{e.detail}</span>
+              </li>
+            ))}
+          </ul>
+        </Notice>
+      )}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Panel title={<Title icon={EyeOff}>{t("Проксі · VPN · Tor")}</Title>}>

@@ -16,13 +16,15 @@ Principles: agentless first, local-first, no telemetry, calm UI, privacy by defa
 | Milestone | Goal | Status |
 |---|---|---|
 | **M1 · Trustworthy core** | Analysis engine tested on synthetic data, fuzzed, fallback paths | Shipped |
-| **M2 · Real-world validation** | Run on real Linux servers from ≥5 distributions; publish redacted results | **Next** |
+| **M2 · Real-world validation** | Run on real Linux servers from ≥5 distributions; publish redacted results | **In progress**: CI validates Windows, macOS, BSD and ten Linux images; production servers still missing |
 | **M3 · Fleet hygiene** | SSH hygiene across the fleet: [design and status](features/ssh-hygiene.md) | **Shipped in v3.3.0 (beta)**; follow-ups below |
 | **M4 · Easy to adopt** | Host import from `~/.ssh/config` (shipped in v3.4.0), headless CLI, package managers | In progress |
 | **M5 · Independent trust** | External security review; signed Windows and macOS builds | Considering |
 
-## Shipped (v3.2 to v3.7)
+## Shipped (v3.2 to v3.8)
 
+- **Windows, macOS and BSD hosts** (v3.8, release candidate), host health alerts, 90 days of metric history, all data files encrypted and written atomically, full backup.
+- **Strata 1.1** self-assessment, headless check, Docker Compose with a Tor onion-service sidecar (v3.8).
 - **Standards and regulations** (v3.7): CRA, GDPR, NIS2, ISO/IEC 27001 and WCAG pages with evidence and gaps ([compliance/](compliance/README.md)); erase all data; manual update check; retention for closed incidents; support e-mail.
 - **Altumptic brand design and accessibility** (v3.7): brand palette and typefaces; no WCAG 2.2 A/AA violation found by axe-core on 36 pages in both themes; Polish translation complete.
 - **Encryption at rest, strict CSP, SSH hygiene without the core** (v3.6): see the changelog. First real-host validation (Kali, OpenSSH 10.3).
@@ -70,7 +72,7 @@ It is a **beta feature that has not yet been validated on a real fleet**: see [M
 ## Planned (M4): easier to adopt
 
 - **Import follow-ups:** offer the import on first run; map `ProxyJump` to a bastion host; follow `Include`; evaluate `Match` blocks.
-- **Headless CLI:** `lemonsees check <host>` for cron and CI, with JSON output and an exit code.
+- **Headless CLI** (first version shipped, unreleased): `lemonsees-check`; more commands later.
 - **Shared rule sets as files:** import and export rules as YAML; community rule sets in a git repository. No telemetry.
 - **Packages:** Homebrew cask (macOS), AUR (Arch), Docker Hub image. Winget after code signing (M5).
 - **Discussions and good-first-issue** labels, to make contributing easy to start.

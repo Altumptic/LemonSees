@@ -15,7 +15,7 @@ How LemonSees is built, why it is built that way, and where to change it. For th
                                       optional proxy / Tor / bastion  │ (read-only commands) │ (JSON in/out)
                                                                       ▼                      ▼
                                                         ┌──────────────────────┐   ┌──────────────────────┐
-                                                        │ Monitored Linux hosts│   │ Rust core  (core/)   │
+                                                        │ Monitored hosts      │   │ Rust core  (core/)   │
                                                         │ nothing installed    │   │ parsers · rules · FIM│
                                                         └──────────────────────┘   │ SSH hygiene          │
                                                                                    └──────────────────────┘
@@ -67,13 +67,20 @@ WebSockets: `/ws/state` pushes host state to the UI (payload limit 64 KiB); `/ws
 1. **Connection** (`ssh.js`): one long-lived SSH connection per host, reused for every command, with back-off on failure.
    It can go through a SOCKS5/Tor/HTTP proxy or a bastion. With the **kill switch** on and a proxy configured but down,
    connections fail instead of going out directly. Host keys are pinned on first use; a changed key blocks the host.
-2. **Metrics** (`collector.js`): one command per cycle (default every 5 seconds) returns CPU, memory, disk, load and so on.
+2. **Platform** (`platform.js`): the first command finds out which system answers. Unix hosts get POSIX `sh` scripts;
+   Windows hosts get PowerShell 5.1 through a short constant command line, with the script sent over standard input, so
+   no value ever becomes part of a command line. An unknown system is an error, never silently treated as Linux.
+   **Metrics** (`collector.js`): one command per cycle (default every 5 seconds) returns CPU, memory, every disk, load and
+   so on. `history.js` keeps averages and peaks for up to 90 days; `health.js` turns a lasting breach of a threshold into
+   an incident and closes it on recovery.
 3. **Sweeps** (default every 5 minutes, configurable): the SSH brute-force counter, a light check of the last 3 hours for **suspicious logins** (a success after a run of failures from the same address; `suspects.js`; the Rust core is used when present, otherwise the equivalent `authfallback.js`), custom rules, file integrity, and the **scheduled SSH hygiene scan** (default every 24 hours; `hygiene.js`), whose result is compared with the previous scan of the same host (`hygienealerts.js`: new key, worse sshd setting). A finding that
    crosses a threshold becomes an **incident**, deduplicated by a stable key.
 4. **Incidents** (`index.js`, `extensions.js`): stored locally, mapped to MITRE ATT&CK by keyword, optionally forwarded to
    the integrations you configured. A failing integration is recorded and never blocks the engine.
 5. **Adding hosts:** by hand, or from `~/.ssh/config` (`sshconfig.js`: fixed path, read-only, key files only checked for existence). The chosen entries go through the normal add-host route and its validation.
 6. **On-demand scans:** posture, vulnerabilities, compliance, processes, persistence, and SSH hygiene run when you ask.
+   The first three share one collection (`facts.js`) and one list of checks (`checks.js`), so they cannot contradict each
+   other. Every check answers *ok*, *bad* or *unknown*; unknown never changes the score.
 
 All commands that run on hosts are fixed templates, read-only, and bounded (timeout and output cap). Values that reach a
 remote shell are quoted and validated (see [AGENTS.md](../AGENTS.md) invariants).
@@ -128,7 +135,14 @@ All in the configuration directory (`config/` next to the program, the user prof
 | `fim-baseline.json` | File-integrity baselines |
 | `ssh-hygiene.json` | Parsed SSH hygiene results and the expected-keys list (no raw `authorized_keys` text) |
 | `attestations.json` | Human attestations for compliance controls |
-| `soc.json` | Sweep interval, thresholds, audit retention |
+| `soc.json` | Sweep interval, thresholds, retention, extra files to watch, language of alerts |
+| `metrics-history.json` | Averages and peaks of host load |
+| `*.bak` | The previous version of each file, used if the current one is damaged or missing |
+| `.vault.key`, `vault.key.os` or `.vault.salt` | The vault key, the key sealed by the OS keychain, or the salt for `LEMONSEES_MASTER_KEY` |
+
+All data files are encrypted (`LSENC2`). Writes are atomic: temporary file, `fsync`, rename (`store.js`). A file that
+cannot be read is set aside as `*.locked-<time>` and never overwritten with empty data; the event is shown under
+*Security & network*.
 
 ## Trust boundaries
 
@@ -158,7 +172,7 @@ claim to see through that (see [security/THREAT-MODEL.md](security/THREAT-MODEL.
 ## Design decisions
 
 - **Agentless over SSH.** Nothing to install, patch or secure on servers, and no new listening port. The cost: no
-  real-time events, periodic sweeps instead, Linux with a POSIX shell only.
+  real-time events, periodic sweeps instead, and a host must run an SSH server (OpenSSH Server on Windows).
 - **Local-first, no backend.** No accounts, no telemetry, nothing to breach centrally. The cost: no fleet-wide view across
   analysts and no hosted option.
 - **WebAssembly instead of a native addon.** One artifact for every platform and architecture, memory-safe sandbox, no
@@ -187,7 +201,7 @@ Always: a negative test for anything security-relevant, a line in the [CHANGELOG
 ## Limits
 
 Designed and tested for small fleets (roughly 3–30 servers); larger fleets are not load-tested. File integrity is
-periodic, not real-time. Targets are Linux with a POSIX shell. The engine is single-user: one shared token. Web mode
+periodic, not real-time. Targets are Linux, Windows (PowerShell 5.1 or later over OpenSSH Server), macOS, FreeBSD and OpenBSD. The engine is single-user: one shared token. Web mode
 has no per-user separation.
 
 ## Build and release

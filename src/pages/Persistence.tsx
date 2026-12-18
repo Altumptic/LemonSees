@@ -30,7 +30,7 @@ export default function PersistencePage() {
 
   return (
     <>
-      <PageHeader eyebrow="EDR" title={t("Персистентність")} lede={t("Механізми автозапуску: cron, служби, таймери та стартові скрипти.")} />
+      <PageHeader eyebrow="EDR" title={t("Персистентність")} lede={t("Механізми автозапуску: заплановані задачі, служби, таймери та стартові записи.")} />
       <HostBar hosts={hosts} value={active} onChange={setHostId} onRefresh={() => active && scan(active)} loading={loading} />
       {err ? (
         <Panel><div className="mono py-10 text-center text-[14.5px] text-[var(--danger)]">{err}</div></Panel>
@@ -39,7 +39,7 @@ export default function PersistencePage() {
       ) : data ? (
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            <Kpi label={t("Cron-завдання")} value={data.counts.cron} icon={Clock} tone={data.counts.cron > 0 ? "info" : "neutral"} />
+            <Kpi label={t("Заплановані задачі")} value={data.counts.cron} icon={Clock} tone={data.counts.cron > 0 ? "info" : "neutral"} />
             <Kpi label={t("Служби (running)")} value={data.counts.running} icon={Cog} tone="neutral" />
             <Kpi label={t("В автозапуску")} value={data.counts.enabled} icon={Zap} tone="neutral" />
             <Kpi label={t("Таймери")} value={data.counts.timers} icon={Clock} tone="neutral" />
@@ -52,7 +52,7 @@ export default function PersistencePage() {
                 size={140}
                 thickness={18}
                 items={[
-                  { label: "cron", value: data.counts.cron, color: SERIES[0] },
+                  { label: t("Заплановані задачі"), value: data.counts.cron, color: SERIES[0] },
                   { label: t("служби"), value: data.counts.enabled, color: SERIES[1] },
                   { label: t("таймери"), value: data.counts.timers, color: SERIES[2] },
                   { label: t("скрипти"), value: data.startup.length, color: SERIES[3] },
@@ -61,15 +61,15 @@ export default function PersistencePage() {
               />
             </Panel>
             <Panel className="xl:col-span-2">
-              <SectionHeader icon={Clock} title={t("Cron за джерелом")} sub={t("Де записані заплановані задачі")} />
+              <SectionHeader icon={Clock} title={t("Задачі за джерелом")} sub={t("Де записані заплановані задачі")} />
               <BarList items={countBy(data.cron, (c) => c.source).slice(0, 6).map((c) => ({ label: c.key, value: c.count, color: /\/\.|tmp|curl|wget/.test(c.key) ? "var(--danger)" : undefined }))} />
             </Panel>
           </div>
 
           <Panel>
-            <SectionHeader icon={Clock} title={t("Cron-завдання")} sub={t("Заплановані команди — часте місце персистентності")} />
+            <SectionHeader icon={Clock} title={t("Заплановані задачі")} sub={t("Заплановані команди — часте місце персистентності")} />
             {data.cron.length === 0 ? (
-              <div className="py-4 text-center text-[14.5px] text-muted-foreground">{t("Cron-завдань не знайдено")}</div>
+              <div className="py-4 text-center text-[14.5px] text-muted-foreground">{t("Запланованих задач не знайдено")}</div>
             ) : (
               <div className="space-y-1">
                 {data.cron.map((c, i) => (
@@ -99,8 +99,8 @@ export default function PersistencePage() {
 
           {data.startup.length > 0 && (
             <Panel>
-              <SectionHeader icon={TermIcon} title={t("Стартові скрипти")} />
-              <ul className="mono space-y-1 text-[13px] text-muted-foreground">
+              <SectionHeader icon={TermIcon} title={t("Стартові записи")} />
+              <ul className="mono space-y-1 text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
                 {data.startup.map((s) => <li key={s}>{s}</li>)}
               </ul>
             </Panel>

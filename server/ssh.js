@@ -4,7 +4,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
+import { StringDecoder } from "node:string_decoder";
 import ssh2 from "ssh2";
+import { detectOs } from "./platform.js";
 import { getNetConfig, sshAlgorithms, sshSocket } from "./netproxy.js";
 
 const { Client } = ssh2;
@@ -38,6 +40,18 @@ export class HostConnection {
 
   updateConfig(hostCfg) {
     this.cfg = hostCfg;
+  }
+
+  /** ОС хоста: визначається один раз на підключення. Невдала спроба не кешується. */
+  detectOs() {
+    this.osPromise ??= detectOs(this).then(
+      (os) => (this.os = os),
+      (e) => {
+        this.osPromise = null;
+        throw e;
+      },
+    );
+    return this.osPromise;
   }
 
   async buildConnectOptions() {
@@ -160,15 +174,23 @@ export class HostConnection {
     this.backoffMs = Math.min(this.backoffMs * 1.7, 30000);
   }
 
-  /** Виконати команду; повертає {code, stdout, stderr}. */
-  exec(command, { timeout = 25000, maxBytes = 48 * 1024 * 1024 } = {}) {
+  /** Виконати команду; повертає {code, stdout, stderr, truncated}. `stdin` — текст, який отримає команда (далі EOF). */
+  exec(command, { timeout = 25000, maxBytes = 48 * 1024 * 1024, stdin = null } = {}) {
     return this.connect().then(
       (client) =>
         new Promise((resolve, reject) => {
           let done = false;
+          let channel = null;
           const timer = setTimeout(() => {
             if (!done) {
               done = true;
+              // Канал закриваємо: інакше кожен таймаут лишав би на хості процес і відкриту сесію (ліміт MaxSessions)
+              try {
+                channel?.signal?.("KILL");
+                channel?.close();
+              } catch {
+                /* канал уже закрито */
+              }
               reject(new Error("Таймаут виконання команди"));
             }
           }, timeout);
@@ -179,6 +201,13 @@ export class HostConnection {
               if (!done) { done = true; reject(err); }
               return;
             }
+            if (done) {
+              stream.close(); // канал відкрився вже після таймауту
+              return;
+            }
+            channel = stream;
+            // Декодер тримає хвіст багатобайтового символу між порціями: інакше кирилиця на межі пакетів псувалась
+            const decoder = new StringDecoder("utf8");
             let stdout = "";
             let stderr = "";
             let size = 0;
@@ -190,17 +219,20 @@ export class HostConnection {
               const chunk = d.length > room ? d.subarray(0, room) : d;
               if (chunk.length < d.length) truncated = true;
               size += chunk.length;
-              stdout += chunk.toString("utf8");
+              stdout += decoder.write(chunk);
             });
-            stream.stderr.on("data", (d) => (stderr += d.toString("utf8")));
+            stream.stderr.on("data", (d) => {
+              if (stderr.length < 65536) stderr += d.toString("utf8");
+            });
             stream.on("close", (code) => {
               clearTimeout(timer);
-              if (!done) { done = true; resolve({ code: code ?? 0, stdout, stderr, truncated }); }
+              if (!done) { done = true; resolve({ code: code ?? 0, stdout: stdout + decoder.end(), stderr, truncated }); }
             });
             stream.on("error", (e) => {
               clearTimeout(timer);
               if (!done) { done = true; reject(e); }
             });
+            if (stdin !== null) stream.end(stdin);
           });
         }),
     );

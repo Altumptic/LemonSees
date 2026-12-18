@@ -3,16 +3,18 @@ import { ScrollText, RefreshCw, FileText } from "lucide-react";
 import { api, useAppState , useHostSelection } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { fmtWhen, type AuditEvent } from "@/lib/types";
-import { PageHeader, HostBar, Panel, GhostButton, SectionHeader, Histogram, EmptyState, Tag } from "@/components/ui";
+import { PageHeader, HostBar, Panel, GhostButton, SectionHeader, Histogram, EmptyState, Tag, Notice } from "@/components/ui";
 
-const LOGS = [
-  "/var/log/syslog",
-  "/var/log/auth.log",
-  "/var/log/kern.log",
-  "/var/log/nginx/access.log",
-  "/var/log/nginx/error.log",
-  "/var/log/dpkg.log",
-];
+const UNIX_LOGS = ["/var/log/syslog", "/var/log/auth.log", "/var/log/kern.log", "/var/log/nginx/access.log", "/var/log/nginx/error.log", "/var/log/dpkg.log"];
+/** Типові журнали кожної ОС. `journal` — системний журнал (journald або unified log), `eventlog:` — журнал подій Windows. */
+const LOGS: Record<string, string[]> = {
+  linux: ["journal", ...UNIX_LOGS],
+  darwin: ["journal", "/var/log/system.log", "/var/log/install.log", "/var/log/wifi.log"],
+  bsd: ["/var/log/messages", "/var/log/auth.log", "/var/log/authlog", "/var/log/daemon", "/var/log/security"],
+  windows: ["eventlog:System", "eventlog:Security", "eventlog:Application", "eventlog:Microsoft-Windows-Windows Defender/Operational", "eventlog:Microsoft-Windows-PowerShell/Operational", "eventlog:OpenSSH/Operational"],
+};
+const logsFor = (os?: string) => LOGS[os ?? "linux"] ?? LOGS.bsd;
+const logName = (l: string) => l.replace("/var/log/", "").replace("eventlog:", "").replace("Microsoft-Windows-", "").replace("/Operational", "");
 
 function lineTone(l: string): string | undefined {
   if (/\b(error|fail|failed|denied|refused|critical|fatal)\b/i.test(l)) return "var(--danger)";
@@ -25,25 +27,30 @@ export default function EventsPage() {
   const { hosts } = useAppState();
   const { t } = useI18n();
   const [hostId, setHostId] = useHostSelection();
-  const [path, setPath] = useState(LOGS[1]);
+  const [path, setPath] = useState("");
   const [custom, setCustom] = useState("");
   const [lines, setLines] = useState<string[]>([]);
+  const [readable, setReadable] = useState(true);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
   const [audit, setAudit] = useState<AuditEvent[]>([]);
-  const endRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
 
   const active = hostId ?? hosts.find((h) => h.status === "online")?.id ?? hosts[0]?.id ?? null;
+  const host = hosts.find((h) => h.id === active);
+  const logs = logsFor(host?.metrics?.os);
+  // Журнал, якого на цій ОС немає, замінюється першим типовим для неї
+  const current = custom || (logs.includes(path) ? path : logs[0]);
 
   const tail = (id: string, p: string) => {
     setLoading(true);
     setErr("");
-    api.logtail(id, p, 300).then((r) => setLines(r.lines)).catch((e) => setErr(e.message)).finally(() => setLoading(false));
+    api.logtail(id, p, 300).then((r) => { setLines(r.lines); setReadable(r.readable !== false); }).catch((e) => setErr(e.message)).finally(() => setLoading(false));
   };
   useEffect(() => {
-    if (active) tail(active, custom || path);
+    if (active) tail(active, current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, path]);
+  }, [active, path, host?.metrics?.os]);
   useEffect(() => {
     api.audit(300).then((r) => setAudit(r.events)).catch(() => {});
   }, []);
@@ -74,7 +81,9 @@ export default function EventsPage() {
     return b;
   })();
   useEffect(() => {
-    endRef.current?.scrollIntoView();
+    // Прокручується лише вікно журналу, а не вся сторінка
+    const box = logRef.current;
+    if (box) box.scrollTop = box.scrollHeight;
   }, [lines]);
 
   if (hosts.length === 0) return <EmptyState icon={ScrollText} title={t("Немає хостів")} hint={t("Додай сервер, щоб дивитись його логи.")} />;
@@ -82,29 +91,33 @@ export default function EventsPage() {
   return (
     <>
       <PageHeader eyebrow="SIEM" title={t("Події")} lede={t("Логи хоста та журнал подій застосунку в одному місці.")} />
-      <HostBar hosts={hosts} value={active} onChange={setHostId} onRefresh={() => active && tail(active, custom || path)} loading={loading} />
+      <HostBar hosts={hosts} value={active} onChange={setHostId} onRefresh={() => active && tail(active, current)} loading={loading} />
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
         <Panel className="xl:col-span-2">
           <SectionHeader
             icon={FileText}
             title={t("Перегляд логів")}
-            sub={<span className="mono">{custom || path}</span>}
+            sub={<span className="mono">{current}</span>}
           />
           <div className="mb-3 flex flex-wrap items-center gap-1.5">
-            {LOGS.map((l) => (
-              <GhostButton key={l} active={!custom && path === l} onClick={() => { setCustom(""); setPath(l); }}>
-                <span className="mono text-[12px]">{l.replace("/var/log/", "")}</span>
+            {logs.map((l) => (
+              <GhostButton key={l} active={current === l} onClick={() => { setCustom(""); setPath(l); }}>
+                <span className="mono text-[12px]">{l === "journal" ? t("системний журнал") : logName(l)}</span>
               </GhostButton>
             ))}
             <input
               value={custom}
               onChange={(e) => setCustom(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && active && tail(active, custom || path)}
-              placeholder="/var/log/…"
+              onKeyDown={(e) => e.key === "Enter" && active && tail(active, current)}
+              aria-label={t("Інший журнал")}
+              placeholder={host?.metrics?.os === "windows" ? "eventlog:…" : "/var/log/…"}
               className="mono w-40 rounded-md border border-[var(--hairline)] bg-transparent px-2 py-1 text-[12.5px] outline-none focus:border-[var(--hairline-strong)]"
             />
           </div>
+          {!readable && !err && (
+            <Notice title={t("Журнал недоступний повністю")}>{t("Обліковий запис не має прав читати цей журнал або його немає. Порожній список тут не означає, що подій не було.")}</Notice>
+          )}
           {/* Зведення важливості логів */}
           <div className="mb-3">
             <div className="mb-1.5 flex items-center gap-3 text-[12px] text-muted-foreground font-medium">
@@ -123,11 +136,10 @@ export default function EventsPage() {
           {err ? (
             <div className="mono rounded-lg border border-[var(--danger)]/40 px-3 py-3 text-[13.5px] text-[var(--danger)]">{err}</div>
           ) : (
-            <div tabIndex={0} role="region" aria-label={t("Журнал подій")} className="mono h-[520px] overflow-auto rounded-lg border border-[var(--hairline)] bg-[var(--code-bg)] p-3 text-[13px] leading-relaxed">
+            <div ref={logRef} tabIndex={0} role="region" aria-label={t("Журнал подій")} className="mono h-[520px] overflow-auto rounded-lg border border-[var(--hairline)] bg-[var(--code-bg)] p-3 text-[13px] leading-relaxed">
               {lines.map((l, i) => (
                 <div key={i} style={{ color: lineTone(l) }} className={lineTone(l) ? "" : "text-muted-foreground"}>{l || " "}</div>
               ))}
-              <div ref={endRef} />
             </div>
           )}
         </Panel>
@@ -146,12 +158,12 @@ export default function EventsPage() {
           {audit.length === 0 ? (
             <div className="py-6 text-center text-[14.5px] text-muted-foreground">{t("Поки тихо.")}</div>
           ) : (
-            <ul className="space-y-2">
+            <ul tabIndex={0} aria-label={t("Події застосунку")} className="max-h-[560px] space-y-2 overflow-y-auto pr-2">
               {audit.map((e, i) => (
                 <li key={i} className="flex items-center justify-between gap-2 border-b border-[var(--hairline)] pb-2 text-[13px] last:border-0">
-                  <span className="mono min-w-0">
+                  <span className="mono flex min-w-0 flex-col">
                     <span className={e.action.startsWith("incident.auto") ? "text-[var(--danger)]" : "text-foreground/85"}>{e.action}</span>
-                    {e.target && <span className="ml-1 truncate text-muted-foreground">{e.target}</span>}
+                    {e.target && <span className="truncate text-muted-foreground" title={e.target}>{e.target}</span>}
                   </span>
                   <span className="mono shrink-0 text-muted-foreground">{fmtWhen(e.at)}</span>
                 </li>

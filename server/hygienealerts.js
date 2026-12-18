@@ -4,6 +4,7 @@
 // вхідні дані для інцидентів. Головна турбота тут не саме порівняння, а ХИБНІ ТРИВОГИ: якщо порівняти неповні дані, всі ключі
 // стануть «новими» і засиплють журнал. Тому порівняння відбувається лише коли обидва скани повні й порівнянні (див. `comparable`).
 import { isSuppressed } from "./suspects.js";
+import { say } from "./alertlang.js";
 
 const MAX_PER_HOST = 20;
 
@@ -11,9 +12,9 @@ const clean = (v, n = 64) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, "
 
 /** Налаштування, погіршення яких важливе: значення "yes" небезпечне. [назва в sshd_config, серйозність, пояснення]. */
 const WATCHED = {
-  permitrootlogin: ["PermitRootLogin", "high", "Вхід root через SSH тепер дозволений."],
-  passwordauthentication: ["PasswordAuthentication", "high", "Вхід за паролем тепер увімкнений: сервер вразливіший до підбору паролів."],
-  permitemptypasswords: ["PermitEmptyPasswords", "critical", "Порожні паролі тепер дозволені."],
+  permitrootlogin: ["PermitRootLogin", "high", ["Вхід root через SSH тепер дозволений.", "Root sign-in over SSH is now allowed."]],
+  passwordauthentication: ["PasswordAuthentication", "high", ["Вхід за паролем тепер увімкнений: сервер вразливіший до підбору паролів.", "Password sign-in is now on: the server is more exposed to password guessing."]],
+  permitemptypasswords: ["PermitEmptyPasswords", "critical", ["Порожні паролі тепер дозволені.", "Empty passwords are now allowed."]],
 };
 const unsafe = (v) => v === "yes";
 
@@ -41,29 +42,36 @@ export function newKeySeverity(k, host, expected) {
 function keyIncident(host, k, severity, { prevAt, nextAt }) {
   const user = clean(k.user) || "(empty)";
   const type = clean(k.key_type, 40) + (k.bits ? ` ${k.bits}` : "");
-  const span = prevAt && nextAt ? ` Ключ зʼявився між скануваннями ${new Date(prevAt).toISOString()} і ${new Date(nextAt).toISOString()}.` : "";
+  const span = prevAt && nextAt ? say(` Ключ зʼявився між скануваннями ${new Date(prevAt).toISOString()} і ${new Date(nextAt).toISOString()}.`, ` The key appeared between the scans at ${new Date(prevAt).toISOString()} and ${new Date(nextAt).toISOString()}.`) : "";
   return {
-    title: `Новий SSH-ключ на ${clean(host.name, 80)}: акаунт ${user}`,
+    title: say(`Новий SSH-ключ на ${clean(host.name, 80)}: акаунт ${user}`, `New SSH key on ${clean(host.name, 80)}: account ${user}`),
     severity,
     hostId: host.id,
     category: "persistence",
     rule: `ssh-newkey:${clean(host.id)}:${user}:${clean(k.fingerprint, 80)}`,
-    detail:
+    detail: say(
       `Новий ключ в authorized_keys акаунта ${user} (${clean(k.path, 200)}): ${type}, відбиток ${clean(k.fingerprint, 80)}.${span} ` +
       "Додавання ключа — типовий спосіб закріпитися на сервері. Якщо це не ти чи твоя команда, видали ключ, перевір, як він туди потрапив " +
       "(журнал входів, історія команд акаунта), і зміни пароль та ключі акаунта. LemonSees нічого не змінює на сервері сам.",
+      `New key in authorized_keys of ${user} (${clean(k.path, 200)}): ${type}, fingerprint ${clean(k.fingerprint, 80)}.${span} ` +
+      "Adding a key is a common way to keep access to a server. If this was not you or your team, remove the key, find out how it got there " +
+      "(sign-in log, command history of the account), and change the password and keys of the account. LemonSees never changes anything on the server by itself.",
+    ),
   };
 }
 
 function settingIncident(host, key, from, to) {
   const [name, severity, explain] = WATCHED[key];
   return {
-    title: `Погіршення налаштувань SSH на ${clean(host.name, 80)}: ${name} став «${clean(to, 32)}»`,
+    title: say(`Погіршення налаштувань SSH на ${clean(host.name, 80)}: ${name} став «${clean(to, 32)}»`, `Weaker SSH settings on ${clean(host.name, 80)}: ${name} is now “${clean(to, 32)}”`),
     severity,
     hostId: host.id,
     category: "misconfiguration",
     rule: `ssh-setting:${clean(host.id)}:${key}`,
-    detail: `${name} змінилося з «${clean(from, 32)}» на «${clean(to, 32)}». ${explain} Якщо це не планова зміна, поверни значення в sshd_config і перезавантаж sshd. LemonSees нічого не змінює на сервері сам.`,
+    detail: say(
+      `${name} змінилося з «${clean(from, 32)}» на «${clean(to, 32)}». ${explain[0]} Якщо це не планова зміна, поверни значення в sshd_config і перезавантаж sshd. LemonSees нічого не змінює на сервері сам.`,
+      `${name} changed from “${clean(from, 32)}” to “${clean(to, 32)}”. ${explain[1]} If this was not planned, restore the value in sshd_config and reload sshd. LemonSees never changes anything on the server by itself.`,
+    ),
   };
 }
 

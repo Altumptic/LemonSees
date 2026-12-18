@@ -1,7 +1,7 @@
 // LemonSees by Altumptic — десктопна SOC-оболонка для Windows і Linux.
 // Двигун (Express + SSH) живе в цьому ж процесі: закрив вікно — все зупинилось.
 // Портативний режим: дані лежать поруч із LemonSees-*-portable.exe / AppImage у теці LemonSees-data.
-import { app, BrowserWindow, Menu, shell, Notification, safeStorage } from "electron";
+import { app, BrowserWindow, Menu, shell, Notification, safeStorage, dialog } from "electron";
 import crypto from "node:crypto";
 import path from "node:path";
 import fs from "node:fs";
@@ -53,23 +53,27 @@ if (!gotLock) {
   // Ключ сховища секретів, захищений ОС (DPAPI / Keychain / libsecret).
   // Портативний режим лишає файл-ключ поруч із даними, щоб теку можна було перенести на інший ПК.
   function useOsVault() {
-    try {
-      if (portable || process.env.LEMONSEES_MASTER_KEY || !safeStorage.isEncryptionAvailable()) return;
-      const sealed = path.join(configDir, "vault.key.os");
-      const legacy = path.join(configDir, ".vault.key");
-      let hex;
-      if (fs.existsSync(sealed)) {
-        hex = safeStorage.decryptString(fs.readFileSync(sealed));
-      } else {
-        hex = fs.existsSync(legacy) ? fs.readFileSync(legacy).toString("hex") : crypto.randomBytes(32).toString("hex");
-        fs.mkdirSync(configDir, { recursive: true });
-        fs.writeFileSync(sealed, safeStorage.encryptString(hex));
-        if (fs.existsSync(legacy)) fs.rmSync(legacy);
-      }
-      process.env.LEMONSEES_VAULT_KEY = hex;
-    } catch {
-      /* лишаємо файл-ключ */
+    if (portable || process.env.LEMONSEES_MASTER_KEY) return;
+    const sealed = path.join(configDir, "vault.key.os");
+    const legacy = path.join(configDir, ".vault.key");
+    if (fs.existsSync(sealed)) {
+      // Ключ є, але ОС його не віддає (інший користувач, скинутий профіль, немає keyring). Запуск із НОВИМ ключем зробив би всі
+      // дані недоступними, тому зупиняємось і нічого не змінюємо.
+      process.env.LEMONSEES_VAULT_KEY = safeStorage.decryptString(fs.readFileSync(sealed));
+      return;
     }
+    if (!safeStorage.isEncryptionAvailable()) return; // без сховища ОС — ключ у файлі поруч із даними
+    const hex = fs.existsSync(legacy) ? fs.readFileSync(legacy).toString("hex") : crypto.randomBytes(32).toString("hex");
+    if (hex.length !== 64) return; // пошкоджений файл-ключ: двигун пояснить, що робити
+    fs.mkdirSync(configDir, { recursive: true });
+    fs.writeFileSync(sealed, safeStorage.encryptString(hex));
+    // Старий ключ прибираємо лише після того, як новий прочитано назад
+    if (safeStorage.decryptString(fs.readFileSync(sealed)) !== hex) {
+      fs.rmSync(sealed, { force: true });
+      return;
+    }
+    if (fs.existsSync(legacy)) fs.rmSync(legacy);
+    process.env.LEMONSEES_VAULT_KEY = hex;
   }
   process.env.SHOK_CONFIG_DIR = configDir;
   // Після «Стерти всі дані» двигун просить перезапуск: новий запуск починається з чистого стану й нового ключа
@@ -117,8 +121,14 @@ if (!gotLock) {
 
   async function createWindow() {
     // Стартуємо двигун у цьому ж процесі
-    useOsVault();
-    await import("../server/index.js");
+    try {
+      useOsVault();
+      await import("../server/index.js");
+    } catch (e) {
+      dialog.showErrorBox("LemonSees", `LemonSees could not open its encrypted data and stopped so that nothing is overwritten.\n\n${e?.message || e}\n\nData folder: ${configDir}\nHelp: altumptic@gmail.com (never send keys or passwords).`);
+      app.exit(1);
+      return;
+    }
     await waitForServer(`http://127.0.0.1:${PORT}/api/state`);
 
     Menu.setApplicationMenu(null);
