@@ -524,7 +524,7 @@ export type SecurityStatus = {
   pinnedHosts: number;
   totalHosts: number;
   bastionHosts: number;
-  storage?: { events: { at: number; file: string; kind: "recovered" | "locked" | "write-failed"; detail: string }[]; auditFailures: number };
+  storage?: { events: { at: number; file: string; kind: "recovered" | "locked" | "write-failed" | "no-backup"; detail: string }[]; auditFailures: number };
 };
 
 export type IntegrationType = "datadog" | "slack" | "teams" | "telegram" | "webhook" | "splunk" | "elastic" | "syslog" | "pagerduty" | "wazuh";

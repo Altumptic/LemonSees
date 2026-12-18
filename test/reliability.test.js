@@ -53,6 +53,21 @@ test("a vanished file is restored from the previous version; an empty install st
   assert.equal(fs.existsSync(p("never.json")), false);
 });
 
+test("a file saved only once can be recovered too, also right after the upgrade from plain text", () => {
+  const once = p("once.json");
+  store.writeStore(once, { a: 1 });
+  assert.ok(fs.readFileSync(`${once}.bak`, "utf8").startsWith("LSENC2:"));
+  fs.writeFileSync(once, "LSENC2:cut");
+  assert.deepEqual(store.readStore(once, null), { a: 1 });
+
+  const old = p("old.json");
+  fs.writeFileSync(old, JSON.stringify({ host: "plain-secret-host" }));
+  store.readStore(old, null);
+  assert.ok(!fs.readFileSync(`${old}.bak`, "utf8").includes("plain-secret-host"), "no plain text is left behind");
+  fs.rmSync(old);
+  assert.deepEqual(store.readStore(old, null), { host: "plain-secret-host" });
+});
+
 test("when a write fails the old data stays and the failure is reported", (t) => {
   cfg.saveIncidents([{ id: "i1", title: "kept" }]);
   t.mock.method(fs, "renameSync", () => {

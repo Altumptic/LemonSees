@@ -14,7 +14,7 @@ export function noteStorage(file, kind, detail = "") {
   if (events.length > 50) events.shift();
   console.error(`[storage] ${path.basename(file)}: ${kind}${detail ? ` (${detail})` : ""}`);
 }
-/** Що сталося з файлами даних від запуску: recovered | locked | write-failed. */
+/** Що сталося з файлами даних від запуску: recovered | locked | write-failed | no-backup. */
 export const storageEvents = () => events.slice();
 
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
@@ -41,8 +41,11 @@ function writeSynced(file, text) {
   }
 }
 
-/** Атомарний запис. keepBackup — зберегти попередню версію як `.bak`. */
-export function writeAtomic(file, text, { keepBackup = true } = {}) {
+/**
+ * Атомарний запис. keepBackup — зберегти попередню версію як `.bak`. seedBackup — якщо копії ще немає (перший запис або перехід
+ * зі старого формату), покласти поруч копію нового вмісту: інакше файл, збережений лише раз, не було б з чого відновити.
+ */
+export function writeAtomic(file, text, { keepBackup = true, seedBackup = keepBackup } = {}) {
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   const tmp = `${file}.tmp-${process.pid}`;
   const bakTmp = `${file}.bak.tmp-${process.pid}`;
@@ -63,6 +66,16 @@ export function writeAtomic(file, text, { keepBackup = true } = {}) {
       }
     }
     throw e;
+  }
+  if (seedBackup && !fs.existsSync(`${file}.bak`)) {
+    try {
+      writeSynced(bakTmp, text);
+      retry(() => fs.renameSync(bakTmp, `${file}.bak`));
+    } catch (e) {
+      // Основний файл уже збережено: відсутність копії не робить запис невдалим
+      fs.rmSync(bakTmp, { force: true });
+      noteStorage(file, "no-backup", e.code || e.message);
+    }
   }
   // Перейменування теж має дійти до диска (на Windows теку так синхронізувати не можна, там це робить журнал NTFS)
   if (process.platform !== "win32") {
@@ -116,7 +129,7 @@ export function readData(file) {
     quarantine(file, e instanceof SyntaxError ? "damaged content" : "cannot be decrypted");
   }
   if (main) {
-    if (main.migrate) writeData(file, main.text, { keepBackup: false });
+    if (main.migrate) writeData(file, main.text, { keepBackup: false, seedBackup: true });
     return main.text;
   }
   let bak = null;

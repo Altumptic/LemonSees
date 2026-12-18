@@ -36,7 +36,7 @@ Pre-release: it becomes 3.8.0 after at least 7 days in public if no problem is f
   everywhere. Existing data is sealed again automatically.
 
 ### Fixed
-- **Data loss**: files are written atomically, the previous version is kept, a damaged file is restored from it, and an
+- **Data loss**: files are written atomically, a spare copy is kept from the first save, a damaged file is restored from it, and an
   unreadable one is never replaced with an empty one.
 - A login log without read access was shown as 0 failed logins.
 - The Events page scrolled by itself and dates covered host names; empty space on the Threats page; narrow screens.

@@ -107,7 +107,7 @@ export default function PrivacyPage() {
             {sec.storage.auditFailures > 0 && <li>{t("Не вдалося записати подій аудиту")}: {sec.storage.auditFailures}</li>}
             {sec.storage.events.map((e, i) => (
               <li key={i}>
-                <span className="mono text-[12.5px]">{e.file}</span>: {t(e.kind === "recovered" ? "пошкоджено, відновлено з попередньої копії" : e.kind === "locked" ? "не вдалося розшифрувати, файл збережено поруч" : "не вдалося записати, чинна версія ціла")} <span className="mono text-[12px]">{e.detail}</span>
+                <span className="mono text-[12.5px]">{e.file}</span>: {t(e.kind === "recovered" ? "пошкоджено, відновлено з попередньої копії" : e.kind === "locked" ? "не вдалося розшифрувати, файл збережено поруч" : e.kind === "no-backup" ? "збережено, але без запасної копії" : "не вдалося записати, чинна версія ціла")} <span className="mono text-[12px]">{e.detail}</span>
               </li>
             ))}
           </ul>
