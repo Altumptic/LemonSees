@@ -9,7 +9,7 @@ export type HostStatus = "online" | "connecting" | "offline" | "error";
 export type ContainerState = "running" | "restarting" | "paused" | "exited" | "created" | "dead";
 
 export type Metrics = {
-  cpu: number;
+  cpu: number | null;
   memTotalMb: number;
   memUsedMb: number;
   memPct: number;

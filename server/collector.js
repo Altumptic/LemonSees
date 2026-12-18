@@ -89,8 +89,14 @@ $cpu=$null
 if($a -ne $null -and $b -ne $null){ $dt=($t1-$t0)/[Diagnostics.Stopwatch]::Frequency*1e7*$cores; if($dt -gt 0){ $cpu=100*(1-([double]$b-[double]$a)/$dt) } }
 if($cpu -eq $null){ $cpu=(Get-CimInstance Win32_Processor|Measure-Object LoadPercentage -Average).Average }
 $os=Get-CimInstance Win32_OperatingSystem
-$pf=Get-CimInstance Win32_PageFileUsage|Measure-Object AllocatedBaseSize,CurrentUsage -Sum
-$disks=@(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3'|Where-Object {$_.Size}|ForEach-Object {[ordered]@{mount=$_.DeviceID;fs=$_.FileSystem;totalKb=[int64]($_.Size/1024);freeKb=[int64]($_.FreeSpace/1024)}})
+$pf=@(Get-CimInstance Win32_PageFileUsage|Measure-Object AllocatedBaseSize,CurrentUsage -Sum)
+# Звичайному користувачеві через SSH Windows не дає WMI: беремо те саме з .NET і реєстру. Навантаження процесора так не дізнатись, тож воно «невідомо»
+if(-not $os){
+  Add-Type -AssemblyName Microsoft.VisualBasic; $vb=New-Object Microsoft.VisualBasic.Devices.ComputerInfo
+  $cv=Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'; $name=[string]$cv.ProductName; if([int]$cv.CurrentBuildNumber -ge 22000 -and $cv.InstallationType -eq 'Client'){$name=$name -replace 'Windows 10','Windows 11'}
+  $os=@{TotalVisibleMemorySize=[int64]($vb.TotalPhysicalMemory/1024);FreePhysicalMemory=[int64]($vb.AvailablePhysicalMemory/1024);Caption=$name;Version='10.0.'+$cv.CurrentBuildNumber;LastBootUpTime=(Get-Date).AddSeconds(-[Diagnostics.Stopwatch]::GetTimestamp()/[Diagnostics.Stopwatch]::Frequency)}
+  $disks=@([IO.DriveInfo]::GetDrives()|Where-Object {$_.DriveType -eq 'Fixed' -and $_.IsReady -and $_.TotalSize}|ForEach-Object {[ordered]@{mount=$_.Name.TrimEnd('\');fs=$_.DriveFormat;totalKb=[int64]($_.TotalSize/1024);freeKb=[int64]($_.TotalFreeSpace/1024)}})
+} else { $disks=@(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3'|Where-Object {$_.Size}|ForEach-Object {[ordered]@{mount=$_.DeviceID;fs=$_.FileSystem;totalKb=[int64]($_.Size/1024);freeKb=[int64]($_.FreeSpace/1024)}}) }
 $rx=[int64]0;$tx=[int64]0
 foreach($n in [Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()){
   if($n.OperationalStatus -ne 'Up' -or $n.NetworkInterfaceType -in 'Loopback','Tunnel'){continue}
@@ -102,7 +108,7 @@ if(Get-Command docker){
   $v=(docker version --format '{{.Server.Version}}' 2>$null|Out-String).Trim()
   if($v){ $d.v=$v; $d.ps=(docker ps -a --no-trunc --format '{{json .}}' 2>$null|Out-String); $d.stats=(docker stats --no-stream --format '{{json .}}' 2>$null|Out-String); $d.net=(docker network ls --format '{{json .}}' 2>$null|Out-String); $d.vol=(docker volume ls --format '{{json .}}' 2>$null|Out-String) }
 }
-[ordered]@{cpu=$cpu;memTotalKb=[int64]$os.TotalVisibleMemorySize;memFreeKb=[int64]$os.FreePhysicalMemory;swapTotalMb=[int64]$pf[0].Sum;swapUsedMb=[int64]$pf[1].Sum;disks=$disks;system=$env:SystemDrive;uptimeSec=[int64]((Get-Date)-$os.LastBootUpTime).TotalSeconds;kernel=$os.Version;pretty=$os.Caption;cores=$cores;hostname=$env:COMPUTERNAME;rx=$rx;tx=$tx;conn=$est;docker=$d}|ConvertTo-Json -Depth 4 -Compress
+[ordered]@{cpu=$cpu;memTotalKb=[int64]$os.TotalVisibleMemorySize;memFreeKb=[int64]$os.FreePhysicalMemory;swapTotalMb=$(if($pf.Count){[int64]$pf[0].Sum}else{0});swapUsedMb=$(if($pf.Count){[int64]$pf[1].Sum}else{0});disks=$disks;system=$env:SystemDrive;uptimeSec=[int64]((Get-Date)-$os.LastBootUpTime).TotalSeconds;kernel=$os.Version;pretty=$os.Caption;cores=$cores;hostname=$env:COMPUTERNAME;rx=$rx;tx=$tx;conn=$est;docker=$d}|ConvertTo-Json -Depth 4 -Compress
 `;
 
 // Розбиває на пари ключ→значення (до першого @@…@@) та секції докера.
@@ -428,7 +434,7 @@ export class Poller {
     const root = f.root;
     this.state.os = f.os;
     this.state.metrics = {
-      cpu: f.cpu ?? prev?.cpu ?? 0,
+      cpu: f.cpu ?? null,
       memTotalMb: f.memTotalMb,
       memUsedMb: f.memUsedMb,
       memPct: f.memTotalMb ? Math.round((f.memUsedMb / f.memTotalMb) * 100) : 0,

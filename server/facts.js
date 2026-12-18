@@ -164,7 +164,8 @@ function Days($d){ if($d -and $d.Year -gt 2000){ [int]((Get-Date)-$d).TotalDays 
 $o=[ordered]@{}
 $o.admin=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 $os=Get-CimInstance Win32_OperatingSystem
-$o.pretty=$os.Caption+' '+$os.Version; $o.server=($os.ProductType -ne 1)
+if($os){ $o.pretty=$os.Caption+' '+$os.Version; $o.server=($os.ProductType -ne 1) }
+else{ $cv='HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'; $b=[int](RegV $cv 'CurrentBuildNumber'); $it=RegV $cv 'InstallationType'; $nm=[string](RegV $cv 'ProductName'); if($b -ge 22000 -and $it -eq 'Client'){$nm=$nm -replace 'Windows 10','Windows 11'}; $o.pretty="$nm 10.0.$b"; $o.server=($it -ne 'Client') }
 # служба сама пише профілі в ActiveStore: це те, що справді діє, з груповими політиками
 $fp=@(Get-NetFirewallProfile -PolicyStore ActiveStore)
 $o.fw=@($fp|ForEach-Object{[ordered]@{name=$_.Name;on=([string]$_.Enabled -eq 'True');inbound=[string]$_.DefaultInboundAction}})

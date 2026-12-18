@@ -284,14 +284,14 @@ export function Bar({ value, tint }: { value: number; tint?: string }) {
   );
 }
 
-export function MiniMeter({ label, value }: { label: string; value: number }) {
+export function MiniMeter({ label, value }: { label: string; value: number | null }) {
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between text-[12.5px] text-muted-foreground">
         <span>{label}</span>
-        <span className="num text-foreground/85">{String(Math.round(value)).padStart(2, "0")}%</span>
+        <span className="num text-foreground/85">{value === null ? "—" : `${String(Math.round(value)).padStart(2, "0")}%`}</span>
       </div>
-      <Bar value={value} />
+      <Bar value={value ?? 0} />
     </div>
   );
 }

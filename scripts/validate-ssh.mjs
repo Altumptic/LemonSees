@@ -102,7 +102,10 @@ await step("connection and metrics over SSH", async () => {
 });
 
 await step("every scan answers over SSH", async () => {
-  for (const what of ["security", "vulns", "processes", "persistence", "connections", "compliance"]) {
+  const t0 = Date.now();
+  const log = await api("POST", `/api/hosts/${id}/threats?geo=0`, {}).catch((e) => e.message);
+  check("login log answers within a minute", typeof log !== "string" && Date.now() - t0 < 60000, `${typeof log === "string" ? log : log.total + " failed"}, ${Date.now() - t0} ms`);
+  for (const what of ["security", "security", "vulns", "processes", "persistence", "connections", "compliance"]) {
     const t = Date.now();
     const r = await api("POST", `/api/hosts/${id}/${what}?geo=0`, {});
     check(`scan: ${what}`, !!r && !r.error && Object.keys(r).length > 0, `${JSON.stringify(r).length} bytes, ${Date.now() - t} ms`);
@@ -162,6 +165,12 @@ await step("an account without rights", async () => {
   check("metrics work without administrator rights", !!s.metrics && s.status === "online", `${s.status} ${s.error}`);
   const r = await api("POST", `/api/hosts/${h.id}/threats?geo=0`, {});
   check("an unreadable login log is reported as unreadable, not as quiet", r.source === "denied" || r.total > 0, `${r.source}, ${r.total}`);
+  check("memory, disk and uptime are real, not zero", s.metrics?.memTotalMb > 500 && s.metrics?.diskTotalKb > 1e6 && s.metrics?.uptimeSec > 10, JSON.stringify(s.metrics)?.slice(0, 500));
+  for (const what of ["security", "processes", "persistence"]) {
+    const r2 = await api("POST", `/api/hosts/${h.id}/${what}?geo=0`, {}).catch((e) => e.message);
+    const honest = typeof r2 === "string" ? /адміністратор/.test(r2) : what !== "processes" || r2.total >= 1;
+    check(`${what}: data or a clear reason, never an empty list`, honest, typeof r2 === "string" ? r2 : `${JSON.stringify(r2).length} bytes`);
+  }
   await api("DELETE", `/api/hosts/${h.id}`);
 });
 

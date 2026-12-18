@@ -276,3 +276,12 @@ test("scripts are bounded", () => {
   assert.match(usageScript("ab", "freebsd"), /tail -n 200000/);
   assert.match(windowsUsageScript("ab"), /-MaxEvents 200000/);
 });
+
+test("macOS: every reader of the unified log asks for Info messages, where sshd writes logins", async () => {
+  const fs = await import("node:fs");
+  for (const f of ["threats.js", "logs.js", "hygiene.js"]) {
+    const src = fs.readFileSync(new URL(`../server/${f}`, import.meta.url), "utf8");
+    for (const m of src.matchAll(/\$S log show (\S+)/g)) assert.equal(m[1], "--info", f);
+  }
+  assert.match(bsdAuthScript("darwin"), /log show --info /);
+});

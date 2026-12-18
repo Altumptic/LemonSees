@@ -216,7 +216,7 @@ function HostSwitcher() {
                 <span className="block truncate font-medium">{h.name}</span>
                 <span className="mono block truncate text-[12px] text-muted-foreground">{h.host}</span>
               </span>
-              {h.metrics && <span className="num shrink-0 text-[12px] text-muted-foreground">CPU {Math.round(h.metrics.cpu)}%</span>}
+              {typeof h.metrics?.cpu === "number" && <span className="num shrink-0 text-[12px] text-muted-foreground">CPU {Math.round(h.metrics.cpu)}%</span>}
               {active?.id === h.id && <Check className="h-4 w-4 shrink-0 text-[var(--primary)]" />}
             </button>
           ))}
