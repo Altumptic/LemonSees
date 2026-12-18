@@ -1,6 +1,6 @@
 # Strata 1.1: where LemonSees stands
 
-**Claim: built to Strata 1.1, class B, self-assessed on 2026-12-12. No independent audit (`AUDIT:NONE`).**
+**Claim: built to Strata 1.1, class B, self-assessed on 2026-12-18 for 3.8.0-rc.1. No independent audit (`AUDIT:NONE`).**
 
 Strata (ALT-65) is the Altumptic Product Security Baseline, version 1.1, in force since 10 December 2026. Source:
 <https://altumptic.com/standards>. Strata is not a certification, and this page is a self-assessment: the author of the
@@ -45,21 +45,22 @@ A label links to what proves it. If a proof stops working, the label is removed.
 | Semantic Versioning, `-rc.N`; one version across tag, files, `--version`, About, README | `test/version.test.js`; the build fails if they differ | Met for `--version` and package; package-lock, CHANGELOG and the tag are checked by `scripts/check-version.mjs` in CI |
 | Pre-releases never marked Latest | `release.yml` (`--prerelease --latest=false`) | Met |
 | Signed tag, nothing uploaded by hand | CI builds from the tag; tag signing depends on the maintainer's key | Partly: commits and tags are not yet all signed |
-| Stable gates: RC public 14 / 7 / 1 day, no open Critical/High, data formats frozen and migration-tested | [RELEASE.md](../RELEASE.md) | Process written; the data-format freeze is not yet declared |
+| Stable gates: RC public 14 / 7 / 1 day, no open Critical/High, data formats frozen and migration-tested | [RELEASE.md](../RELEASE.md) | Process written; applied to 3.7.0 (nine days public before it became stable). 3.8.0 changes data files, with a tested migration from 3.7 (`test/reliability.test.js`), and needs its own 7 days |
 | Nothing published is changed or deleted | policy in RELEASE.md | Met |
 
 ## Support windows
 
 Strata asks for fixes for the latest stable minor, security fixes for the previous minor for 90 days, and for the previous
-major for 6 months. LemonSees is a beta (0.y-style stability): **latest version only** until 1.0. Response targets
+major for 6 months. LemonSees follows this from 3.7.0: the previous stable minor gets security and data-loss fixes for 90 days
+(dates in [SECURITY.md](../../SECURITY.md#supported-versions)). One maintainer does this, without a service level. Response targets
 (Critical 72 h notice / 7 days fix; High 7 / 30 days; Medium 90 days) are in [SECURITY.md](../../SECURITY.md) as targets, not guarantees.
 
 ## Cryptography
 
 | Use | In LemonSees | Allowed by Strata |
 |---|---|---|
-| Secrets at rest | AES-256-GCM | yes |
-| Key derivation | scrypt (N=2¹⁵, r=8, p=1) | yes (Argon2id is preferred; **gap**: no Argon2id yet) |
+| Secrets and all data files at rest | AES-256-GCM | yes |
+| Key derivation | scrypt: vault N=2¹⁷, r=8, p=1 with a random salt per installation; backups N=2¹⁵, r=8, p=1 with a random salt | yes (Argon2id is preferred; **gap**: no Argon2id yet) |
 | Hashes | SHA-256 (FIM, host keys), HMAC-SHA256 (webhooks) | yes |
 | Signatures | Sigstore (ECDSA P-256 through cosign, a stated reason: the Sigstore ecosystem) | yes with reason |
 | Transport | TLS ≥ 1.2; the app does not offer SSL/TLS 1.0/1.1 | yes (1.3 where the runtime negotiates it) |
@@ -72,10 +73,19 @@ No MD5/SHA-1/RC4/3DES/CBC-without-MAC on a path the project controls. The forbid
 
 1. No independent audit; no certification of anything.
 2. KDF is scrypt, not Argon2id (allowed, not preferred).
-3. Validated on one real host so far ([VALIDATION.md](../VALIDATION.md)).
+3. Validated on two real hosts and on CI machines, not on a production fleet ([VALIDATION.md](../VALIDATION.md)).
 4. No CRA-length support period promised; no conformity assessment or CE marking.
 5. No automatic updates, by design.
 6. Windows and macOS builds are not code-signed (Sigstore signs the checksums, not the installers).
 7. Tags and commits are not all signed.
+8. An older encrypted data file can be put back by someone who can write to the data directory (threat T18).
+
+## Exceptions (unmet SHOULD, each with an end date)
+
+| Exception | Why | Ends |
+|---|---|---|
+| Argon2id for passphrases | Not in the Node version the desktop shell ships; a native module would break the one-build-for-all rule | Reviewed at the next minor release, at the latest 2027-06-30 |
+| Code signing for Windows and macOS | Needs a certificate bought by the maintainer | 2027-06-30 |
+| All commits and tags signed | Merge commits on `main` are signed by GitHub; the maintainer's tags are not | 2027-03-31 |
 
 A product moves to a new Strata version at its next minor or major release. Corrections: [SECURITY.md](../../SECURITY.md).

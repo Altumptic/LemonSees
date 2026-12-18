@@ -367,10 +367,10 @@ export default function SettingsPage() {
         {/* Про продукт */}
         <div ref={aboutRef} className="scroll-mt-24 xl:col-span-2">
           <Panel title={<Title icon={Info}>{t("Про LemonSees")}</Title>}>
-            <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr]">
+            <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr] [&>*]:min-w-0">
               <div className="flex gap-5">
                 <BrandMark className="h-16 w-16 shrink-0" />
-                <div>
+                <div className="min-w-0 [overflow-wrap:anywhere]">
                   <div className="brand-word text-[26px] leading-tight text-[var(--fg-display)]">LemonSees</div>
                   <div className="text-[14.5px] text-muted-foreground">
                     {t("Агентлес SOC-платформа")} · {t("версія")} <span className="num">{info?.version ?? "—"}</span>

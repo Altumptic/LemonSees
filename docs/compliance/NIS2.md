@@ -8,7 +8,7 @@ supply-chain checks an entity must do on its suppliers (Article 21(2)(d) and (3)
 |---|---|---|
 | (a) Risk analysis and security policies | Posture, vulnerability and SSH hygiene findings per host, exportable | Policies, risk register |
 | (b) Incident handling | Incidents from brute-force, suspicious logins, SSH changes, file integrity and custom rules; notifications to your channels; MITRE ATT&CK mapping | An incident response plan or a reporting workflow to the CSIRT |
-| (c) Business continuity, backup | Encrypted backup of LemonSees' own configuration | Backup of your servers |
+| (c) Business continuity, backup | Alerts on full disks and lost hosts; full encrypted backup of LemonSees' own data | Backup of your servers |
 | (d) Supply chain security | For LemonSees itself: SBOM, Sigstore-signed checksums, build provenance, disclosure policy, threat model | An assessment of your other suppliers |
 | (e) Security in development and maintenance, vulnerability handling and disclosure | Vulnerability view per host; for LemonSees itself: [SECURITY.md](../../SECURITY.md) and PSB | Patch management on your hosts (LemonSees changes nothing on them) |
 | (f) Assessing the effectiveness of measures | Trends, compliance views, audit log with chain verification | Audits |

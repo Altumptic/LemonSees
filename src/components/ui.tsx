@@ -22,7 +22,7 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={`glass rounded-2xl ${className}`}>
+    <section className={`glass min-w-0 rounded-2xl ${className}`}>
       {(title || eyebrow || action) && (
         <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--hairline)] px-6 py-4">
           <div className="min-w-0">
@@ -433,10 +433,10 @@ export function Kpi({
     <div
       onClick={onClick}
       role={onClick ? "button" : undefined}
-      className={`glass relative overflow-hidden rounded-2xl p-6 transition-colors hover:border-[var(--hairline-strong)] ${onClick ? "cursor-pointer" : ""}`}
+      className={`glass relative min-w-0 overflow-hidden rounded-2xl p-4 transition-colors hover:border-[var(--hairline-strong)] sm:p-6 ${onClick ? "cursor-pointer" : ""}`}
     >
       <div className="flex items-center justify-between gap-3">
-        <span className="eyebrow flex items-center gap-2">
+        <span className="eyebrow flex min-w-0 items-center gap-2">
           {tone !== "neutral" && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: c }} />}
           {label}
         </span>
@@ -449,7 +449,7 @@ export function Kpi({
           </span>
         )}
       </div>
-      <div className="doto mt-3 text-[40px] leading-none text-[var(--fg-display)]">{value}</div>
+      <div className={`doto mt-3 ${typeof value === "string" && /^\p{L}{5,}/u.test(value) ? "text-[28px]" : "text-[40px]"} leading-none text-[var(--fg-display)]`}>{value}</div>
       {sub && <div className="mt-2.5 text-[13px] text-muted-foreground">{sub}</div>}
       {trend && trend.length > 1 && (
         <div className="mt-3 -mb-1">
@@ -819,7 +819,7 @@ export function AreaChart({
   const area = `0,${h} ${line} ${w},${h}`;
   const cur = data[data.length - 1];
   return (
-    <div className="relative">
+    <div className="flex flex-col-reverse">
       <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="w-full" style={{ height: h }} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
         <defs>
           <linearGradient id={`ac-${color.replace(/\W/g, "")}`} x1="0" y1="0" x2="0" y2="1">
@@ -831,8 +831,8 @@ export function AreaChart({
         {peakLine && <polyline points={peakLine} fill="none" stroke={color} strokeOpacity="0.45" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
         <polyline points={line} fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
       </svg>
-      <div className="num absolute right-1 top-0 text-[12px] text-muted-foreground">
-        {fmt ? fmt(cur) : cur}
+      <div className="num mb-1 text-right text-[12.5px] text-muted-foreground">
+        {fmt ? fmt(cur) : Math.round(cur * 10) / 10}
         {unit ? ` ${unit}` : ""}
       </div>
     </div>

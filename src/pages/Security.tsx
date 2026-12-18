@@ -115,7 +115,7 @@ export default function SecurityPage() {
           )}
           {/* Ризик + KPI */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
-            <Panel>
+            <Panel className="grid content-center">
               <div className="flex items-center gap-5">
                 <ScoreRing value={data.risk} size={104} color={riskColor} label={t("ризик")} suffix="" />
                 <div>
@@ -137,7 +137,9 @@ export default function SecurityPage() {
               <Kpi label={t("Оновлення")} value={data.updates ?? "?"} icon={PackageOpen} tone={data.updates === null ? "neutral" : data.updates > 30 || (data.securityUpdates ?? 0) > 0 ? "warning" : data.updates > 0 ? "info" : "ok"} sub={data.updates === null ? t("невідомо") : data.securityUpdates ? `${data.securityUpdates} ${t("безпекових")}` : t("очікують")} />
               <Kpi label="Firewall" value={data.firewall.active === null ? "?" : data.firewall.active ? t("активний") : t("вимкнено")} icon={Flame} tone={data.firewall.active === null ? "neutral" : data.firewall.active ? "ok" : "warning"} sub={data.firewall.tool || t("невідомо")} />
               <Kpi label={t("Сесії")} value={data.sessions.length} icon={Users} tone="neutral" sub={t("активних зараз")} />
-              {data.os !== "windows" && <Kpi label="SUID" value={data.suid ?? "?"} icon={Lock} tone="neutral" sub={t("бінарників")} />}
+              {data.os !== "windows"
+                ? <Kpi label="SUID" value={data.suid ?? "?"} icon={Lock} tone="neutral" sub={t("бінарників")} />
+                : <Kpi label={t("Не вдалося перевірити")} value={data.unknowns?.length ?? 0} icon={Lock} tone="neutral" />}
             </div>
           </div>
 

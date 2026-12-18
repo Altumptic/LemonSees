@@ -8,6 +8,10 @@ import { PageHeader, Panel, GhostButton, Kpi, AreaChart, SectionHeader, EmptySta
 const RANGES: [HistoryRange, string][] = [["15m", "15 хв"], ["1h", "1 год"], ["6h", "6 год"], ["24h", "24 год"], ["7d", "7 днів"], ["30d", "30 днів"], ["90d", "90 днів"]];
 const REFRESH_MS: Record<HistoryRange, number> = { "15m": 5000, "1h": 15000, "6h": 30000, "24h": 60000, "7d": 300000, "30d": 300000, "90d": 300000 };
 
+// Невідоме значення показується прочерком, а не нулем
+const pct = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `${Math.round(v * 10) / 10}%`);
+const rate = (v: number | null | undefined) => (v === null || v === undefined ? "—" : fmtBps(v));
+
 export default function MetricsPage() {
   const { hosts } = useAppState();
   const { t } = useI18n();
@@ -68,13 +72,13 @@ export default function MetricsPage() {
         </div>
       )}
 
-      <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
-        <Kpi label="CPU" value={`${m?.cpu ?? 0}%`} icon={Cpu} tone={(m?.cpu ?? 0) >= 85 ? "warning" : "neutral"} />
-        <Kpi label={t("Памʼять")} value={`${m?.memPct ?? 0}%`} icon={MemoryStick} tone={(m?.memPct ?? 0) >= 85 ? "warning" : "neutral"} />
-        <Kpi label={t("Диск")} value={`${m?.diskPct ?? 0}%`} icon={HardDrive} tone={(m?.diskPct ?? 0) >= 85 ? "warning" : "neutral"} />
-        <Kpi label={t("Вхідний")} value={fmtBps(m?.netRxBps ?? 0)} icon={ArrowDownToLine} tone="info" />
-        <Kpi label={t("Вихідний")} value={fmtBps(m?.netTxBps ?? 0)} icon={ArrowUpFromLine} tone="ok" />
-        <Kpi label={t("Зʼєднання")} value={m?.connections ?? 0} icon={Cable} tone="neutral" />
+      <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-6">
+        <Kpi label="CPU" value={pct(m?.cpu)} icon={Cpu} tone={(m?.cpu ?? 0) >= 85 ? "warning" : "neutral"} />
+        <Kpi label={t("Памʼять")} value={pct(m?.memPct)} icon={MemoryStick} tone={(m?.memPct ?? 0) >= 85 ? "warning" : "neutral"} />
+        <Kpi label={t("Диск")} value={pct(m?.diskPct)} icon={HardDrive} tone={(m?.diskPct ?? 0) >= 85 ? "warning" : "neutral"} />
+        <Kpi label={t("Вхідний")} value={rate(m?.netRxBps)} icon={ArrowDownToLine} tone="info" />
+        <Kpi label={t("Вихідний")} value={rate(m?.netTxBps)} icon={ArrowUpFromLine} tone="ok" />
+        <Kpi label={t("Зʼєднання")} value={m?.connections ?? "—"} icon={Cable} tone="neutral" />
       </div>
 
       {m?.disks && m.disks.length > 0 && (

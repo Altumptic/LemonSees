@@ -19,6 +19,9 @@ const ACCENT: Record<IntegrationType, string> = {
   wazuh: "#3595F9",
 };
 
+// Світлі кольори брендів: білий знак на них не дає контрасту 4.5:1
+const DARK_MARK = new Set<IntegrationType>(["telegram", "splunk", "elastic", "pagerduty", "wazuh"]);
+
 const FIELD_LABEL: Record<string, string> = {
   site: "Сайт Datadog (datadoghq.com, datadoghq.eu, us5.datadoghq.com…)",
   apiKey: "API key",
@@ -60,7 +63,7 @@ const SEV_TXT: Record<string, string> = { critical: "критичний", high: 
 
 export function IntegrationBadge({ type, size = 40 }: { type: IntegrationType; size?: number }) {
   return (
-    <span className="grid shrink-0 place-items-center rounded-xl text-[15px] font-semibold text-white" style={{ width: size, height: size, background: ACCENT[type] }}>
+    <span className="grid shrink-0 place-items-center rounded-xl text-[15px] font-semibold" style={{ width: size, height: size, background: ACCENT[type], color: DARK_MARK.has(type) ? "#1a1a17" : "#fff" }}>
       {type === "pagerduty" ? "PD" : type === "webhook" ? "{}" : type[0].toUpperCase()}
     </span>
   );

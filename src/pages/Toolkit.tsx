@@ -3,7 +3,7 @@ import { Wrench, Play } from "lucide-react";
 import { api, useAppState , useHostSelection } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import type { ToolResult } from "@/lib/types";
-import { HostBar, Panel, PrimaryButton, GhostButton, SectionHeader, EmptyState } from "@/components/ui";
+import { HostBar, PageHeader, Panel, PrimaryButton, GhostButton, SectionHeader, EmptyState } from "@/components/ui";
 
 const TOOLS = [
   { id: "dig", label: "dig (DNS)", needsPort: false },
@@ -41,9 +41,9 @@ export default function ToolkitPage() {
 
   return (
     <>
+      <PageHeader eyebrow={t("Утиліти")} title={t("Мережеві інструменти")} lede={t("Виконуються на віддаленому хості по SSH — точка огляду з інфраструктури")} />
       <HostBar hosts={hosts} value={active} onChange={setHostId} />
       <Panel className="mb-5">
-        <SectionHeader icon={Wrench} title={t("Мережеві інструменти")} sub={t("Виконуються на віддаленому хості по SSH — точка огляду з інфраструктури")} />
         <div className="mb-3 flex flex-wrap gap-1.5">
           {TOOLS.map((x) => (
             <GhostButton key={x.id} active={tool === x.id} onClick={() => setTool(x.id)}>

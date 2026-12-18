@@ -35,7 +35,7 @@ export default function Dashboard({ go }: { go: Nav }) {
   const totals = useMemo(() => {
     const online = hosts.filter((h) => h.status === "online").length;
     const running = hosts.reduce((a, h) => a + h.containers.filter((c) => c.state === "running").length, 0);
-    const withM = hosts.filter((h) => h.metrics);
+    const withM = hosts.filter((h) => typeof h.metrics?.cpu === "number");
     const avgCpu = withM.length ? Math.round(withM.reduce((a, h) => a + (h.metrics?.cpu ?? 0), 0) / withM.length) : 0;
     return { online, running, avgCpu };
   }, [hosts]);

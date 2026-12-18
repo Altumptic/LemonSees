@@ -100,7 +100,7 @@ export default function PersistencePage() {
           {data.startup.length > 0 && (
             <Panel>
               <SectionHeader icon={TermIcon} title={t("Стартові записи")} />
-              <ul className="mono space-y-1 text-[13px] text-muted-foreground">
+              <ul className="mono space-y-1 text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
                 {data.startup.map((s) => <li key={s}>{s}</li>)}
               </ul>
             </Panel>

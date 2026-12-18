@@ -98,9 +98,9 @@ export default function Hosts() {
                   {h.status !== "online" && h.error && <div className="mt-0.5 truncate text-[12px] text-muted-foreground" title={h.error}>{h.error}</div>}
                 </div>
                 <div className="col-span-3 grid grid-cols-3 gap-3">
-                  <MiniStat icon={Cpu} value={h.metrics?.cpu ?? 0} />
-                  <MiniStat icon={MemoryStick} value={h.metrics?.memPct ?? 0} />
-                  <MiniStat icon={HardDrive} value={h.metrics?.diskPct ?? 0} />
+                  <MiniStat icon={Cpu} value={h.metrics?.cpu ?? null} />
+                  <MiniStat icon={MemoryStick} value={h.metrics?.memPct ?? null} />
+                  <MiniStat icon={HardDrive} value={h.metrics?.diskPct ?? null} />
                 </div>
                 <div className="num col-span-1 text-right text-[14.5px]">
                   {h.containers.filter((c) => c.state === "running").length}
@@ -167,15 +167,15 @@ export default function Hosts() {
   );
 }
 
-function MiniStat({ icon: Icon, value }: { icon: typeof Cpu; value: number }) {
+function MiniStat({ icon: Icon, value }: { icon: typeof Cpu; value: number | null }) {
   return (
     <div>
       <div className="flex items-center justify-between text-[12px] text-muted-foreground">
         <Icon className="h-3 w-3" />
-        <span className="num">{Math.round(value)}%</span>
+        <span className="num">{value === null ? "—" : `${Math.round(value)}%`}</span>
       </div>
       <div className="mt-1">
-        <Bar value={value} />
+        <Bar value={value ?? 0} />
       </div>
     </div>
   );

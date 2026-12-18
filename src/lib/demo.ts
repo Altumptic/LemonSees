@@ -591,10 +591,15 @@ let attest: Attestations = {
 /* ---------------- EDR / NDR ---------------- */
 
 const PROCS = ["postgres", "node", "nginx", "dockerd", "containerd", "kubelet", "redis-server", "sshd", "systemd-journald", "fluent-bit", "cron", "rsyslogd", "prometheus", "python3", "java"];
+const PROCS_OS: Partial<Record<HostOs, string[]>> = {
+  windows: ["sqlservr", "w3wp", "MsMpEng", "svchost", "System", "lsass", "sshd", "WmiPrvSE", "TiWorker", "spoolsv", "explorer", "RuntimeBroker", "dwm", "services", "csrss"],
+  darwin: ["xcodebuild", "clang", "node", "WindowServer", "mds_stores", "mdworker", "launchd", "sshd", "logd", "fseventsd", "opendirectoryd", "cfprefsd", "trustd", "configd", "powerd"],
+};
 function processes(id: string): ProcessReport {
+  const os = osOf(id);
   seed = 100 + id.length;
-  const list = PROCS.map((comm, n) => ({ user: n < 3 ? comm : "root", pid: 400 + n * 137, ppid: 1, cpu: Math.round((30 / (n + 1) + rnd() * 4) * 10) / 10, mem: Math.round((18 / (n + 1.5) + rnd() * 2) * 10) / 10, uptimeSec: ri(3600, 3e6), stat: "S", comm }));
-  return { processes: list, total: 212 + id.length, cpuSum: list.reduce((a, p) => a + p.cpu, 0), memSum: list.reduce((a, p) => a + p.mem, 0), at: NOW() };
+  const list = (PROCS_OS[os] ?? PROCS).map((comm, n) => ({ user: os === "windows" ? "SYSTEM" : os === "darwin" ? (n < 3 ? "builder" : "root") : n < 3 ? comm : "root", pid: 400 + n * 137, ppid: 1, cpu: Math.round((30 / (n + 1) + rnd() * 4) * 10) / 10, mem: Math.round((18 / (n + 1.5) + rnd() * 2) * 10) / 10, uptimeSec: ri(3600, 3e6), stat: "S", comm }));
+  return { processes: list, total: 212 + id.length, cpuSum: Math.round(list.reduce((a, p) => a + p.cpu, 0) * 10) / 10, memSum: Math.round(list.reduce((a, p) => a + p.mem, 0) * 10) / 10, at: NOW() };
 }
 function persistence(os: HostOs): PersistenceReport {
   if (os === "windows" || os === "darwin") {
@@ -615,11 +620,17 @@ function persistence(os: HostOs): PersistenceReport {
   const timers = ["apt-daily.timer", "logrotate.timer", "certbot.timer", "fstrim.timer"];
   return { cron, running, enabled, timers, startup: ["/etc/rc.local"], counts: { cron: cron.length, running: running.length, enabled: enabled.length, timers: timers.length }, at: NOW() };
 }
-function connections(): ConnectionsReport {
-  const listening = [
+function connections(id: string): ConnectionsReport {
+  const os = osOf(id);
+  const web = os === "windows" ? "w3wp" : os === "darwin" ? "node" : "nginx";
+  const listening = (os === "windows" ? [
+    ["tcp", "0.0.0.0:22", "sshd"], ["tcp", "0.0.0.0:443", "System"], ["tcp", "0.0.0.0:3389", "svchost"], ["tcp", "0.0.0.0:445", "System"], ["tcp", "0.0.0.0:135", "svchost"], ["tcp", "127.0.0.1:1433", "sqlservr"],
+  ] : os === "darwin" ? [
+    ["tcp", "*:22", "launchd"], ["tcp", "127.0.0.1:8080", "node"], ["udp", "*:5353", "mDNSResponder"],
+  ] : [
     ["tcp", "0.0.0.0:22", "sshd"], ["tcp", "0.0.0.0:443", "nginx"], ["tcp", "0.0.0.0:80", "nginx"], ["tcp", "127.0.0.1:5432", "postgres"], ["tcp", "127.0.0.1:6379", "redis-server"], ["tcp", "0.0.0.0:9100", "node_exporter"], ["udp", "0.0.0.0:53", "systemd-resolve"],
-  ].map(([proto, local, process]) => ({ proto, state: "LISTEN", local, peer: "*:*", process }));
-  const established = Array.from({ length: 24 }, (_, n) => ({ proto: "tcp", state: n % 7 === 0 ? "TIME-WAIT" : n % 9 === 0 ? "CLOSE-WAIT" : "ESTAB", local: `10.20.0.11:${n % 3 ? 443 : 22}`, peer: `${n % 4 ? "10.20." + (n % 5) + "." + (n + 10) : ip(n)}:${40000 + n * 13}`, process: n % 3 ? "nginx" : "sshd" }));
+  ]).map(([proto, local, process]) => ({ proto, state: "LISTEN", local, peer: "*:*", process }));
+  const established = Array.from({ length: 24 }, (_, n) => ({ proto: "tcp", state: n % 7 === 0 ? "TIME-WAIT" : n % 9 === 0 ? "CLOSE-WAIT" : "ESTAB", local: `10.20.0.11:${n % 3 ? 443 : 22}`, peer: `${n % 4 ? "10.20." + (n % 5) + "." + (n + 10) : ip(n)}:${40000 + n * 13}`, process: n % 3 ? web : "sshd" }));
   return { established, listening, estabCount: established.length, listenCount: listening.length, at: NOW() };
 }
 
@@ -759,7 +770,7 @@ export async function demoRequest(method: string, url: string, body?: unknown): 
       case "peers": return { peers: threats().attackers.slice(0, 12).map((a) => ({ ip: a.ip, count: a.count, geo: a.geo })) };
       case "processes": return processes(id);
       case "persistence": return persistence(osOf(id));
-      case "connections": return connections();
+      case "connections": return connections(id);
       case "compliance": return { controls: controls(id) };
       case "fim": return fim(id);
       case "fim-baseline": return fim(id);

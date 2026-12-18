@@ -41,7 +41,7 @@ IP addresses: redact them first.
 - [Threat model and non-goals](docs/security/THREAT-MODEL.md)
 - [Verify a release](docs/security/VERIFY.md) — SHA256SUMS, Sigstore signature, GitHub attestation, SBOM
 
-Built to Strata 1.1 (the Altumptic Product Security Baseline), class **PSB-B**, self-assessed on 2026-12-12 ([details](docs/compliance/STRATA.md)). Independent audit: **none yet** (`AUDIT:NONE`).
+Built to Strata 1.1 (the Altumptic Product Security Baseline), class **PSB-B**, self-assessed on 2026-12-18 ([details](docs/compliance/STRATA.md)). Independent audit: **none yet** (`AUDIT:NONE`).
 
 ## Supported versions
 

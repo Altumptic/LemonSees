@@ -10,7 +10,7 @@ it never receives it. This page explains what the product does to help you meet 
 |---|---|---|---|---|
 | Source IP addresses and account names from SSH logs | People who log in to your servers, and attackers | Detect attacks and suspicious logins (Article 6(1)(f) legitimate interest in security is the usual basis; Recital 49) | Incidents and audit log, encrypted on your machine | Incidents: until you close and the retention removes them (*Settings → SOC*). Audit: retention setting, default 90 days |
 | Account names and public-key comments from `authorized_keys` | Users of your servers | SSH hygiene | `ssh-hygiene.json`, encrypted | Until the next scan or until you erase it |
-| Host names, addresses, SSH user names | Your own staff | Connecting to servers | `hosts.json` (secrets inside encrypted) | Until you remove the host |
+| Host names, addresses, SSH user names | Your own staff | Connecting to servers | `hosts.json`, encrypted | Until you remove the host |
 
 The complete inventory is in [PRIVACY.md](../legal/PRIVACY.md).
 

@@ -172,14 +172,6 @@ export default function ThreatsPage() {
               )}
             </Panel>
 
-            {/* Карта-дерево країн */}
-            {data.countries.length > 1 && (
-              <Panel className="xl:col-span-3">
-                <SectionHeader icon={Globe} title={t("Частка країн у спробах")} sub={t("Площа — кількість невдалих входів")} />
-                <Treemap items={data.countries.slice(0, 14).map((c) => ({ label: `${flag(c.cc)} ${c.country || c.cc}`, value: c.count }))} height={240} />
-              </Panel>
-            )}
-
             {/* Країни */}
             <Panel>
               <SectionHeader icon={Globe} title={t("Географія атак")} />
@@ -202,6 +194,14 @@ export default function ThreatsPage() {
                 </ul>
               )}
             </Panel>
+
+            {/* Карта-дерево країн */}
+            {data.countries.length > 1 && (
+              <Panel className="xl:col-span-3">
+                <SectionHeader icon={Globe} title={t("Частка країн у спробах")} sub={t("Площа — кількість невдалих входів")} />
+                <Treemap items={data.countries.slice(0, 14).map((c) => ({ label: `${flag(c.cc)} ${c.country || c.cc}`, value: c.count }))} height={240} />
+              </Panel>
+            )}
 
             {/* Підозрілі входи: успіх після серії невдалих */}
             {data.suspects && data.suspects.length > 0 && (

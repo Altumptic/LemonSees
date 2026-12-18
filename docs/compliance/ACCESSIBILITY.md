@@ -3,13 +3,13 @@
 **No conformance claim.** Automated testing finds only part of accessibility problems, and no manual or third-party audit
 has been done. This page says what was tested, what was fixed and what is known to be missing.
 
-## What was tested (2026-12-09, version 3.7.0-rc.1)
+## What was tested (2026-12-18, version 3.8.0-rc.1)
 
 - Tool: axe-core 4.10.3, rules tagged WCAG 2.0, 2.1 and 2.2 at levels A and AA.
-- Scope: all 36 pages of the interface in demo mode, in the light and in the dark theme (72 runs), at the default
-  interface scale.
-- Result: **no violation** in either theme, with one exception that WCAG itself allows: the "P" in the PagerDuty logo on
-  the Integrations page (logotypes have no contrast requirement, success criterion 1.4.3).
+- Scope: 35 pages of the interface in demo mode (all except the terminal), in the light and in the dark theme, at the
+  default interface scale. 16 main pages were also checked for sideways overflow at a width of 390 px.
+- Result: one problem, white letters on light brand colours on the Integrations page (3.0:1). Fixed: those letters are
+  now dark.
 
 ## What was fixed for this release
 

@@ -33,7 +33,7 @@ echo "NPROC $(nproc 2>/dev/null)"
 echo "HOSTNAME $(hostname 2>/dev/null || cat /proc/sys/kernel/hostname)"
 echo "NETIO $(awk 'NR>2 {sub(/^ +/,""); split($0,a,":"); split(a[2],f," "); if (a[1] !~ /^(lo|veth|docker|br-|virbr|cni|flannel|cali|tun|tap|wg|ifb|dummy|bond[0-9]+\.|vnet)/) {rx+=f[1]; tx+=f[9]}} END{printf "%.0f %.0f", rx, tx}' /proc/net/dev)"
 echo "CONN $(cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | awk '$4=="01"{n++} END{print n+0}')"
-echo "PRETTY $( (. /etc/os-release 2>/dev/null; echo "${"$"}{PRETTY_NAME:-$(uname -sr)}") )"
+echo "PRETTY $( ([ -r /etc/os-release ] && . /etc/os-release; echo "${"$"}{PRETTY_NAME:-$(uname -sr)}") )"
 echo "INODES $( (df -iP / 2>/dev/null || df -i / 2>/dev/null) | awk 'NR>1{print $2, $3}' | tail -n 1)"
 echo "@@DISKS@@"
 (df -kPl 2>/dev/null || df -kP 2>/dev/null) | awk 'NR>1'

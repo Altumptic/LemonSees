@@ -1,6 +1,6 @@
 # Help us test LemonSees (beta)
 
-LemonSees has been tested on synthetic logs and a fake SSH host. What we need most is a run on **real** Linux servers,
+LemonSees has been tested on synthetic logs and a fake SSH host. What we need most is a run on **real** servers (Linux, Windows, macOS, BSD),
 because real logs look different from ours: different distributions, syslog setups and time formats.
 
 ## What a useful test looks like
@@ -33,7 +33,7 @@ It only reads data. See [features/ssh-hygiene.md](features/ssh-hygiene.md) for w
 Open an issue, or write to altumptic@gmail.com, with the details below. Please **do not** attach raw logs or real IP
 addresses. A security problem goes to [SECURITY.md](../SECURITY.md), not to a public issue.
 
-- Distribution and version (`cat /etc/os-release`), OpenSSH version (`ssh -V`).
+- System and version (`cat /etc/os-release`, `winver`, `sw_vers`, `uname -a`), OpenSSH version (`ssh -V`).
 - Whether logs come from journald, `/var/log/auth.log`, `/var/log/secure`, or elsewhere.
 - Expected vs. actual, e.g. "10 failed logins in auth.log, LemonSees shows 7".
 - The timestamp format of a few lines, with IPs and usernames replaced by `X`.

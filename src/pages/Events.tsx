@@ -34,7 +34,7 @@ export default function EventsPage() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
   const [audit, setAudit] = useState<AuditEvent[]>([]);
-  const endRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
 
   const active = hostId ?? hosts.find((h) => h.status === "online")?.id ?? hosts[0]?.id ?? null;
   const host = hosts.find((h) => h.id === active);
@@ -81,7 +81,9 @@ export default function EventsPage() {
     return b;
   })();
   useEffect(() => {
-    endRef.current?.scrollIntoView();
+    // Прокручується лише вікно журналу, а не вся сторінка
+    const box = logRef.current;
+    if (box) box.scrollTop = box.scrollHeight;
   }, [lines]);
 
   if (hosts.length === 0) return <EmptyState icon={ScrollText} title={t("Немає хостів")} hint={t("Додай сервер, щоб дивитись його логи.")} />;
@@ -91,7 +93,7 @@ export default function EventsPage() {
       <PageHeader eyebrow="SIEM" title={t("Події")} lede={t("Логи хоста та журнал подій застосунку в одному місці.")} />
       <HostBar hosts={hosts} value={active} onChange={setHostId} onRefresh={() => active && tail(active, current)} loading={loading} />
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
         <Panel className="xl:col-span-2">
           <SectionHeader
             icon={FileText}
@@ -134,11 +136,10 @@ export default function EventsPage() {
           {err ? (
             <div className="mono rounded-lg border border-[var(--danger)]/40 px-3 py-3 text-[13.5px] text-[var(--danger)]">{err}</div>
           ) : (
-            <div tabIndex={0} role="region" aria-label={t("Журнал подій")} className="mono h-[520px] overflow-auto rounded-lg border border-[var(--hairline)] bg-[var(--code-bg)] p-3 text-[13px] leading-relaxed">
+            <div ref={logRef} tabIndex={0} role="region" aria-label={t("Журнал подій")} className="mono h-[520px] overflow-auto rounded-lg border border-[var(--hairline)] bg-[var(--code-bg)] p-3 text-[13px] leading-relaxed">
               {lines.map((l, i) => (
                 <div key={i} style={{ color: lineTone(l) }} className={lineTone(l) ? "" : "text-muted-foreground"}>{l || " "}</div>
               ))}
-              <div ref={endRef} />
             </div>
           )}
         </Panel>
@@ -157,12 +158,12 @@ export default function EventsPage() {
           {audit.length === 0 ? (
             <div className="py-6 text-center text-[14.5px] text-muted-foreground">{t("Поки тихо.")}</div>
           ) : (
-            <ul className="space-y-2">
+            <ul tabIndex={0} aria-label={t("Події застосунку")} className="max-h-[560px] space-y-2 overflow-y-auto pr-2">
               {audit.map((e, i) => (
                 <li key={i} className="flex items-center justify-between gap-2 border-b border-[var(--hairline)] pb-2 text-[13px] last:border-0">
-                  <span className="mono min-w-0">
+                  <span className="mono flex min-w-0 flex-col">
                     <span className={e.action.startsWith("incident.auto") ? "text-[var(--danger)]" : "text-foreground/85"}>{e.action}</span>
-                    {e.target && <span className="ml-1 truncate text-muted-foreground">{e.target}</span>}
+                    {e.target && <span className="truncate text-muted-foreground" title={e.target}>{e.target}</span>}
                   </span>
                   <span className="mono shrink-0 text-muted-foreground">{fmtWhen(e.at)}</span>
                 </li>

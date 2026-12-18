@@ -145,7 +145,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/pages/Incidents.tsx` |  |
 | `src/pages/Integrations.tsx` |  |
 | `src/pages/Investigate.tsx` |  |
-| `src/pages/Metrics.tsx` |  |
+| `src/pages/Metrics.tsx` | Невідоме значення показується прочерком, а не нулем |
 | `src/pages/Mitre.tsx` |  |
 | `src/pages/Networks.tsx` |  |
 | `src/pages/Persistence.tsx` |  |
