@@ -108,8 +108,8 @@ How it is kept safe:
   Status codes: 0 ok, 1 unknown operation, 2 bad parameters, 3 rule error.
 - Tests: unit tests, a randomized robustness test, and `cargo-fuzz` targets for every parser, run in CI.
 
-**Fallbacks.** If the module is missing, threats, rules and file integrity fall back to the previous code paths (remote
-`awk`, remote `grep -e`, a JavaScript diff). Suspicious-login detection falls back to `server/authfallback.js`, which a differential test keeps equivalent to the Rust code. SSH hygiene falls back to `server/sshfallback.js` (differential-tested against `ssh.rs`).
+**Fallbacks.** If the module is missing, threats, rules and file integrity fall back to JavaScript log analysis,
+remote `grep -e` and a JavaScript diff. Suspicious-login detection falls back to `server/authfallback.js`, which a differential test keeps equivalent to the Rust code. SSH hygiene falls back to `server/sshfallback.js` (differential-tested against `ssh.rs`).
 
 **What it does not do:** it is not dramatically faster than a well-written JavaScript parser for plain log counting (see
 [PERFORMANCE.md](PERFORMANCE.md)). Its value is linear-time regex, hard caps, identical behaviour on every platform, and

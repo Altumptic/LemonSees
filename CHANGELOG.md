@@ -1,8 +1,9 @@
 # Changelog
 
-## v3.8.0-rc.1 — 2026-12-18 (release candidate)
+## v3.8.0-rc.2 — 2026-12-18 (release candidate)
 
 Pre-release: it becomes 3.8.0 after at least 7 days in public if no problem is found. The stable version is 3.7.0.
+The tag v3.8.0-rc.1 exists but was never published: an outdated test stopped the release build. The product code is the same.
 
 ### Before you upgrade
 - All data files are encrypted on first start and 3.7 cannot read them. **Export a backup first** if you may go back.

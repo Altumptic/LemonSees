@@ -68,7 +68,7 @@ test("fim: unreadable hash is not a change; mode change is (core and JS agree)",
   assert.equal(r.files[0].status, "modified");
 });
 
-test("threats: collectThreats works through a fake SSH connection (core path and awk fallback)", async () => {
+test("threats: collectThreats works through a fake SSH connection (core path and JavaScript fallback)", async () => {
   const log = Array.from({ length: 4 }, (_, i) => line("2026-11-04T10:10:0" + i + "+0200", "Failed password for root from 203.0.113.9 port 1 ssh2")).join("\n");
   const conn = {
     async exec(cmd) {
@@ -79,7 +79,7 @@ test("threats: collectThreats works through a fake SSH connection (core path and
   const r = await collectThreats(conn, { geo: false });
   assert.equal(r.total, 4);
   assert.equal(r.attackers[0].ip, "203.0.113.9");
-  assert.equal(r.engine, have ? "rust-wasm" : "awk");
+  assert.equal(r.engine, have ? "rust-wasm" : "js");
 });
 
 test("audit: hash chain detects tampering", async () => {
