@@ -8,6 +8,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `.github/workflows/codeql.yml` |  |
 | `.github/workflows/datadog-synthetics.yml` | This workflow will trigger Datadog Synthetic tests within your Datadog organisation |
 | `.github/workflows/installers.yml` | Installs every desktop build on a clean machine, starts it, restarts it and removes it (scripts/smoke-desktop.mjs). |
+| `.github/workflows/packages.yml` | The Homebrew cask and the AUR package in this repository really install and start the published release. |
 | `.github/workflows/release.yml` | Тег v* → портативні збірки Windows/Linux + веб-архів, а також докази автентичності (Altumptic PSB §3): |
 | `AGENTS.md` | AGENTS.md — LemonSees (read this first, then stop exploring) |
 | `CHANGELOG.md` | Changelog |
@@ -45,6 +46,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `docs/compliance/NIS2.md` | NIS2 (Directive (EU) 2022/2555): what LemonSees can support |
 | `docs/compliance/README.md` | Standards and regulations: where LemonSees stands |
 | `docs/compliance/STRATA.md` | Strata 1.1: where LemonSees stands |
+| `docs/features/rules.md` | Detection rules and rule files |
 | `docs/features/ssh-hygiene.md` | SSH hygiene across the fleet |
 | `docs/legal/PRIVACY.md` | Privacy |
 | `docs/legal/TRADEMARKS.md` | Names and logos |
@@ -60,12 +62,15 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `scripts/check-version.mjs` | Strata 1.1: one version number across tag, package, lockfile and changelog; the build fails if they differ. |
 | `scripts/ci-sshd.ps1` | Prepares OpenSSH Server and two accounts on a THROW-AWAY Windows CI machine for scripts/validate-ssh.mjs. |
 | `scripts/ci-sshd.sh` | Prepares sshd and two accounts on a THROW-AWAY Linux or macOS CI machine for scripts/validate-ssh.mjs. |
+| `scripts/gen-packages.mjs` | Homebrew cask і AUR PKGBUILD для опублікованого релізу: node scripts/gen-packages.mjs v3.9.0-rc.1 |
 | `scripts/gen-repo-map.mjs` | Генерує docs/ai/REPO_MAP.md: файл → однорядковий опис (перший коментар/doc-рядок) + розмір. |
 | `scripts/gen-third-party.mjs` | Перелік сторонніх ліцензій. |
 | `scripts/promo-overlay.js` | Оверлей «режисера» для промо-ролику LemonSees by Altumptic. |
 | `scripts/promo.cjs` | LemonSees by Altumptic — промо-ролик із ЖИВОГО застосунку (демо-режим), без монтажу картинок. |
 | `scripts/render.cjs` | LemonSees by Altumptic — генератор графіки через офскрін-рендер Electron. |
 | `scripts/smoke-desktop.mjs` | Starts an INSTALLED desktop build the way a user does and checks that it really works: the window draws, the engine and |
+| `scripts/smoke-docker.sh` | Starts the Docker image the way docker-compose.yml does (read-only, no capabilities) and checks that it works. |
+| `scripts/validate-distros.mjs` | The whole engine against a real sshd on one Linux distribution, over the network, with real failed logins. |
 | `scripts/validate-host.mjs` | Runs the REAL collectors against a real system and compares their answers with independent sources. No SSH and no mocks: |
 | `scripts/validate-ssh.mjs` | End-to-end validation: the real engine, a real sshd, real failed logins. Nothing is mocked. |
 | `scripts/world-dots.mjs` | Генерує src/lib/worldDots.ts — крапкову маску суші (equirectangular) для карти атак. |
@@ -76,7 +81,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `server/authfallback.js` | Запасний пошук підозрілих входів на JavaScript — коли Rust-ядро недоступне (немає .wasm, LEMONSEES_CORE=off, збій модуля). |
 | `server/buildinfo.js` | Версія збірки (PSB versioning §1.4–1.5): одна правда для `--version`, `/api/info` і екрана «Про програму». |
 | `server/checks.js` | Єдиний перелік перевірок стану хоста: постура, вразливості й комплаєнс беруть результати звідси, тож не можуть суперечити одне одному. |
-| `server/cli.js` | Headless CLI: `lemonsees check <host/all>` для cron і CI. Лише клієнт вже запущеного двигуна (HTTP API), нічого не пише на хости. |
+| `server/cli.js` | Командний рядок: `lemonsees <команда>` і `lemonsees-check <host/all>` (те саме, що `lemonsees check`) для cron, CI та термінала. |
 | `server/collector.js` | Збирач метрик: один exec на цикл. Linux, macOS, BSD — sh; Windows — PowerShell (див. platform.js). |
 | `server/compliance.js` | Комплаєнс: автоматичні контролі (CIS-подібні) перевіряються по SSH, ручні (governance) атестує аналітик, стан зберігається локально. |
 | `server/config.js` | Дані й налаштування LemonSees у каталозі конфігурації: усі файли зашифровані й записуються атомарно (server/store.js). |
@@ -93,12 +98,18 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `server/history.js` | Історія метрик: останні виміри як є, далі хвилинні й 15-хвилинні інтервали. Для інтервалу зберігаються середнє і МАКСИМУМ: |
 | `server/hygiene.js` | SSH-гігієна парку (docs/features/ssh-hygiene.md): ефективні налаштування sshd, ключі в authorized_keys з відбитками, |
 | `server/hygienealerts.js` | Сповіщення про ЗМІНИ SSH-гігієни: новий ключ в authorized_keys і погіршення налаштувань sshd між двома сканами одного хоста. |
+| `server/hygieneextra.js` | SSH-гігієна: те, чого не видно з глобальних налаштувань — перевизначення з блоків `Match` для окремих акаунтів, центри сертифікації, |
 | `server/index.js` | LemonSees by Altumptic — двигун SOC-платформи. |
 | `server/integrations.js` | Інтеграції LemonSees — повністю опційні: без них продукт працює автономно. |
+| `server/lemonsees.js` | `lemonsees <команда>`: стан, хости, інциденти, правила, перевірка журналу аудиту. Уся логіка — у cli.js. |
 | `server/logs.js` | Журнали хоста: перегляд хвоста (сторінка «Події») і рядки для власних правил виявлення. Лише читання. |
 | `server/netops.js` | NDR та утиліти аналітика: активні зʼєднання, мережеві інструменти (dig/whois/ping/…), |
 | `server/netproxy.js` | Мережевий шар приватності: SOCKS5 / HTTP CONNECT проксі (VPN-шлюз, Tor, корпоративний проксі) |
 | `server/platform.js` | Платформний шар: яка ОС на хості та як безпечно виконати там скрипт лише для читання. |
+| `server/rulefile.js` | Правила виявлення у файлах: власний формат YAML (експорт, імпорт, спільні набори) та імпорт підмножини Sigma. |
+| `server/rulepacks/auditd.yml` |  |
+| `server/rulepacks/sudo.yml` |  |
+| `server/rulepacks/web.yml` |  |
 | `server/security.js` | Постура безпеки хоста по SSH (агентлес): порти, сесії, невдалі входи, брандмауер, оновлення, sshd. |
 | `server/ssh.js` | SSH-пул: одне тривале з'єднання на хост (multiplexing), |
 | `server/sshconfig.js` | Імпорт хостів з ~/.ssh/config (лише читання, лише на запит аналітика). |
@@ -115,6 +126,8 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/App.tsx` |  |
 | `src/components/Brand.tsx` | Знак LemonSees (by Altumptic): лимон-«око» на глиняному тлі. |
 | `src/components/CommandPalette.tsx` |  |
+| `src/components/PickFile.tsx` | Кнопка, що відкриває вибір файлу й віддає його текст. Завеликий файл не читається. |
+| `src/components/RuleImport.tsx` | Вбудовані набори локалізовано тут; невідомий набір показує англійський текст із файлу. |
 | `src/components/SshConfigImport.tsx` | Причини й попередження приходять із сервера англійською: тут вони відповідають локалізованим рядкам. |
 | `src/components/Topbar.tsx` | Верхня панель: клікабельні хлібні крихти з меню, перемикач хоста, тривоги, |
 | `src/components/charts.tsx` | Легка SVG-бібліотека графіків без залежностей: лінійні, стовпчикові з накопиченням, |
@@ -185,8 +198,11 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/hygiene-nocore.test.js` | Ті самі наскрізні сценарії гігієни (скан → порівняння → інциденти → планувальник), але БЕЗ Rust-ядра. |
 | `test/hygiene.test.js` | SSH-гігієна: серверна частина (docs/features/ssh-hygiene.md). Тести ядра, що потребують .wasm, пропускаються без нього. |
 | `test/hygienealerts.test.js` | Сповіщення про зміни SSH-гігієни: що вважається зміною, яка серйозність, і головне: коли порівнювати НЕ можна. |
+| `test/hygieneextra.test.js` | SSH-гігієна: блоки Match, центри сертифікації, власні файли ключів, історія та імпорт списку очікуваних ключів. |
 | `test/platform.test.js` | Різні ОС: гарантія «лише читання» для ВСІХ скриптів, розбір виводу, чесне «невідомо». Справжні системи перевіряє scripts/validate-host.mjs. |
 | `test/reliability.test.js` | Надійність даних аналітика: атомарний запис, відновлення з попередньої копії, ключ сховища, повна копія; сповіщення про стан і історія. |
+| `test/rulefile.test.js` | Правила у файлах: експорт і повторний імпорт, вбудовані набори, підмножина Sigma та нові формати часу. |
+| `test/rules-api.test.js` | Правила через справжній двигун: набір, імпорт файлу, повтор, експорт; і командний рядок поверх того самого API. |
 | `test/security.test.js` | Негативні тести безпеки (PSB §7): fail-closed, цілісність шифрування, Host/Origin, розбір недовіреного вводу. |
 | `test/sshconfig.test.js` | Імпорт з ~/.ssh/config: семантика OpenSSH, безпека читання, стійкість до сміття. |
 | `test/sshdjournal.test.js` | Регресія, знайдена на справжньому хості (Kali, OpenSSH 10.3, лише journald): з OpenSSH 9.8 події входу пише процес |

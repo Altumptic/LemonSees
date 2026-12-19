@@ -325,16 +325,17 @@ function threats(): ThreatReport {
 
 /* ---------------- Імпорт з ~/.ssh/config (демо) ---------------- */
 function sshConfigDemo(): SshConfigView {
-  const base = { userSource: "config" as const, keySource: "config" as const, keyExists: true, proxyJump: "", ready: true, reasons: [] as string[] };
+  const base = { userSource: "config" as const, keySource: "config" as const, keyExists: true, proxyJump: "", jumpAlias: "", ready: true, reasons: [] as string[] };
   return {
     path: "~/.ssh/config",
     found: true,
     skipped: 2,
-    warnings: ["Include is not followed; only ~/.ssh/config itself is read."],
+    warnings: ["Some Match blocks use conditions that LemonSees does not evaluate (for example exec); their settings are ignored."],
     entries: [
       { ...base, alias: "web-prod-03", host: "10.20.0.13", user: "deploy", port: 22, keyPath: "/home/analyst/.ssh/id_ed25519" },
       { ...base, alias: "staging", host: "staging.example.org", user: "ubuntu", port: 2222, keyPath: "/home/analyst/.ssh/id_ed25519" },
-      { ...base, alias: "db-replica", host: "10.20.1.6", user: "postgres", port: 22, keyPath: "/home/analyst/.ssh/id_ed25519", proxyJump: "bastion" },
+      { ...base, alias: "db-replica", host: "10.20.1.6", user: "postgres", port: 22, keyPath: "/home/analyst/.ssh/id_ed25519", proxyJump: "bastion", jumpAlias: "bastion" },
+      { ...base, alias: "bastion", host: "bastion.example.org", user: "ops", port: 22, keyPath: "/home/analyst/.ssh/id_ed25519" },
       { ...base, alias: "legacy-gw", host: "198.51.100.20", user: "root", port: 22, keyPath: "/home/analyst/.ssh/id_rsa", ready: false, reasons: ["ProxyCommand is not supported"] },
       { ...base, alias: "backup-nas", host: "nas.example.org", user: "backup", userSource: "local" as const, port: 22, keyPath: "", keySource: "none" as const, keyExists: false, ready: false, reasons: ["No key found: add IdentityFile or place a key in ~/.ssh"] },
     ],
@@ -344,11 +345,12 @@ function sshConfigDemo(): SshConfigView {
 /* ---------------- SSH-гігієна (демо) ----------------
  * У робочому режимі аналіз виконує Rust-ядро (server/hygiene.js + core/lemonsees-core/src/ssh.rs).
  * Тут — спрощене відтворення тих самих правил на демо-даних, щоб сторінку можна було оглянути без сервера.
- * Відбитки — справжні (згенеровані ssh-keygen) ключі з тестів ядра. */
+ * Відбитки — справжні (згенеровані ssh-keygen) ключі з тестів ядра; відбиток центру сертифікації (ca) вигаданий. */
 const FP = {
   alice: "SHA256:UO3e7fNaujDTrJHSSWU1MosxbDhkcfckgQiWWgGVt3o",
   old: "SHA256:DmgzUgWSjsaRd0Nx+a2g4rWp6vXhaw95UWcg6vvKCCY",
   bob: "SHA256:cwwaTyq1czQRTe317HCvY1aRlYzaOBEOSvhxtjh4VYI",
+  ca: "SHA256:Yw7Qk2nJ0m1bX8c5tVhRz3LsPdE9aGfKuNq4iTxO6BM",
   ci: "SHA256:6djpTzVZncUDyvu3a7EZQfOPCaanDGlNGXrHEe13Kow",
 };
 let hygExpected: ExpectedKey[] = [
@@ -362,14 +364,14 @@ function hygKey(user: string, fp: string, type: string, bits: number, comment: s
   return { user, path: `/home/${user}/.ssh/authorized_keys`, key_type: type, bits, fingerprint: fp, comment, from_restricted: false, forced_command: false, restricted: false, last_used_ms: daysAgo === null ? null : NOW() - daysAgo * 86_400_000, uses };
 }
 function hygHost(id: string, name: string, settings: Record<string, string>, keys: HygieneKey[], extra: Partial<HygieneHost> = {}): HygieneHost {
-  return { id, name, error: null, sshd_source: "sshd -T", settings: { permitrootlogin: "no", passwordauthentication: "no", permitemptypasswords: "no", maxauthtries: "4", x11forwarding: "no", pubkeyauthentication: "yes", ...settings }, defaulted: [], keys, unreadable: [], skipped_lines: 0, coverage_days: 400, truncated: false, ...extra };
+  return { id, name, error: null, sshd_source: "sshd -T", settings: { permitrootlogin: "no", passwordauthentication: "no", permitemptypasswords: "no", maxauthtries: "4", x11forwarding: "no", pubkeyauthentication: "yes", ...settings }, defaulted: [], keys, unreadable: [], skipped_lines: 0, coverage_days: 400, truncated: false, extra: { match: "none", overrides: [], ca: [], caUnreadable: [], keysCommand: "", keysFile: "" }, ...extra };
 }
 function hygieneHosts(): HygieneHost[] {
   return [
     hygHost("h_web01", "web-prod-01", {}, [hygKey("alice", FP.alice, "ssh-ed25519", 256, "alice@laptop", 1, 41), hygKey("deploy", FP.ci, "ecdsa-sha2-nistp256", 256, "carol@ci", 0, 612)]),
     hygHost("h_web02", "web-prod-02", { passwordauthentication: "yes" }, [hygKey("alice", FP.alice, "ssh-ed25519", 256, "alice@laptop", 3, 17), hygKey("deploy", FP.ci, "ecdsa-sha2-nistp256", 256, "carol@ci", 0, 598)]),
     hygHost("h_db01", "db-primary", { permitrootlogin: "yes", maxauthtries: "10" }, [hygKey("alice", FP.alice, "ssh-ed25519", 256, "alice@laptop", 2, 9), hygKey("backup", FP.old, "ssh-rsa", 1024, "old@weak", 260, 3)]),
-    hygHost("h_edge", "edge-gateway", {}, [hygKey("alice", FP.alice, "ssh-ed25519", 256, "alice@laptop", 5, 22), hygKey("ops", FP.bob, "ssh-rsa", 2048, "bob@work", 12, 8)]),
+    hygHost("h_edge", "edge-gateway", {}, [hygKey("alice", FP.alice, "ssh-ed25519", 256, "alice@laptop", 5, 22), hygKey("ops", FP.bob, "ssh-rsa", 2048, "bob@work", 12, 8)], { extra: { match: "evaluated", overrides: [{ user: "ops", settings: { passwordauthentication: "yes" } }], ca: [{ user: "", path: "/etc/ssh/user_ca.pub", fingerprint: FP.ca, key_type: "ssh-ed25519", comment: "user-ca" }], caUnreadable: [], keysCommand: "", keysFile: "" } }),
     hygHost("h_k8s1", "k8s-worker-a", {}, [hygKey("deploy", FP.ci, "ecdsa-sha2-nistp256", 256, "carol@ci", 0, 1203), hygKey("ops", FP.ci, "ecdsa-sha2-nistp256", 256, "carol@ci", 0, 331)]),
     { ...hygHost("h_mail", "mail-relay", {}, []), error: "connection timed out", sshd_source: "unavailable", settings: {}, coverage_days: null },
   ];
@@ -384,6 +386,8 @@ const HYG_TEXT: Record<string, [HygieneSeverity, string, string]> = {
   KEY_SHARED_USERS: ["medium", "One key is authorised for several accounts", "Give each account its own key."],
   KEY_ON_MANY_HOSTS: ["info", "Same key on several hosts", "Normal for one admin key; review it if the key is a shared service key."],
   KEY_STALE: ["low", "Key not used recently", "Confirm the key is still needed; remove it otherwise."],
+  MATCH_OVERRIDE: ["high", "A Match block weakens the settings for one account", "Change the Match block and reload sshd."],
+  CA_TRUSTED: ["info", "A certificate authority is trusted for logins", "Confirm who holds the authority key and that certificates are short-lived."],
   HOST_UNSCANNED: ["info", "Host was not scanned", "Check the connection to the host and scan again."],
 };
 
@@ -405,6 +409,8 @@ function hygieneView(): HygieneView {
     if (h.settings.permitrootlogin === "yes") add("ROOT_LOGIN", h, { params: { value: "yes", source: "sshd -T" } });
     if (h.settings.passwordauthentication === "yes") add("PASSWORD_AUTH", h, { params: { value: "yes", source: "sshd -T" } });
     if (Number(h.settings.maxauthtries) > 6) add("MAX_AUTH_TRIES", h, { params: { value: h.settings.maxauthtries } });
+    for (const o of h.extra?.overrides ?? []) add("MATCH_OVERRIDE", h, { user: o.user, params: { value: "PasswordAuthentication yes" } });
+    for (const c of h.extra?.ca ?? []) add("CA_TRUSTED", h, { fingerprint: c.fingerprint, params: { file: c.path } });
     for (const k of h.keys) {
       keysTotal++;
       const e = byFp.get(k.fingerprint) ?? { hosts: new Set<string>(), users: new Set<string>() };
@@ -433,6 +439,12 @@ function hygieneView(): HygieneView {
     scanEveryHours: 24,
     staleDays: hygStale,
     expected: hygExpected,
+    history: [
+      { at: NOW() - 5 * 3_600_000, hostId: "h_edge", host: "edge-gateway", kind: "ca-added", user: "", name: "ssh-ed25519", fingerprint: FP.ca },
+      { at: NOW() - 29 * 3_600_000, hostId: "h_web02", host: "web-prod-02", kind: "setting", name: "PasswordAuthentication", from: "no", to: "yes" },
+      { at: NOW() - 53 * 3_600_000, hostId: "h_edge", host: "edge-gateway", kind: "key-added", user: "ops", name: "ssh-rsa", fingerprint: FP.bob },
+      { at: NOW() - 6 * 86_400_000, hostId: "h_db01", host: "db-primary", kind: "key-removed", user: "backup", name: "ssh-ed25519", fingerprint: FP.ci },
+    ],
     hosts,
     report:
       hygScannedAt === null
@@ -754,6 +766,7 @@ export async function demoRequest(method: string, url: string, body?: unknown): 
     if (b.staleDays) hygStale = b.staleDays;
     return hygieneView();
   }
+  if (p === "/api/hygiene/expected/parse") return { keys: [{ fingerprint: FP.bob, owner: "bob@work", purpose: "", hosts: [] }], skipped: 0 };
   if (p === "/api/dbs") return [];
   if (p === "/api/hosts/test") return { ok: true, output: "demo: SSH OK · Ubuntu 24.04" };
 

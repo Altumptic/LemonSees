@@ -10,7 +10,7 @@ with exact versions,** in `THIRD-PARTY-LICENSES.txt` (inside the installers and 
 
 ## Summary
 
-- npm packages (149): MIT × 124 · ISC × 7 · Apache-2.0 × 6 · BSD-3-Clause × 5 · OFL-1.1 × 4 · 0BSD × 1 · Unlicense × 1 · BSD-2-Clause × 1
+- npm packages (151): MIT × 125 · ISC × 7 · Apache-2.0 × 6 · BSD-3-Clause × 5 · OFL-1.1 × 4 · Python-2.0 × 1 · 0BSD × 1 · Unlicense × 1 · BSD-2-Clause × 1
 - Rust crates (25): MIT OR Apache-2.0 × 19 · Unlicense OR MIT × 2 · MIT × 2 · (MIT OR Apache-2.0) AND Unicode-3.0 × 1 · MIT/Apache-2.0 × 1
 
 ## Notes
@@ -58,6 +58,7 @@ with exact versions,** in `THIRD-PARTY-LICENSES.txt` (inside the installers and 
 | @xterm/addon-fit | MIT |
 | @xterm/xterm | MIT |
 | accepts | MIT |
+| argparse | Python-2.0 |
 | asn1 | MIT |
 | asn1js | BSD-3-Clause |
 | aws-ssl-profiles | MIT |
@@ -104,6 +105,7 @@ with exact versions,** in `THIRD-PARTY-LICENSES.txt` (inside the installers and 
 | ipaddr.js | MIT |
 | is-promise | MIT |
 | is-property | MIT |
+| js-yaml | MIT |
 | long | Apache-2.0 |
 | lru.min | MIT |
 | lucide-react | ISC |

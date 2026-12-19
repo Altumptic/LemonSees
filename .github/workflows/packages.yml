@@ -1,0 +1,52 @@
+name: Packages
+
+# The Homebrew cask and the AUR package in this repository really install and start the published release.
+on:
+  pull_request:
+    paths: ["Casks/**", "packaging/**", "scripts/gen-packages.mjs", "scripts/smoke-desktop.mjs", ".github/workflows/packages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  homebrew:
+    name: Homebrew cask
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Install and start every cask
+        run: |
+          brew tap-new --no-git altumptic/ci
+          TAP="$(brew --repository altumptic/ci)"; mkdir -p "$TAP/Casks"; cp Casks/*.rb "$TAP/Casks/"
+          for f in Casks/*.rb; do
+            c="altumptic/ci/$(basename "$f" .rb)"; v="$(sed -n 's/^  version "\(.*\)"/\1/p' "$f")"
+            brew style "$TAP/$f"
+            brew install --cask "$c"
+            codesign --verify --deep --strict /Applications/LemonSees.app
+            xattr -dr com.apple.quarantine /Applications/LemonSees.app # what "Open Anyway" does; CI has nobody to click it
+            node scripts/smoke-desktop.mjs "$(basename "$f" .rb)" "$v" "$HOME/Library/Application Support/LemonSees/config" /Applications/LemonSees.app/Contents/MacOS/LemonSees
+            brew uninstall --zap --cask "$c"
+          done
+
+  aur:
+    name: AUR package on Arch Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build, install and start
+        run: |
+          docker run --rm --privileged -v "$PWD:/src:ro" archlinux:latest bash -euc '
+            pacman -Syu --noconfirm --quiet base-devel nodejs xorg-server-xvfb xorg-xauth dbus >/dev/null
+            useradd -m u && echo "u ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/u
+            cp -r /src/packaging/aur /home/u/pkg && mkdir /home/u/run && cp -r /src/scripts /home/u/run/ && chown -R u /home/u
+            cd /home/u/pkg && sudo -u u makepkg -si --noconfirm
+            V=$(. ./PKGBUILD; echo "$_version")
+            cd /home/u/run && sudo -u u xvfb-run -a dbus-run-session -- node scripts/smoke-desktop.mjs aur "$V" /home/u/.config/lemonsees/config lemonsees
+            pacman -R --noconfirm lemonsees-bin
+          '

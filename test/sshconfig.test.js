@@ -81,11 +81,11 @@ test("a missing, relative or tilde-only key path is handled", () => {
 });
 
 test("unsupported features are flagged, never imported silently", () => {
-  const r = parse("Include other.conf\nMatch host x\n  User ignored\nHost a\n  ProxyCommand ssh -W %h:%p jump\nHost b\n  ProxyJump jump.example\n");
+  const r = parse("Include other.conf\nMatch exec \"touch /tmp/x\"\n  User ignored\nHost a\n  ProxyCommand ssh -W %h:%p jump\nHost b\n  ProxyJump jump.example\n");
   assert.equal(by(r, "a").ready, false);
   assert.match(by(r, "a").reasons.join(), /ProxyCommand/);
   assert.equal(by(r, "b").proxyJump, "jump.example");
-  assert.ok(r.warnings.some((w) => /Include/.test(w)));
+  assert.ok(r.warnings.some((w) => /included file/.test(w)));
   assert.ok(r.warnings.some((w) => /Match/.test(w)));
   assert.notEqual(by(r, "a").user, "ignored", "options inside Match are not applied");
 });
@@ -141,4 +141,56 @@ test("readSshConfig reads the fixed path and only stats keys, never their conten
   const e = r.entries[0];
   assert.deepEqual([e.alias, e.keyPath, e.keyExists, e.ready], ["web", key, true, true]);
   assert.ok(!JSON.stringify(r).includes("SECRET-MARKER"), "key contents never appear in the result");
+});
+
+// ---- Match, Include, ProxyJump ----
+
+test("Match host, originalhost, user and localuser follow OpenSSH; unknown criteria never apply", () => {
+  const r = parse([
+    "Host web", "  HostName web.corp", "Host db", "  User ops", "Host gw",
+    "Match host *.corp", "  Port 2201",
+    "Match originalhost db user ops", "  Port 2202",
+    "Match localuser alice,bob originalhost gw", "  Port 2203",
+    "Match !localuser alice", "  User wrong",
+    "Match final all", "  User wrong",
+    "Match all", "  User everyone",
+  ].join("\n"));
+  assert.deepEqual(r.entries.map((e) => [e.alias, e.port, e.user]), [["web", 2201, "everyone"], ["db", 2202, "ops"], ["gw", 2203, "everyone"]]);
+  assert.equal(r.warnings.length, 1);
+});
+
+test("Include: globs, order, nesting under a Host block, loops and missing files", () => {
+  const home = tmpHome();
+  const ssh = path.join(home, ".ssh");
+  const put = (name, text) => (fs.mkdirSync(path.dirname(path.join(ssh, name)), { recursive: true }), fs.writeFileSync(path.join(ssh, name), text));
+  put("id_ed25519", "k");
+  put("conf.d/10-a.conf", "Host a\n  User first\n");
+  put("conf.d/20-b.conf", "Host a b\n  User second\n");
+  put("conf.d/.hidden.conf", "Host hidden\n");
+  put("only-a", "Port 2200\nHost b\n  Port 9\n");
+  put("loop", "Include loop\nHost l\n");
+  put("config", "Include conf.d/*.conf\nHost a\n  Include only-a\n  Port 1\nHost z\n  Port 3\nInclude loop\nInclude ~/.ssh/nope\n");
+  const r = readSshConfig({ home, user: "me" });
+  const get = (alias) => r.entries.find((e) => e.alias === alias);
+  assert.deepEqual([get("a").user, get("a").port], ["first", 2200], "an included value comes before the later one");
+  assert.deepEqual([get("b").user, get("b").port], ["second", 22], "a file included under `Host a` does not apply to b");
+  assert.equal(get("z").port, 3);
+  assert.equal(get("hidden"), undefined);
+  assert.ok(get("l"), "a loop ends");
+  assert.ok(r.warnings.some((w) => /nested/.test(w)) && r.warnings.some((w) => /could not be read/.test(w)));
+  fs.rmSync(home, { recursive: true });
+});
+
+test("ProxyJump becomes a bastion: a listed host, an unlisted one, user and port in the value", () => {
+  const r = parse("Host bastion\n  HostName 10.0.0.1\nHost a\n  ProxyJump bastion\nHost b\n  ProxyJump ops@gate.example:2222\nHost c\n  ProxyJump none\nHost *\n  User u\n");
+  assert.equal(by(r, "a").jumpAlias, "bastion");
+  const gate = by(r, by(r, "b").jumpAlias);
+  assert.deepEqual([gate.host, gate.user, gate.port, gate.ready], ["gate.example", "ops", 2222, true]);
+  assert.deepEqual([by(r, "c").proxyJump, by(r, "c").jumpAlias, by(r, "c").ready], ["", "", true]);
+});
+
+test("ProxyJump: chains, loops and a broken bastion make the host not ready", () => {
+  const r = parse("Host a\n  ProxyJump x,y\nHost b\n  ProxyJump c\nHost c\n  ProxyJump b\nHost d\n  ProxyJump e\nHost e\n  IdentityFile /nope\nHost f\n  ProxyJump f\n");
+  for (const x of "abcdef") assert.equal(by(r, x).ready, false, x);
+  assert.match(by(r, "d").reasons.join(), /jump host/);
 });

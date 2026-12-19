@@ -16,14 +16,12 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-        env:
-          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - run: npm ci --ignore-scripts
       - name: Tag must equal package version (PSB versioning 1.4)
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
@@ -36,8 +34,21 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
-  desktop:
+  # The core is compiled once, twice over to prove that the result does not depend on the folder, and goes into every package
+  core:
     needs: gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: node scripts/build-core.mjs --verify
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: core
+          path: server/core/lemonsees_core.wasm*
+          if-no-files-found: error
+
+  desktop:
+    needs: [gate, core]
     strategy:
       fail-fast: false
       matrix:
@@ -50,20 +61,23 @@ jobs:
             script: dist:mac
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Record commit for --version and About (PSB versioning 1.4)
         run: node scripts/build-info.mjs
-      - name: Build Rust core (WASM, locked)
-        run: npm run build:core
+      - name: Rust core (WASM) of this release
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: core
+          path: server/core
       - run: npm run ${{ matrix.script }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-${{ matrix.os }}
           path: |
@@ -76,21 +90,22 @@ jobs:
           if-no-files-found: error
 
   web:
-    needs: gate
+    needs: [gate, core]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-        env:
-          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - run: npm ci --ignore-scripts
       - name: Record commit for --version and About (PSB versioning 1.4)
         run: node scripts/build-info.mjs
-      - name: Build Rust core (WASM, locked)
-        run: npm run build:core
+      - name: Rust core (WASM) of this release
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: core
+          path: server/core
       - run: npm run build
       - name: Package web bundle
         run: |
@@ -102,10 +117,13 @@ jobs:
         run: |
           V=$(node -p "require('./package.json').version")
           npx --yes @cyclonedx/cyclonedx-npm@1.19.3 --omit dev --output-format JSON --output-file LemonSees-$V-sbom.cdx.json
-      - uses: actions/upload-artifact@v7
+      - name: The core as its own file, so that anyone can compare it with their own build
+        run: cp server/core/lemonsees_core.wasm "LemonSees-$(node -p "require('./package.json').version")-core.wasm"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: web
           path: |
+            LemonSees-*-core.wasm
             LemonSees-*-web.tar.gz
             LemonSees-*-sbom.cdx.json
 
@@ -125,8 +143,8 @@ jobs:
       id-token: write # OIDC: короткоживучий токен для Sigstore й attestations (без довгих секретів)
       attestations: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: "{desktop-*,web}" # the screenshots of the installation check stay in the run
           path: artifacts
@@ -137,11 +155,11 @@ jobs:
           [ "$GITHUB_REF_NAME" = "v$V" ] || { echo "tag $GITHUB_REF_NAME != package.json v$V"; exit 1; }
       - name: SHA256SUMS
         run: cd artifacts && sha256sum * | tee SHA256SUMS
-      - uses: sigstore/cosign-installer@v4.1.4
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Sign checksums with Sigstore (keyless)
         run: cosign sign-blob --yes --bundle artifacts/SHA256SUMS.sigstore.json artifacts/SHA256SUMS
       - name: Build provenance attestation
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             artifacts/*.exe
@@ -150,6 +168,7 @@ jobs:
             artifacts/*.deb
             artifacts/*.dmg
             artifacts/*.tar.gz
+            artifacts/*.wasm
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -162,3 +181,41 @@ jobs:
             --title "LemonSees $GITHUB_REF_NAME" $PRE \
             --notes-file notes.md --verify-tag || \
           gh release upload "$GITHUB_REF_NAME" artifacts/* --clobber
+
+  # After the release on purpose: a registry problem must not hold back the packages
+  image:
+    name: Docker image
+    needs: [gate, web, publish]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      IMAGE: ghcr.io/altumptic/lemonsees
+      VERSION: ${{ needs.gate.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: core
+          path: server/core
+      - run: node scripts/build-info.mjs
+      - run: docker build -t "$IMAGE:$VERSION" .
+      - run: bash scripts/smoke-docker.sh "$IMAGE:$VERSION"
+      - id: push
+        name: Push (a pre-release never becomes "latest")
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$VERSION"
+          case "$VERSION" in *-*) ;; *) docker tag "$IMAGE:$VERSION" "$IMAGE:latest"; docker push "$IMAGE:latest";; esac
+          echo "digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$VERSION" | cut -d@ -f2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true

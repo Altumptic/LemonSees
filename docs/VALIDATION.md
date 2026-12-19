@@ -38,6 +38,23 @@ server key. It expects exactly six failures, exactly one incident, and no passwo
 Limits: the client and the server are the same machine, so the address is `127.0.0.1`; RDP and SMB logins are not made.
 macOS keeps Info messages only for a limited time, so older logins there can be missing.
 
+## Real attacks on eight Linux distributions
+
+[`scripts/validate-distros.mjs`](../scripts/validate-distros.mjs) starts each distribution as a container with its own init system, its
+own `sshd` and its own log, connects to it over the network and makes 12 wrong logins for two accounts, then a right one. On every
+pull request it checks that:
+
+- LemonSees counts exactly 12 failures, with the right number per account, and the system's own log has the same 12;
+- the login after the failures is marked as suspicious;
+- the SSH hygiene scan gives the effective settings, finds a `Match` block that allows a password for one account, reads a key from a
+  custom `AuthorizedKeysFile` (same fingerprint as `ssh-keygen`), lists the certificate authority and knows when the key was used;
+- all scans answer and a changed file is reported.
+
+RESULTS
+
+Limits: a container shares the kernel of the CI machine, the attack is small and lasts seconds, and the servers are new. Months of
+logs, log rotation and unusual setups are still covered only by tests.
+
 ## Installing the desktop builds
 
 [`installers.yml`](../.github/workflows/installers.yml) installs every package on a clean Windows Server 2025, Ubuntu
@@ -48,7 +65,7 @@ still there and encrypted, and removes it. A release is published only if this p
 
 What the first table does **not** prove: containers have no init system, no login log and no `sshd`, so on those distributions only
 metrics, files, processes and the checks that need no service were exercised. The runs in the first
-table execute the scripts locally. Attack detection on BSD is tested with recorded log lines, not with a real attack.
+table execute the scripts locally. The distributions were later covered over SSH, as described above. Attack detection on BSD is tested with recorded log lines, not with a real attack.
 
 ## Method
 

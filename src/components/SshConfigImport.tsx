@@ -15,8 +15,15 @@ const TEXT: Record<string, string> = {
   "No key found: add IdentityFile or place a key in ~/.ssh": "Ключ не знайдено: додай IdentityFile або поклади ключ у ~/.ssh",
   "The key file does not exist": "Файлу ключа не існує",
   "ProxyCommand is not supported": "ProxyCommand не підтримується",
-  "Include is not followed; only ~/.ssh/config itself is read.": "Include не відкриваються: читається лише сам ~/.ssh/config.",
-  "Match blocks are not evaluated; hosts that depend on them may be incomplete.": "Блоки Match не обчислюються: хости, що від них залежать, можуть бути неповними.",
+  "ProxyJump with several hosts is not supported: set up the bastion manually": "ProxyJump через кілька хостів не підтримується: налаштуй бастіон вручну",
+  "ProxyJump points to the host itself": "ProxyJump вказує на сам цей хост",
+  "The jump host cannot be imported": "Проміжний хост (бастіон) не можна імпортувати",
+  "Some Match blocks use conditions that LemonSees does not evaluate (for example exec); their settings are ignored.": "Частина блоків Match має умови, які LemonSees не обчислює (наприклад, exec): їхні параметри не враховано.",
+  "Include files are nested too deeply; the rest is not read.": "Файли Include вкладені надто глибоко: решту не прочитано.",
+  "An Include path uses a substitution that LemonSees does not expand.": "Шлях Include містить підстановку, яку LemonSees не розкриває.",
+  "Only the first 64 included files are read.": "Прочитано лише перші 64 файли з Include.",
+  "An included file could not be read.": "Один із файлів Include не вдалося прочитати.",
+  "Only the first 500 hosts are listed.": "Показано лише перші 500 хостів.",
   "The file could not be read.": "Файл не вдалося прочитати.",
 };
 
@@ -30,7 +37,9 @@ export function SshConfigImport({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Record<string, string>>({}); // alias → "ok" | текст помилки
 
-  const known = (e: SshConfigEntry) => hosts.some((h) => (h.host === e.host && h.user === e.user && h.port === e.port) || h.name === e.alias);
+  const existing = (e: SshConfigEntry) => hosts.find((h) => h.host === e.host && h.user === e.user && h.port === e.port) ?? hosts.find((h) => h.name === e.alias);
+  const known = (e: SshConfigEntry) => !!existing(e);
+  const byAlias = useMemo(() => new Map((view?.entries ?? []).map((e) => [e.alias, e])), [view]);
 
   useEffect(() => {
     api
@@ -50,17 +59,35 @@ export function SshConfigImport({ onClose }: { onClose: () => void }) {
   const toggle = (alias: string) =>
     setPicked((p) => {
       const n = new Set(p);
-      if (n.has(alias)) n.delete(alias);
-      else n.add(alias);
+      if (n.has(alias)) {
+        // Без бастіона хости за ним не підключаться, тож знімаються разом з ним
+        n.delete(alias);
+        for (let again = true; again; ) {
+          again = false;
+          for (const a of n) {
+            const via = byAlias.get(byAlias.get(a)?.jumpAlias ?? "");
+            if (via && !known(via) && !n.has(via.alias)) again = n.delete(a);
+          }
+        }
+      } else for (let e = byAlias.get(alias); e && !known(e) && !n.has(e.alias); e = byAlias.get(e.jumpAlias)) n.add(e.alias);
       return n;
     });
 
   const run = async () => {
     setBusy(true);
     const res: Record<string, string> = {};
-    for (const e of chosen) {
+    const ids = new Map<string, string>(); // аліас → id доданого хоста
+    const queue = [...chosen];
+    while (queue.length) {
+      // Спершу ті, чий бастіон уже додано: хост посилається на нього за id
+      const i = queue.findIndex((e) => !queue.some((x) => x.alias === e.jumpAlias));
+      const e = queue.splice(Math.max(0, i), 1)[0];
       try {
-        await api.addHost({ name: e.alias, host: e.host, port: e.port, user: e.user, authType: "key", keyPath: e.keyPath, passphrase: "", password: "", interval: 5 });
+        const via = byAlias.get(e.jumpAlias);
+        const jumpHostId = via && (ids.get(via.alias) ?? existing(via)?.id);
+        if (via && !jumpHostId) throw new Error(t("Проміжний хост (бастіон) не додано"));
+        const added = await api.addHost({ jumpHostId, name: e.alias, host: e.host, port: e.port, user: e.user, authType: "key", keyPath: e.keyPath, passphrase: "", password: "", interval: 5 });
+        ids.set(e.alias, added.id);
         res[e.alias] = "ok";
       } catch (x) {
         res[e.alias] = (x as Error).message;
@@ -75,7 +102,7 @@ export function SshConfigImport({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal title={t("Імпорт з ~/.ssh/config")} onClose={onClose} wide>
-      <p className="mb-4 text-[14px] text-muted-foreground">{t("Хости з файлу ~/.ssh/config на машині, де працює LemonSees. Читається лише сам файл: вміст ключів не відкривається, нічого не надсилається.")}</p>
+      <p className="mb-4 text-[14px] text-muted-foreground">{t("Хости з файлу ~/.ssh/config на машині, де працює LemonSees. Читаються лише він і файли, які він підключає: вміст ключів не відкривається, нічого не надсилається.")}</p>
 
       {err && <div className="mb-3 rounded-xl border border-[var(--danger)]/30 px-4 py-3 text-[14px] text-[var(--danger)]">{err}</div>}
       {!view && !err && <div className="skeleton h-40" />}
@@ -103,7 +130,7 @@ export function SshConfigImport({ onClose }: { onClose: () => void }) {
                       {e.keySource === "default" && <span>· {t("ключ за замовчуванням")}</span>}
                     </div>
                   )}
-                  {e.proxyJump && <div className="mt-0.5 text-[12.5px] text-muted-foreground">ProxyJump {e.proxyJump}: {t("не імпортується, налаштуй бастіон вручну")}</div>}
+                  {e.jumpAlias && <div className="mt-0.5 text-[12.5px] text-muted-foreground">{t("через бастіон")} <span className="mono">{e.jumpAlias}</span></div>}
                   {!e.ready && e.reasons.map((r) => <div key={r} className="mt-0.5 text-[12.5px] text-[var(--warning)]">{t(TEXT[r] ?? r)}</div>)}
                   {done[e.alias] && done[e.alias] !== "ok" && <div className="mt-0.5 text-[12.5px] text-[var(--danger)]">{done[e.alias]}</div>}
                 </div>

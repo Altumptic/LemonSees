@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Download, FileKey2, KeyRound, Lock, ScanSearch, ShieldAlert, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, FileKey2, History, KeyRound, Lock, ScanSearch, ShieldAlert, Trash2, Upload } from "lucide-react";
 import { api, useAppState } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
-import { fmtWhen, type ExpectedKey, type HygieneFinding, type HygieneKey, type HygieneSeverity, type HygieneView } from "@/lib/types";
-import { EmptyState, GhostButton, Kpi, PageHeader, Panel, Pill, PrimaryButton, SectionHeader } from "@/components/ui";
+import { fmtWhen, type ExpectedKey, type HygieneChange, type HygieneFinding, type HygieneKey, type HygieneSeverity, type HygieneView } from "@/lib/types";
+import { PickFile } from "@/components/PickFile";
+import { EmptyState, GhostButton, IconBtn, Kpi, PageHeader, Panel, Pill, PrimaryButton, SectionHeader } from "@/components/ui";
 
 /** Локалізовані назви й поради за кодом знахідки. Невідомий код показує англійський текст з ядра. */
 const FINDING: Record<string, { title: string; fix: string }> = {
@@ -24,6 +25,11 @@ const FINDING: Record<string, { title: string; fix: string }> = {
   AUTHKEYS_UNREADABLE: { title: "Не вдалося прочитати authorized_keys", fix: "Дай акаунту сканера право читання (або акаунт із sudo без пароля), або прийми прогалину." },
   SSHD_UNAVAILABLE: { title: "Не вдалося прочитати конфігурацію sshd", fix: "Скануй акаунтом, що може читати конфігурацію sshd (root або sudo без пароля), або прийми прогалину." },
   LOG_COVERAGE_SHORT: { title: "Історія журналів коротша за поріг застарілості", fix: "Зберігай журнали SSH довше (journald або logrotate), якщо хочеш виявляти застарілі ключі." },
+  MATCH_OVERRIDE: { title: "Блок Match послаблює налаштування для акаунта", fix: "Знайди блок Match, що діє на цей акаунт, прибери послаблення і перезавантаж sshd." },
+  MATCH_UNEVALUATED: { title: "Блоки Match не вдалося обчислити", fix: "Скануй акаунтом, який може запускати «sshd -T» (root або sudo без пароля), або прийми прогалину." },
+  AUTHKEYS_COMMAND: { title: "Частину ключів видає команда", fix: "sshd бере ключі ще й з AuthorizedKeysCommand. LemonSees її не запускає, тож список ключів неповний: перевір їх у системі, звідки читає команда." },
+  CA_TRUSTED: { title: "Сервер довіряє центру сертифікації SSH", fix: "Будь-який сертифікат, підписаний цим ключем, дає вхід. Переконайся, що знаєш власника ключа і що сертифікати короткострокові." },
+  CA_UNREADABLE: { title: "Не вдалося прочитати файл центрів сертифікації", fix: "Дай акаунту сканера право читання, або прийми прогалину." },
   HOST_UNSCANNED: { title: "Хост не було перевірено", fix: "Перевір підключення до хоста й скануй ще раз." },
 };
 
@@ -35,6 +41,14 @@ const SEV: Record<HygieneSeverity, { c: string; label: string }> = {
   info: { c: "var(--text-disabled)", label: "Інфо" },
 };
 const SEV_ORDER: HygieneSeverity[] = ["critical", "high", "medium", "low", "info"];
+
+const CHANGE: Record<HygieneChange["kind"], { label: string; c: string }> = {
+  "key-added": { label: "Додано ключ", c: "var(--warning)" },
+  "key-removed": { label: "Видалено ключ", c: "var(--info)" },
+  "ca-added": { label: "Додано центр сертифікації", c: "var(--danger)" },
+  "ca-removed": { label: "Видалено центр сертифікації", c: "var(--info)" },
+  setting: { label: "Змінено налаштування", c: "var(--warning)" },
+};
 
 const shortFp = (fp: string) => `${fp.slice(0, 17)}…`;
 const daysAgo = (ms: number) => Math.max(0, Math.floor((Date.now() - ms) / 86_400_000));
@@ -60,6 +74,7 @@ export default function HygienePage() {
   const [filter, setFilter] = useState<HygieneSeverity | "all">("all");
   const [mark, setMark] = useState<{ fp: string; owner: string; purpose: string } | null>(null);
   const [comments, setComments] = useState(false);
+  const [note, setNote] = useState("");
 
   const load = useCallback(() => {
     api.hygiene().then(setView).catch((e) => setErr(e.message));
@@ -83,6 +98,21 @@ export default function HygienePage() {
       .then((v) => {
         setView(v);
         setMark(null);
+      })
+      .catch((e) => setErr(e.message));
+  };
+
+  /** Ключі з файлу додаються до списку; наявні записи не змінюються. */
+  const importExpected = (file: string) => {
+    setErr("");
+    setNote("");
+    api
+      .hygieneParseExpected(file)
+      .then(({ keys, skipped }) => {
+        const have = new Set((view?.expected ?? []).map((e) => e.fingerprint));
+        const fresh = keys.filter((k) => !have.has(k.fingerprint));
+        if (fresh.length) saveExpected([...(view?.expected ?? []), ...fresh], view?.staleDays);
+        setNote(`${t("Додано ключів")}: ${fresh.length}. ${t("Вже були у списку")}: ${keys.length - fresh.length}. ${t("Незрозумілих рядків")}: ${skipped}.`);
       })
       .catch((e) => setErr(e.message));
   };
@@ -167,6 +197,7 @@ export default function HygienePage() {
                         {f.host_name && <span className="mono text-[12.5px] text-muted-foreground">{f.host_name}</span>}
                         {f.user && <span className="mono text-[12.5px] text-muted-foreground">{f.user}</span>}
                         {f.params.value && <span className="mono text-[12.5px] text-muted-foreground">{f.params.value}</span>}
+                        {f.params.file && <span className="mono text-[12.5px] text-muted-foreground">{f.params.file}</span>}
                         {f.params.bits && <span className="mono text-[12.5px] text-muted-foreground">{f.params.bits} bit</span>}
                         {f.params.days && <span className="mono text-[12.5px] text-muted-foreground">{f.params.days} d</span>}
                         {f.fingerprint && <span className="mono text-[12.5px] text-muted-foreground" title={f.fingerprint}>{shortFp(f.fingerprint)}</span>}
@@ -181,7 +212,7 @@ export default function HygienePage() {
           </Panel>
 
           <Panel className="mb-6">
-            <SectionHeader icon={Lock} title={t("Налаштування sshd")} sub={t("Глобальні значення; блоки Match не враховуються")} />
+            <SectionHeader icon={Lock} title={t("Налаштування sshd")} sub={t("Глобальні значення. Відмінності окремих акаунтів (блоки Match) показано під назвою хоста")} />
             <div tabIndex={0} role="region" aria-label={t("Налаштування sshd")} className="overflow-x-auto">
               <table className="data-table w-full text-left text-[14px]">
                 <thead>
@@ -198,7 +229,14 @@ export default function HygienePage() {
                 <tbody>
                   {(view?.hosts ?? []).map((h) => (
                     <tr key={h.id} className="border-b border-[var(--hairline)] last:border-0">
-                      <td className="mono px-3 py-2.5 text-[13px]">{h.name}</td>
+                      <td className="mono px-3 py-2.5 text-[13px]">
+                        {h.name}
+                        {h.extra?.overrides.map((o) => (
+                          <div key={o.user} className="text-[12.5px] text-muted-foreground">
+                            {o.user}: {Object.entries(o.settings).map(([k, v]) => `${k} ${v}`).join(", ")}
+                          </div>
+                        ))}
+                      </td>
                       {h.error ? (
                         <td colSpan={6} className="px-3 py-2.5 text-[13px] text-muted-foreground">{t("Хост не було перевірено")}: {h.error}</td>
                       ) : (
@@ -282,9 +320,40 @@ export default function HygienePage() {
             )}
           </Panel>
 
+          <Panel className="mb-6">
+            <SectionHeader icon={History} title={t("Зміни між сканами")} sub={t("Ключі, центри сертифікації та налаштування. Неповні скани не порівнюються")} />
+            {(view?.history?.length ?? 0) === 0 ? (
+              <p className="py-2 text-[14px] text-muted-foreground">{t("Змін ще не було. Вони зʼявляться, коли наступний скан відрізнятиметься від попереднього.")}</p>
+            ) : (
+              <ul tabIndex={0} aria-label={t("Зміни між сканами")} className="max-h-[360px] divide-y divide-[var(--hairline)] overflow-y-auto">
+                {view!.history!.map((c, i) => (
+                  <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+                    <span className="w-32 text-[13px] text-muted-foreground">{fmtWhen(c.at)}</span>
+                    <Pill color={CHANGE[c.kind].c}>{t(CHANGE[c.kind].label)}</Pill>
+                    <span className="mono text-[13px]">{c.host}{c.user ? ` · ${c.user}` : ""}</span>
+                    <span className="mono break-all text-[12.5px] text-muted-foreground" title={c.fingerprint}>
+                      {c.kind === "setting" ? `${c.name}: ${c.from} → ${c.to}` : `${c.name} ${shortFp(c.fingerprint ?? "")}`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <Panel>
-              <SectionHeader icon={FileKey2} title={t("Очікувані ключі")} sub={`${view?.expected.length ?? 0}`} />
+              <SectionHeader
+                icon={FileKey2}
+                title={t("Очікувані ключі")}
+                sub={`${view?.expected.length ?? 0}`}
+                right={
+                  <PickFile label={t("Імпорт з файлу")} accept=".pub,.csv,.json,.txt,*" maxKb={1024} onText={importExpected} onError={setErr}>
+                    <Upload className="h-4 w-4" /> {t("Імпорт з файлу")}
+                  </PickFile>
+                }
+              />
+              {note && <p role="status" className="mb-2 text-[13.5px] text-muted-foreground">{note}</p>}
+              <p className="mb-2 text-[13px] text-muted-foreground">{t("Файл: відкриті ключі (.pub, authorized_keys), CSV (fingerprint,owner,purpose) або JSON.")}</p>
               {(view?.expected.length ?? 0) === 0 ? (
                 <p className="py-2 text-[14px] text-muted-foreground">{t("Список порожній: перевірку «невідомий ключ» вимкнено. Познач ключі, які мають бути, і вона ввімкнеться.")}</p>
               ) : (
@@ -295,9 +364,9 @@ export default function HygienePage() {
                         <div className="text-[14px] font-medium">{e.owner || "—"}{e.purpose ? ` · ${e.purpose}` : ""}</div>
                         <div className="mono truncate text-[12.5px] text-muted-foreground" title={e.fingerprint}>{e.fingerprint}</div>
                       </div>
-                      <GhostButton onClick={() => saveExpected(view!.expected.filter((x) => x.fingerprint !== e.fingerprint), view?.staleDays)}>
+                      <IconBtn title={`${t("Видалити")}: ${e.owner || shortFp(e.fingerprint)}`} danger onClick={() => saveExpected(view!.expected.filter((x) => x.fingerprint !== e.fingerprint), view?.staleDays)}>
                         <Trash2 className="h-4 w-4" />
-                      </GhostButton>
+                      </IconBtn>
                     </li>
                   ))}
                 </ul>

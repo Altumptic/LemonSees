@@ -1,0 +1,10 @@
+lemonsees_rules: 1
+title: nginx and Apache access logs
+description: Scans for files that should not be public, attacks in the address, and sign-in guessing. Change the path if your server writes elsewhere.
+rules:
+  - { name: "Web: search for secrets and backups", source: file, path: /var/log/nginx/access.log, pattern: '"(?:GET|HEAD|POST) /(?:[^" ]*/)?(?:\.env|\.git/|\.aws/|wp-config\.php|id_rsa|[^" /]*\.(?:sql|bak|old)\b)', ignore_case: true, threshold: 5, window_min: 60, group_by: ip, severity: medium, technique: T1595, category: recon / scan }
+  - { name: "Web: secret file was served", source: file, path: /var/log/nginx/access.log, pattern: '"GET /(?:[^" ]*/)?(?:\.env|\.git/config|\.aws/credentials|id_rsa)(?:\?[^" ]*)? HTTP/[0-9.]+" 200 [1-9]', ignore_case: true, threshold: 1, window_min: 60, severity: high, technique: T1552, category: exposure }
+  - { name: "Web: path traversal", source: file, path: /var/log/nginx/access.log, pattern: '"[A-Z]+ [^"]*(?:\.\./|\.\.%2f|%2e%2e[/%]|/etc/passwd)', ignore_case: true, threshold: 3, window_min: 60, group_by: ip, severity: medium, technique: T1190, category: web attack }
+  - { name: "Web: SQL injection attempts", source: file, path: /var/log/nginx/access.log, pattern: '"[A-Z]+ [^"]*(?:union(?:\+|%20)+(?:all(?:\+|%20)+)?select|information_schema|sleep\(\d|%27(?:\+|%20)*or(?:\+|%20))', ignore_case: true, threshold: 3, window_min: 60, group_by: ip, severity: medium, technique: T1190, category: web attack }
+  - { name: "Web: sign-in guessing (401 and 403)", source: file, path: /var/log/nginx/access.log, pattern: '"POST [^"]*" 40[13] ', threshold: 30, window_min: 15, group_by: ip, severity: medium, technique: T1110, category: brute-force }
+  - { name: "Web: surge of server errors", source: file, path: /var/log/nginx/access.log, pattern: '" 5[0-9]{2} ', threshold: 200, window_min: 10, severity: medium, technique: T1499, category: downtime }

@@ -3,6 +3,7 @@ import { FlaskConical, ListChecks, Pencil, Plus, ScanSearch, Trash2, Zap } from 
 import { api, useAppState, useHostSelection } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useIntent } from "@/lib/intent";
+import { RuleSharing } from "@/components/RuleImport";
 import { fmtWhen, type DetectionRule } from "@/lib/types";
 import { EmptyState, GhostButton, IconBtn, Kpi, Modal, PageHeader, Panel, Pill, PrimaryButton, SectionHeader, SeverityBadge } from "@/components/ui";
 
@@ -107,6 +108,8 @@ export default function RulesPage() {
         )}
       </Panel>
 
+      <RuleSharing onChanged={load} />
+
       <SectionHeader icon={Plus} title={t("Шаблони")} sub={t("Типові сценарії — додай одним кліком і підлаштуй")} />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         {presets.map((p) => (
@@ -174,6 +177,9 @@ function RuleForm({ initial, hosts, onClose, onSave }: { initial: Partial<Detect
           <input value={f.pattern ?? ""} onChange={(e) => set({ pattern: e.target.value })} placeholder={f.source === "eventlog" ? "EventID=4720 " : "Failed password for .* from"} className={`${inputCls} mono`} />
           {f.source === "eventlog" && <span className="mt-1 block text-[12.5px] font-normal text-muted-foreground">{t("Пиши за номером події: текст подій Windows перекладений мовою системи.")}</span>}
         </L>
+        <label className="flex items-center gap-2 text-[14px] sm:col-span-2">
+          <input type="checkbox" checked={!!f.ignoreCase} onChange={(e) => set({ ignoreCase: e.target.checked })} /> {t("Не зважати на регістр літер")}
+        </label>
         <L label={t("Поріг збігів")}>
           <input type="number" min={1} value={f.threshold} onChange={(e) => set({ threshold: parseInt(e.target.value, 10) || 1 })} className={inputCls} />
         </L>

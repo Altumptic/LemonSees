@@ -41,6 +41,7 @@ export default function Hosts() {
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
   useIntent("new", () => setAdding(true));
+  useIntent("import", () => setImporting(true));
 
   return (
     <>
@@ -59,7 +60,9 @@ export default function Hosts() {
       <Panel eyebrow={`${hosts.length} ${t("серверів")}`} title={t("Інвентар флоту")}>
         {hosts.length === 0 ? (
           <div className="py-12 text-center text-[14.5px] text-muted-foreground">
-            {t("Поки що порожньо. Натисни «Додати хост» і вкажи адресу сервера.")}
+            <p>{t("Поки що порожньо. Натисни «Додати хост» і вкажи адресу сервера.")}</p>
+            <p className="mb-4 mt-1">{t("Якщо ти вже заходиш на сервери через ssh, список можна взяти з ~/.ssh/config.")}</p>
+            <GhostButton onClick={() => setImporting(true)}>{t("Імпорт з ~/.ssh/config")}</GhostButton>
           </div>
         ) : (
           <div className="overflow-hidden rounded-lg border border-[var(--hairline)]">

@@ -23,6 +23,7 @@ import { authEnabled } from "./auth.js";
 import { osOf } from "./platform.js";
 import { say } from "./alertlang.js";
 import { fetchRuleLines, ruleApplies, EVENTLOG_RE } from "./logs.js";
+import { exportRules, parseRuleFile, rulePacks, MAX_RULES } from "./rulefile.js";
 
 const q = (s) => `'${String(s).replace(/'/g, "'\\''")}'`;
 
@@ -57,6 +58,7 @@ function sanitizeRule(r, existing) {
     source: ["journal", "file", "eventlog"].includes(r.source) ? r.source : "journal",
     path: String(r.path || "").trim().slice(0, 300),
     pattern: String(r.pattern || "").slice(0, 500),
+    ignoreCase: r.ignoreCase === true,
     threshold: Math.max(1, Math.min(1e6, parseInt(r.threshold, 10) || 1)),
     windowMin: Math.max(1, Math.min(1440, parseInt(r.windowMin, 10) || 15)),
     groupBy: ["none", "ip", "user"].includes(r.groupBy) ? r.groupBy : "none",
@@ -68,13 +70,15 @@ function sanitizeRule(r, existing) {
   };
   if (!rule.name) throw new Error("Вкажи назву правила");
   if (!rule.pattern) throw new Error("Вкажи шаблон (регулярний вираз)");
-  try {
-    new RegExp(rule.pattern);
-  } catch {
-    throw new Error("Некоректний регулярний вираз");
-  }
   // Ядро (Rust regex) не підтримує зворотні посилання та lookaround — відсікаємо одразу, а не під час перевірки
-  if (core.available()) {
+  const viaCore = core.available();
+  if (!viaCore) {
+    try {
+      new RegExp(rule.pattern); // лише перевірка запису: на журналах цей вираз у JavaScript не виконується
+    } catch {
+      throw new Error("Некоректний регулярний вираз");
+    }
+  } else {
     const t = core.rules("", [{ id: "check", pattern: rule.pattern, threshold: 1, window_min: rule.windowMin }]);
     if (t?.error) throw new Error("Шаблон не підтримується рушієм (лінійні регулярні вирази): " + String(t.error.message).split("\n").pop());
   }
@@ -83,11 +87,14 @@ function sanitizeRule(r, existing) {
   return rule;
 }
 
+/** Без ядра рахує віддалений `grep -E`: він не знає `(?:…)` і `\\d`, а для підрахунку рядків вони рівні `(…)` і `[0-9]`. */
+export const toEre = (p) => p.replace(/\\.|\[(?:\^?\]?(?:\\.|[^\]\\])*)\]|\(\?:/g, (m) => (m === "(?:" ? "(" : m === "\\d" ? "[0-9]" : m));
+
 function ruleCommand(rule) {
-  const pat = q(rule.pattern);
+  const pat = `${rule.ignoreCase ? "-i " : ""}-e ${q(toEre(rule.pattern))}`;
   // `-e` — шаблон, що починається з «-», не стає опцією grep
-  if (rule.source === "file") return `timeout 15 tail -n 20000 ${q(rule.path)} 2>/dev/null | grep -cE -e ${pat} || true`;
-  return `timeout 20 journalctl --since "-${rule.windowMin}min" --no-pager 2>/dev/null | grep -cE -e ${pat} || true`;
+  if (rule.source === "file") return `timeout 15 tail -n 20000 ${q(rule.path)} 2>/dev/null | grep -cE ${pat} || true`;
+  return `timeout 20 journalctl --since "-${rule.windowMin}min" --no-pager 2>/dev/null | grep -cE ${pat} || true`;
 }
 
 /**
@@ -99,7 +106,7 @@ export async function ruleCount(conn, rule) {
   if (!ruleApplies(rule, os)) return null;
   if (core.available()) {
     const raw = await fetchRuleLines(conn, rule);
-    const r = core.rules(raw.text, [{ id: "r", pattern: rule.pattern, threshold: rule.threshold, window_min: rule.windowMin, group_by: rule.groupBy || "none" }], { now_ms: raw.nowMs, tz_offset_min: raw.tz });
+    const r = core.rules(raw.text, [{ id: "r", pattern: rule.pattern, threshold: rule.threshold, window_min: rule.windowMin, group_by: rule.groupBy || "none", ignore_case: !!rule.ignoreCase }], { now_ms: raw.nowMs, tz_offset_min: raw.tz });
     // З group_by рахуємо найактивнішу групу (одна IP/один користувач), а не суму по всіх
     if (r?.results?.[0]) return { count: rule.groupBy && rule.groupBy !== "none" ? r.results[0].top_group : r.results[0].in_window, readable: raw.readable };
   }
@@ -345,6 +352,43 @@ export function mountExtensions(app, ctx) {
       saveRules(rules);
       ctx.audit("rules.update", `${rules.length} rules`, {});
       res.json({ rules });
+    } catch (e) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+  app.get("/api/rules/packs", (req, res) => res.json(rulePacks().map((p) => ({ id: p.id, title: p.title, description: p.description, count: p.rules.length }))));
+  app.get("/api/rules/export", (req, res) => {
+    ctx.audit("rules.export", `${rules.length} rules`, {});
+    res.setHeader("Content-Disposition", 'attachment; filename="lemonsees-rules.yml"');
+    res.type("text/yaml").send(exportRules(rules));
+  });
+  // Імпорт файлу (YAML LemonSees або Sigma) чи вбудованого набору. Без `apply` лише показує, що буде додано. Наявні правила не змінюються
+  app.post("/api/rules/import", (req, res) => {
+    try {
+      const pack = req.body?.pack ? rulePacks().find((p) => p.id === req.body.pack) : null;
+      if (req.body?.pack && !pack) throw new Error("Немає такого набору правил");
+      const parsed = pack ? { rules: pack.rules, skipped: [] } : parseRuleFile(req.body?.text);
+      const skipped = [...parsed.skipped];
+      const key = (r) => `${r.source}\0${r.path}\0${r.pattern}`;
+      const have = new Set(rules.map(key));
+      const added = [];
+      let duplicates = 0;
+      for (const raw of parsed.rules) {
+        try {
+          const r = sanitizeRule({ ...raw, id: undefined, hosts: [] });
+          if (have.has(key(r))) duplicates++;
+          else if (rules.length + added.length >= MAX_RULES) skipped.push({ name: r.name, reason: `the limit is ${MAX_RULES} rules` });
+          else have.add(key(r)), added.push(r);
+        } catch (e) {
+          skipped.push({ name: String(raw.name || "?").slice(0, 120), reason: e.message });
+        }
+      }
+      if (req.body?.apply === true && added.length) {
+        rules = [...rules, ...added];
+        saveRules(rules);
+        ctx.audit("rules.import", pack ? pack.id : "file", { added: added.length, duplicates, skipped: skipped.length });
+      }
+      res.json({ applied: req.body?.apply === true, added: added.map(({ id, ...r }) => r), duplicates, skipped });
     } catch (e) {
       res.status(400).json({ error: e.message });
     }
