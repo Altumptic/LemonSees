@@ -381,6 +381,8 @@ const LANGS: [Lang, string][] = [
   ["en", "English"],
   ["ru", "Русский"],
   ["pl", "Polski"],
+  ["de", "Deutsch"],
+  ["fr", "Français"],
   ["zh", "中文"],
 ];
 

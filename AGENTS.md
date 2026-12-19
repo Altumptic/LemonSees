@@ -38,7 +38,7 @@ Env: `LEMONSEES_PORT`(5199) `LEMONSEES_HOST`(127.0.0.1) `LEMONSEES_TOKEN` `LEMON
 6. Core semantics (documented in `auth.rs`/`rules.rs` headers): attempts = `max(Failed*, Invalid user, PAM)` per IP/user (not a sum); rule windows are trailing windows relative to the SERVER clock; an unreadable hash `?` is not a FIM change.
 7. Unknown is never zero or ok: unreadable data is `null`/`readable:false`/`unknown` from the collector to the page.
    Anything that runs on a monitored host must be read-only. `test/hygiene.test.js` fails if the hygiene scripts gain a write, delete, kill or network command; keep that true for any new script.
-8. New user-visible string → add EN and PL to `src/lib/i18n.ts` (PL is complete; RU/ZH are partial and fall back to EN); new page → add demo data.
+8. New user-visible string → add EN and PL to `src/lib/i18n.ts` (PL is complete; RU/ZH/DE/FR are partial and fall back to EN); new page → add demo data.
 9. Accessibility: WCAG 2.2 AA. Text colours must reach 4.5:1 on every surface (use the theme tokens, never opacity on text); every control has a name. See `docs/compliance/ACCESSIBILITY.md`.
 10. Brand: Altumptic palette and typefaces (Outfit, Newsreader, Syne) from `src/styles.css`; no new colours outside the tokens.
 

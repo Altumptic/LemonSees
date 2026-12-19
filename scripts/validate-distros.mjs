@@ -76,6 +76,8 @@ COPY sshd_config /etc/ssh/sshd_config
 RUN chmod 600 /root/.ssh/authorized_keys
 RUN ${alpine ? "adduser -D -s /bin/sh deploy" : "useradd -m -s /bin/sh deploy"}
 ${alpine ? "" : "RUN systemctl enable sshd.service 2>/dev/null || systemctl enable ssh.service; systemctl disable ssh.socket 2>/dev/null; rm -f /run/nologin; true"}
+# OpenSSH 9.8+ blocks an address after a few failures (good); the test needs the same address to get in afterwards
+RUN $(command -v sshd || echo /usr/sbin/sshd) -T -C user=root,host=x,addr=192.0.2.1 | grep -qi '^persourcepenalties' && sed -i '1i PerSourcePenalties no' /etc/ssh/sshd_config || true
 CMD ${alpine ? '["sh","-c","syslogd -O /var/log/messages; exec /usr/sbin/sshd -D"]' : '["/bin/sh","-c","exec $(command -v init || echo /usr/lib/systemd/systemd)"]'}
 `,
 );
@@ -166,7 +168,7 @@ try {
 
   if (failed) console.log(`--- log\n${inside(alpine ? "tail -60 /var/log/messages" : "journalctl --no-pager -n 80")}\n---`);
   if (process.env.GITHUB_STEP_SUMMARY)
-    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${system}\n\n${version}. First metrics ${first} ms after adding the host.\n\n| | Check | Detail |\n|---|---|---|\n${rows.map(([ok, n, d]) => `| ${ok ? "ok" : "**FAIL**"} | ${n} | ${d.replace(/\|/g, "\\|").slice(0, 160)} |`).join("\n")}\n`);
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${system}\n\n${version}. First metrics ${first} ms after adding the host.\n\n| | Check | Detail |\n|---|---|---|\n${rows.map(([ok, n, d]) => `| ${ok ? "ok" : "**FAIL**"} | ${n} | ${d.replace(/[\\|]/g, "\\$&").slice(0, 160)} |`).join("\n")}\n`);
 } catch (e) {
   check("the run finished", false, String(e?.stack || e).split("\n").slice(0, 3).join(" | "));
   console.log(execFileSync("sh", ["-c", `docker logs ${NAME} 2>&1 | tail -40`], { encoding: "utf8" }));

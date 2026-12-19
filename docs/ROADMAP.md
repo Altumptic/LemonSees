@@ -16,9 +16,9 @@ Principles: agentless first, local-first, no telemetry, calm UI, privacy by defa
 | Milestone | Goal | Status |
 |---|---|---|
 | **M1 · Trustworthy core** | Analysis engine tested on synthetic data, fuzzed, fallback paths | Shipped |
-| **M2 · Real-world validation** | Run on real Linux servers from ≥5 distributions; publish redacted results | **In progress**: CI validates Windows, macOS, BSD and ten Linux images; production servers still missing |
-| **M3 · Fleet hygiene** | SSH hygiene across the fleet: [design and status](features/ssh-hygiene.md) | **Shipped in v3.3.0 (beta)**; follow-ups below |
-| **M4 · Easy to adopt** | Host import from `~/.ssh/config` (shipped in v3.4.0), headless CLI, package managers | In progress |
+| **M2 · Real-world validation** | Run on real Linux servers from ≥5 distributions; publish redacted results | **In progress**: CI validates Windows, macOS, BSD and ten Linux images, eight of them with real attacks over SSH; production servers still missing |
+| **M3 · Fleet hygiene** | SSH hygiene across the fleet: [design and status](features/ssh-hygiene.md) | **Shipped** in v3.3.0 (beta), follow-ups in v3.9.0 |
+| **M4 · Easy to adopt** | Host import from `~/.ssh/config`, command line, rule files, package managers | **Shipped** in v3.9.0; registries that need an account are open |
 | **M5 · Independent trust** | External security review; signed Windows and macOS builds | Considering |
 
 ## Shipped (v3.2 to v3.8)
@@ -45,52 +45,47 @@ Principles: agentless first, local-first, no telemetry, calm UI, privacy by defa
 - **CI:** Rust formatting, clippy, tests, wasm build and `cargo audit`; Node tests; CodeQL; a drift check for the
   generated repository map.
 
-## Next (M2): validation on real servers
+## Shipped in v3.9 (release candidate)
 
-- Run LemonSees against real servers from at least five distributions (Debian, Ubuntu, RHEL family, Alpine, Arch). One done: Kali with OpenSSH 10.3 ([VALIDATION.md](VALIDATION.md)).
-- Compare what LemonSees reports with what the logs contain. Record the differences as issues.
-- Publish redacted results in `docs/VALIDATION.md`: versions tested, counts matched, and open differences.
-- Measure time from install to the first useful screen.
+- **SSH hygiene follow-ups:** expected keys from a file; `Match` per account; custom `AuthorizedKeysFile`, `AuthorizedKeysCommand`
+  and certificate authorities; changes between scans ([details](features/ssh-hygiene.md)).
+- **Host import follow-ups:** offered on the first start; `Include`, `Match`, and `ProxyJump` as a bastion host.
+- **Command line** `lemonsees` with status, hosts, incidents, check, rules and audit.
+- **Rules as files** (YAML), three built-in sets (web servers, `sudo`, auditd) and a documented subset of Sigma
+  ([details](features/rules.md)).
+- **Packages:** Docker image on GitHub Container Registry; Homebrew cask and AUR build file in this repository.
+- **Trust in the build:** reproducible analysis core with its hash in each release, GitHub Actions pinned by commit, no dependency
+  install scripts, Electron fuses.
+- **Validation on eight distributions** over SSH with real failed logins ([VALIDATION.md](VALIDATION.md)).
+- **German and French**, partial; Discussions and starter labels on GitHub.
 
-See [TESTING.md](TESTING.md) for how to take part.
+## Next (M2): validation on production servers
 
-## Shipped (v3.3): SSH hygiene across the fleet
+CI now covers new servers of eight distributions. What only real use can show is still open:
 
-One page for the whole fleet: effective `sshd` settings, every key that can log in (with SHA-256 fingerprints), the
-last time each key was used, and findings with the change to make. The change is shown, never applied. Details, limits
-and API: [features/ssh-hygiene.md](features/ssh-hygiene.md).
+- Run LemonSees against production servers with months of logs, log rotation and unusual setups, and compare the numbers.
+- Publish redacted results in [VALIDATION.md](VALIDATION.md). See [TESTING.md](TESTING.md) for how to take part.
 
-It is a **beta feature that has not yet been validated on a real fleet**: see [M2](#next-m2-validation-on-real-servers).
+## Open: needs a person, an account or money
 
-## Planned: SSH hygiene follow-ups
+These cannot be finished with code. Each names what is missing.
 
-- **Import the expected-keys list from a file** (today it is edited in the UI).
-- **Per-user `Match` evaluation** with `sshd -T -C`, so overrides for some users or addresses are judged too.
-- **Custom `AuthorizedKeysFile`**, `AuthorizedKeysCommand` and certificate authorities.
-- **Hygiene history view:** the page does not yet show what changed between scans (changes already raise incidents since v3.5.0).
+- **Independent security review** of the engine and the SSH path: an outside reviewer. Until then the status stays `AUDIT:NONE`.
+- **Code signing** for Windows and notarization for macOS: certificates. Winget follows.
+- **Accessibility review with a screen reader**: a person who uses one.
+- **A stated support period** of the length the CRA expects, before 11 December 2027: a decision by the maintainers.
+- **Docker Hub, the AUR and the official Homebrew repository:** accounts; Homebrew also requires a notarized application.
+- **Review of the German and French texts** by native speakers, and the remaining strings.
 
-## Planned (M4): easier to adopt
+## Considering
 
-- **Import follow-ups:** offer the import on first run; map `ProxyJump` to a bastion host; follow `Include`; evaluate `Match` blocks.
-- **Headless CLI** (first version shipped, unreleased): `lemonsees-check`; more commands later.
-- **Shared rule sets as files:** import and export rules as YAML; community rule sets in a git repository. No telemetry.
-- **Packages:** Homebrew cask (macOS), AUR (Arch), Docker Hub image. Winget after code signing (M5).
-- **Discussions and good-first-issue** labels, to make contributing easy to start.
+- **Streaming analysis** (no transfer of the filtered log text). Only lines about logins are transferred today, with a size limit;
+  we will look at this again when a real host shows that it is too slow.
 
-## Considering (M5): independent trust
+## Considered and declined
 
-- **Independent security review** of the engine and the SSH path. Until one is complete the status stays `AUDIT:NONE`.
-- **Manual accessibility review** with a screen reader, and German and French translations.
-- **A stated support period** of the length the CRA expects, before 11 December 2027.
-- **Code signing:** Authenticode for Windows and notarization for macOS, when a certificate is available.
-- **Reproducible builds** for the WebAssembly core, with the hash published in each release.
-- **Pin GitHub Actions by commit SHA**, `npm ci --ignore-scripts` in the gate, Electron fuses.
-
-## Considering: more log sources
-
-- nginx and Apache access logs, sudo, auditd, using the same core and the same caps.
-- Sigma-style rule import (a documented subset) compiled into the core rule set.
-- Streaming analysis (no full-text transfer) and incremental baselines for FIM.
+- **Incremental file-integrity baselines** that skip files whose modification time did not change. An attacker can set that time back,
+  so the check would miss exactly what it is for. Every scan computes the full hash.
 
 ## Out of scope
 

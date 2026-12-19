@@ -106,13 +106,15 @@ echo "@@END:${n}@@"`;
 
 const usageLinux = (n) => String.raw`${SH_PRELUDE}
 echo "@@NOW:${n}@@ $(date +%s) $(date +%z)"
+# zcat -f у busybox не читає нестиснені файли, тож тоді cat
+show() { for f in "$@"; do $S zcat -f "$f" 2>/dev/null </dev/null || $S cat "$f" 2>/dev/null </dev/null; done; }
 set -- /var/log/auth.log* /var/log/secure*; [ -e "$1" ] || [ -e /var/log/secure ] || set -- /var/log/messages*
 echo "@@OLDEST:${n}@@"
 o=$(timeout 10 $S journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --no-pager -o short-iso --since "400 days ago" 2>/dev/null </dev/null | head -n 1)
-if [ -z "$o" ]; then f=$(ls -tr "$@" 2>/dev/null | head -n 1); [ -n "$f" ] && o=$($S zcat -f "$f" 2>/dev/null </dev/null | head -n 1); fi
+if [ -z "$o" ]; then f=$(ls -tr "$@" 2>/dev/null | head -n 1); [ -n "$f" ] && o=$(show "$f" | head -n 1); fi
 printf '%s\n' "$o"
 echo "@@USAGE:${n}@@"
-( timeout 25 $S journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --no-pager -o short-iso --since "400 days ago" 2>/dev/null </dev/null; $S zcat -f "$@" 2>/dev/null </dev/null ) | grep -a 'Accepted publickey' | tail -n 200000
+( timeout 25 $S journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --no-pager -o short-iso --since "400 days ago" 2>/dev/null </dev/null; show "$@" ) | grep -a 'Accepted publickey' | tail -n 200000
 echo "@@END:${n}@@"`;
 
 /**

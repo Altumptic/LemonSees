@@ -489,7 +489,7 @@ export function fmtWhen(ts: number): string {
   const now = Date.now();
   const diff = Math.floor((now - ts) / 1000);
   const lang = settingsStore.value.lang;
-  if (diff < 60) return { uk: "щойно", en: "just now", ru: "только что", pl: "przed chwilą", zh: "刚刚" }[lang] ?? "just now";
+  if (diff < 60) return { uk: "щойно", en: "just now", ru: "только что", pl: "przed chwilą", de: "gerade eben", fr: "à l'instant", zh: "刚刚" }[lang] ?? "just now";
   const ago = (n: number, unit: "minute" | "hour") => new Intl.RelativeTimeFormat(lang, { numeric: "always", style: "short" }).format(-n, unit);
   if (diff < 3600) return ago(Math.floor(diff / 60), "minute");
   if (diff < 86400) return ago(Math.floor(diff / 3600), "hour");
