@@ -142,6 +142,8 @@ try {
   const users = Object.fromEntries(r.users.map((u) => [u.user, u.count ?? u.attempts]));
   check("each account has the right number", users["no-such-user"] === 4 && users.deploy === 8, JSON.stringify(users));
   check("one attacker address", r.attackers.length === 1, r.attackers.map((a) => a.ip).join(", "));
+  // Arch locks the account itself after three failures (pam_faillock), so even the right password would be refused
+  inside("if command -v faillock >/dev/null; then faillock --user deploy --reset; fi");
   check("the right password works", (await login("deploy", { password: PASS })) === "accepted");
   const hit = await until(async () => (await threats()).suspects.find((s) => s.user === "deploy"), 30000);
   check("the login after the failures is marked suspicious", !!hit, hit && `${hit.ip} ${hit.user}`);

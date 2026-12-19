@@ -50,7 +50,17 @@ pull request it checks that:
   custom `AuthorizedKeysFile` (same fingerprint as `ssh-keygen`), lists the certificate authority and knows when the key was used;
 - all scans answer and a changed file is reported.
 
-RESULTS
+| System | What it found the first time |
+|---|---|
+| Alpine | **Login attacks were not seen**: its syslog writes to `/var/log/messages`, which was not read; keys always looked unused, because its `zcat` refuses a log that is not compressed. Both fixed |
+| Debian 12 and 13, Ubuntu 24.04, Rocky 9, Fedora, Arch, openSUSE Leap 15.6 | nothing |
+
+On Debian 13, Rocky 9, Fedora, Alpine and Arch the newer OpenSSH refuses an address after a few failures, before the next attempt is
+logged. Such attempts are in no log, so they cannot be counted. The test turns this off to be able to count; LemonSees and the system's log
+also agreed while it was on.
+
+**Time to the first useful screen.** The first metrics arrived 0.8 to 0.9 seconds after a host was added (over a local network). The desktop program
+has its engine ready 1 to 3.5 seconds after the first start, the portable Windows version after about 7 seconds (CI machines).
 
 Limits: a container shares the kernel of the CI machine, the attack is small and lasts seconds, and the servers are new. Months of
 logs, log rotation and unusual setups are still covered only by tests.
