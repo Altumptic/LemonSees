@@ -203,7 +203,7 @@ jobs:
           name: core
           path: server/core
       - run: node scripts/build-info.mjs
-      - run: docker build -t "$IMAGE:$VERSION" .
+      - run: docker build --build-arg CORE=prebuilt -t "$IMAGE:$VERSION" .
       - run: bash scripts/smoke-docker.sh "$IMAGE:$VERSION"
       - id: push
         name: Push (a pre-release never becomes "latest")

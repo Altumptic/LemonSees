@@ -164,11 +164,9 @@ npm start
 
 ### Docker
 
-To build the image yourself with the Rust core, run `npm run build:core` first; without it the JavaScript engine is used.
-
 ```bash
 docker build -t lemonsees .
-docker run -d --name lemonsees -p 5199:5199 \
+docker run -d --name lemonsees --init -p 127.0.0.1:5199:5199 \
   -e LEMONSEES_TOKEN="$(openssl rand -hex 24)" \
   -e LEMONSEES_MASTER_KEY="a long passphrase" \
   -e LEMONSEES_TLS=self \
@@ -186,6 +184,8 @@ docker run -d --name lemonsees -p 5199:5199 \
 | `LEMONSEES_MASTER_KEY` | — | Passphrase for the secret vault (recommended on servers) |
 | `LEMONSEES_SECURE_COOKIE` | — | `1` behind a TLS-terminating reverse proxy |
 | `SHOK_CONFIG_DIR` | `./config` | Data directory |
+
+Production setup (reverse proxy with TLS, backups, upgrade and rollback, systemd): [docs/deploy/WEB.md](docs/deploy/WEB.md). Never publish port 5199 to the internet directly.
 
 ## 🕶️ Keep your IP private
 
