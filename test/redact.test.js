@@ -45,12 +45,12 @@ test("overlaps merge; very long or empty input is skipped; no regex is built fro
   assert.ok(!/new RegExp/.test(fs.readFileSync(path.join(ROOT, "src/lib/redactCore.js"), "utf8")));
 });
 
-test("the privacy mode is wired: a named toggle in the top bar and in Settings, EN and PL strings, CSS in the tokens", () => {
+test("the privacy mode is wired: a named toggle in the top bar and in Settings, strings in every complete language, CSS in the tokens", () => {
   const top = fs.readFileSync(path.join(ROOT, "src/components/Topbar.tsx"), "utf8");
   assert.match(top, /aria-pressed=\{settings\.privacyMode\}/);
   assert.match(top, /aria-label=\{t\("Режим приватності"\)\}/);
   const i18n = fs.readFileSync(path.join(ROOT, "src/lib/i18n.ts"), "utf8");
-  for (const key of ["Режим приватності", "Окреме коло на кожен сервер"]) assert.equal(i18n.split(`  ${JSON.stringify(key)}:`).length - 1, 2, `${key}: EN and PL`);
+  for (const key of ["Режим приватності", "Окреме коло на кожен сервер"]) assert.equal(i18n.split(`  ${JSON.stringify(key)}:`).length - 1, 4, `${key}: EN, PL, DE and FR`);
   const css = fs.readFileSync(path.join(ROOT, "src/styles.css"), "utf8");
   const block = css.slice(css.indexOf("::highlight(ls-redact)"), css.indexOf("/* Таблиці даних"));
   assert.ok(!/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(block), "no new colours outside the tokens");

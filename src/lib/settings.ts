@@ -95,6 +95,7 @@ class SettingsStore {
   apply() {
     const root = document.documentElement;
     const v = this.value;
+    root.lang = v.lang; // WCAG 3.1.1: екранний читач бере вимову звідси
     root.dataset.theme = v.theme === "light" ? "light" : "dark";
     root.dataset.effects = v.effects ? "on" : "off";
     root.dataset.motion = v.reduceMotion ? "reduced" : "full";

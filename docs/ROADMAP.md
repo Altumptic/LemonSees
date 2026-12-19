@@ -59,7 +59,7 @@ Principles: agentless first, local-first, no telemetry, calm UI, privacy by defa
 - **Validation on eight distributions** over SSH with real failed logins ([VALIDATION.md](VALIDATION.md)).
 - **Integrations** with ntfy and Matrix, and a complete Wazuh reader; **privacy mode** for screenshots; separate Tor circuits and a
   strict Tor setup; guides for [web deployment](deploy/WEB.md) and [installation](INSTALL.md).
-- **German and French**, partial; Discussions and starter labels on GitHub.
+- **German and French** for the whole interface, Polish completed; Discussions and starter labels on GitHub.
 
 ## Next (M2): validation on production servers
 
@@ -78,7 +78,7 @@ These cannot be finished with code. Each names what is missing.
 - **A stated support period** of the length the CRA expects, before 11 December 2027: a decision by the maintainers.
 - **Opening the Docker image to everyone:** each release publishes it, but an owner has to make the package public on GitHub.
 - **Docker Hub, the AUR and the official Homebrew repository:** accounts; Homebrew also requires a notarized application.
-- **Review of the German and French texts** by native speakers, and the remaining strings.
+- **Review of the German and French texts** by native speakers: the translation is complete, but no native speaker has checked it.
 
 ## Considering
 

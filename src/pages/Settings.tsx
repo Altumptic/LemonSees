@@ -32,8 +32,8 @@ const LANGS: ReadonlyArray<readonly [Lang, string]> = [
   ["en", "English"],
   ["ru", "Русский · частичный перевод"],
   ["pl", "Polski"],
-  ["de", "Deutsch · teilweise"],
-  ["fr", "Français · partiel"],
+  ["de", "Deutsch"],
+  ["fr", "Français"],
   ["zh", "中文 · 部分翻译"],
 ];
 
