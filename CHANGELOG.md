@@ -20,6 +20,7 @@ real failed logins over SSH.
 - **Windows desktop**: the page policy blocked the application's own theme script.
 - The top bar no longer overlaps in a narrow window.
 - The portable Windows version starts faster, and all packages are smaller.
+- Security: the engine address of the optional push agent was written to the host without strict checking, so a crafted address could run a command there. Only a signed-in analyst could set it. It is now checked and quoted, also in the command for manual installation. Present since 3.1.
 - An empty list of open ports is reported as unknown, not as "no open ports"; on macOS an account without rights sees all ports.
 - An unknown processor load is shown as unknown, not as zero or as the previous value.
 

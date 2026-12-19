@@ -43,11 +43,24 @@ done
 
 export const newAgentToken = () => crypto.randomBytes(24).toString("hex");
 
+const PUSH_URL_ERROR = "Для push-режиму вкажи URL двигуна (https://…/api/agent/ingest)";
+
+/**
+ * Адреса двигуна для push. `agent.conf` виконує оболонка на хості (`. agent.conf`), тому дозволені лише знаки,
+ * що в адресі потрібні й для оболонки нічого не означають; у файлі значення додатково стоїть в одинарних лапках.
+ */
+export function checkPushUrl(value) {
+  const url = String(value ?? "").trim();
+  if (!url) return "";
+  if (url.length > 500 || !/^https?:\/\/[A-Za-z0-9.\-:[\]]+(?:\/[A-Za-z0-9._~\-/%?=&+,:@]*)?$/.test(url) || !URL.canParse(url)) throw new Error(PUSH_URL_ERROR);
+  return url;
+}
+
 function conf({ interval, pushUrl, token, insecure }) {
   return [
     `VERSION="${AGENT_VERSION}"`,
     `INTERVAL=${Math.max(10, Math.min(60, interval | 0 || 30))}`,
-    `PUSH_URL="${pushUrl || ""}"`,
+    `PUSH_URL='${checkPushUrl(pushUrl)}'`,
     `TOKEN="${token}"`,
     `CURL_OPTS="${insecure ? "-k" : ""}"`,
     "",

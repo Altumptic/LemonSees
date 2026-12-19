@@ -18,7 +18,7 @@ import { setNetConfig, egressCheck, getNetConfig, proxyEnabled } from "./netprox
 import { vaultInfo, encryptBackup, decryptBackup } from "./vault.js";
 import { GEO_PROVIDER } from "./geoip.js";
 import { CATALOG, sanitizeIntegration, dispatch, wazuhPull } from "./integrations.js";
-import { AGENT_VERSION, installCommand, uninstallCommand, statusCommand, parseStatus, newAgentToken, sanitizeSample } from "./agent.js";
+import { AGENT_VERSION, checkPushUrl, installCommand, uninstallCommand, statusCommand, parseStatus, newAgentToken, sanitizeSample } from "./agent.js";
 import { authEnabled } from "./auth.js";
 import { osOf } from "./platform.js";
 import { say } from "./alertlang.js";
@@ -412,9 +412,13 @@ export function mountExtensions(app, ctx) {
     const mode = req.body?.mode === "push" ? "push" : "pull";
     const interval = Math.max(10, Math.min(60, parseInt(req.body?.interval, 10) || 30));
     const token = agents[req.params.id]?.token || newAgentToken();
-    const pushUrl = mode === "push" ? String(req.body?.pushUrl || "").trim() : "";
+    let pushUrl = "";
+    try {
+      if (mode === "push" && !(pushUrl = checkPushUrl(req.body?.pushUrl))) throw new Error("Для push-режиму вкажи URL двигуна (https://…/api/agent/ingest)");
+    } catch (e) {
+      return res.status(400).json({ error: e.message });
+    }
     if ((await osOf(conn).catch(() => "")) !== "linux") return res.status(400).json({ error: "Агент працює лише на Linux. Для цієї системи моніторинг іде по SSH без агента." });
-    if (mode === "push" && !/^https?:\/\//.test(pushUrl)) return res.status(400).json({ error: "Для push-режиму вкажи URL двигуна (https://…/api/agent/ingest)" });
     try {
       const { stdout, stderr, code } = await conn.exec(installCommand({ interval, pushUrl, token, insecure: !!req.body?.insecure }), { timeout: 40000 });
       if (code !== 0) throw new Error(stderr || stdout || `exit ${code}`);
@@ -464,7 +468,12 @@ export function mountExtensions(app, ctx) {
   app.post("/api/agents/:id/command", (req, res) => {
     const token = agents[req.params.id]?.token || newAgentToken();
     const interval = Math.max(10, Math.min(60, parseInt(req.body?.interval, 10) || 30));
-    const pushUrl = String(req.body?.pushUrl || "").trim();
+    let pushUrl;
+    try {
+      pushUrl = checkPushUrl(req.body?.pushUrl);
+    } catch (e) {
+      return res.status(400).json({ error: e.message });
+    }
     agents[req.params.id] = { ...(agents[req.params.id] || {}), mode: pushUrl ? "push" : "pull", token, interval, pushUrl, installedAt: agents[req.params.id]?.installedAt || Date.now() };
     saveAgents(agents);
     res.json({ command: installCommand({ interval, pushUrl, token, insecure: !!req.body?.insecure }), uninstall: uninstallCommand() });
