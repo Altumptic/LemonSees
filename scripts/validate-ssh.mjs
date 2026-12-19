@@ -178,6 +178,7 @@ for (const account of [testUser, ...(process.env.LS_SHELL_USERS || "").split(" "
   for (const what of ["security", "processes", "persistence"]) {
     const r2 = await api("POST", `/api/hosts/${h.id}/${what}?geo=0`, {}).catch((e) => e.message);
     const honest = typeof r2 === "string" ? /адміністратор/.test(r2) : what !== "processes" || r2.total >= 1;
+    if (what === "security") check("open ports are seen without rights, or unknown", r2.portsKnown === false || r2.ports.some((p) => p.port === 22), `${r2.ports?.length} ports`);
     check(`${what}: data or a clear reason, never an empty list`, honest, typeof r2 === "string" ? r2 : `${JSON.stringify(r2).length} bytes`);
   }
   await api("DELETE", `/api/hosts/${h.id}`);

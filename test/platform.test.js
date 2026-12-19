@@ -292,7 +292,7 @@ test("posixCommand: one line, no character that zsh, fish or csh reads in its ow
   const script = "a='it'\\''s'; printf '%s|' \"$a\" \"!x\" 'back\\\\slash' 'Київ' \"$(echo `echo in`)\" '100%'\nfor f in /no/such/*; do echo \"$f\"; done\ncat";
   const c = posixCommand(script);
   const inner = /^exec \/bin\/sh -c 'eval "\$\(printf %b "([^"]*)"\)"'$/.exec(c)?.[1];
-  assert.ok(inner && !/[\n'"`$!]/.test(inner) && !/\\(?!0[0-7]{3})/.test(inner), c);
+  assert.match(inner ?? "'", /^(?:[A-Za-z0-9 _.\/:=-]|\\0[0-7]{3})*$/);
   const sh = process.platform === "win32" ? "C:/Program Files/Git/bin/sh.exe" : "/bin/sh";
   const run = (s) => spawnSync(sh, ["-s"], { input: s, encoding: "utf8" });
   if (process.platform !== "win32") {
@@ -312,4 +312,9 @@ test("PowerShell input is one line and stays open: an EOF stalls the neighbourin
   assert.match(seen.opts.stdin, /^[A-Za-z0-9+/=]+\n$/);
   const boot = Buffer.from(seen.command.split(" ").pop(), "base64").toString("utf16le");
   assert.ok(boot.includes("[Console]::In.ReadLine()") && !boot.includes("ReadToEnd"));
+});
+
+test("an empty port list is unknown, not zero open ports", () => {
+  for (const name of ["linux", "darwin", "freebsd"]) assert.equal(_test.unixFacts("@@KV@@\n@@SSHD@@\nSOURCE none\n@@PORTS@@\n@@END@@\n", name).ports, null);
+  assert.equal(_test.windowsFacts({ ports: [] }).ports, null);
 });

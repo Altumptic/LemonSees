@@ -146,7 +146,8 @@ kv SUID "$(find /usr/bin /usr/sbin /bin /sbin /usr/local -perm -4000 -type f 2>/
 kv WWETC "$(find /etc/ -type f -perm -0002 2>/dev/null | grep -c .)"
 ${SSHD}
 echo "@@PORTS@@"
-if [ "$U" = Darwin ]; then
+# Без прав lsof показує лише власні процеси: netstat бачить усі порти, хоч і без назв програм
+if [ "$U" = Darwin ] && priv; then
   $S lsof -nP -iTCP -sTCP:LISTEN -iUDP 2>/dev/null | awk 'NR>1 && $9 !~ /->/ {print tolower($8), $9, $1}'
 elif [ "$U" = FreeBSD ]; then sockstat -l46 2>/dev/null | awk 'NR>1{print $5, $6, $2}'
 else netstat -anl 2>/dev/null | awk '/^(tcp|udp)/ && ($6=="LISTEN" || $1 ~ /^udp/){a=$4; n=match(a,/\.[0-9]+$/); print $1, substr(a,1,n-1) ":" substr(a,n+1)}'; fi
@@ -266,7 +267,7 @@ function ports(lines) {
     if (!m) continue;
     push(out, seen, proto.toLowerCase().replace(/[46]+$/, ""), m[1], +m[2], process);
   }
-  return out.sort((a, b) => a.port - b.port);
+  return out.length ? out.sort((a, b) => a.port - b.port) : null;
 }
 
 function push(out, seen, proto, addr, port, process) {
@@ -320,7 +321,7 @@ function unixFacts(text, os) {
     gatekeeper: yes(kv.GATEKEEPER, "on", "off"),
     guest: kv.GUEST === undefined ? null : kv.GUEST === "1",
     sshd: parseSshd((s.SSHD || []).slice(1), src),
-    ports: ports(s.PORTS),
+    ports: ports(s.PORTS), // порожньо — «невідомо»: на хості, куди ми зайшли по SSH, хоч один порт слухає завжди
     sessions: (s.WHO || []).slice(0, 50).map((l) => {
       const p = l.trim().split(/\s+/);
       const from = /\(([^)]+)\)\s*$/.exec(l);
@@ -370,7 +371,7 @@ function windowsFacts(d) {
     autoUpdates: d.updOff === undefined ? null : !d.updOff,
     timeSync: def(d.timeOk),
     sshd: parseSshd(String(d.sshd || "").split("\n"), d.sshdSource || "none"),
-    ports: d.ports === undefined ? null : out.sort((a, b) => a.port - b.port),
+    ports: out.length === 0 ? null : out.sort((a, b) => a.port - b.port),
     sessions: arr(d.sessions).slice(0, 50),
     lastLogins: [],
     suid: null,
