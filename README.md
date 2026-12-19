@@ -143,7 +143,7 @@ FIM drift, Wazuh data and agents — all generated locally; demo IPs come from d
 | **macOS** | `LemonSees-<v>-arm64.dmg` / `-x64.dmg` (or `.zip`) | No Apple certificate, so macOS blocks the first start. [Verify](docs/security/VERIFY.md) the file, open it once, then *System Settings → Privacy & Security → Open Anyway*. |
 | **Linux** | `LemonSees-<v>-x86_64.AppImage`, `.deb` or `.tar.gz` | On Ubuntu 24.04 and later prefer the `.deb`: it sets up the browser sandbox, while the AppImage has to start without it there. AppImage: `chmod +x` and run; create `LemonSees-data/` next to it for fully portable mode. Archive: first `sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox`. |
 | **Web** | `LemonSees-<v>-web.tar.gz` or `git clone` | Node.js 22.12+: `npm ci && npm run build && npm start` → <http://127.0.0.1:5199> |
-| **Docker** | `docker pull ghcr.io/altumptic/lemonsees:<v>` or `docker build -t lemonsees .` | See below. |
+| **Docker** | `docker build -t lemonsees .` | See below. Releases also publish `ghcr.io/altumptic/lemonsees:<v>`, which is not open to everyone yet. |
 | **Homebrew** (macOS) | `brew tap altumptic/lemonsees https://github.com/Altumptic/LemonSees` and `brew install --cask lemonsees@beta` | The cask lives in this repository. Pre-releases only, until 3.8.0 is stable. |
 | **Arch Linux** | `makepkg -si` in [`packaging/aur`](packaging/aur) | Not in the AUR yet. |
 
