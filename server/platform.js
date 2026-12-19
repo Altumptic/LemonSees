@@ -9,13 +9,27 @@ export const OS_LIST = ["linux", "darwin", "freebsd", "openbsd", "netbsd", "wind
 export const OS_LABEL = { linux: "Linux", darwin: "macOS", freebsd: "FreeBSD", openbsd: "OpenBSD", netbsd: "NetBSD", windows: "Windows" };
 export const isBsd = (os) => os === "freebsd" || os === "openbsd" || os === "netbsd";
 
+/* ---------------- POSIX sh ---------------- */
+
+/**
+ * Загортає сценарій так, щоб його виконав саме /bin/sh. sshd передає команду оболонці облікового запису, а це буває zsh (типова на macOS),
+ * fish чи csh: там шаблон без збігів або `$(…)` обриває сценарій. Тому літерами лишаються тільки знаки без особливого змісту в будь-якій оболонці,
+ * а решта йде вісімковими кодами байтів. Це стосується і `{a,b}`: bash 3.2 (це /bin/sh на macOS) розгортає їх навіть у вкладених лапках.
+ */
+export const posixCommand = (script) =>
+  `exec /bin/sh -c 'eval "$(printf %b "${Array.from(Buffer.from(String(script), "utf8"), (b) => {
+    const c = String.fromCharCode(b);
+    return /[A-Za-z0-9 _.\/:=-]/.test(c) ? c : `\\0${b.toString(8).padStart(3, "0")}`;
+  }).join("")}")"'`;
+
 /* ---------------- PowerShell ---------------- */
 
 const BOOTSTRAP =
   // Сеанс, запущений із PowerShell 7, успадковує його шлях модулів, і в 5.1 зникають Get-FileHash, Get-Acl та інші: свої — першими
   "$env:PSModulePath=$PSHOME+'\\Modules;'+[Environment]::GetEnvironmentVariable('PSModulePath','Machine');" +
   "$ErrorActionPreference='SilentlyContinue';$ProgressPreference='SilentlyContinue';" +
-  "$c=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd().Trim()));" +
+  // Один рядок, а не все до кінця вводу: кінець вводу навмисно не надсилаємо (див. runPsText)
+  "$c=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadLine().Trim()));" +
   "$r=(& ([ScriptBlock]::Create($c))|Out-String -Width 1000000);" +
   "$b=[Text.Encoding]::UTF8.GetBytes($r);$o=[Console]::OpenStandardOutput();$o.Write($b,0,$b.Length);$o.Flush()";
 
@@ -25,9 +39,12 @@ export const encodePs = (script) => Buffer.from(script, "utf8").toString("base64
 /** Рядок аналітика як безпечний вираз PowerShell: у base64 немає ні лапок, ні `$`, ні зворотних апострофів. */
 export const psArg = (s) => `([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${Buffer.from(String(s), "utf8").toString("base64")}')))`;
 
-/** Виконує скрипт PowerShell і повертає текст. */
+/**
+ * Виконує скрипт PowerShell і повертає текст. Ввід лишається відкритим (`keepStdin`): EOF одразу після великого сценарію змушує OpenSSH для
+ * Windows приблизно в половині випадків заблокувати СУСІДНЮ команду того ж з'єднання до таймауту. Канал закриє сам хост, коли процес завершиться.
+ */
 export async function runPsText(conn, script, opts = {}) {
-  const r = await conn.exec(PS_COMMAND, { timeout: 60000, ...opts, stdin: encodePs(script) });
+  const r = await conn.exec(PS_COMMAND, { timeout: 60000, ...opts, stdin: `${encodePs(script)}\n`, keepStdin: true });
   return { text: r.stdout.replace(/^\uFEFF/, ""), truncated: !!r.truncated, code: r.code, stderr: r.stderr };
 }
 

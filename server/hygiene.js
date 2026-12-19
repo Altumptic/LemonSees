@@ -58,7 +58,7 @@ echo "@@NOW:${n}@@ $(date +%s) $(date +%z)"
 echo "@@OLDEST:${n}@@"
 ${os === "darwin" ? "" : String.raw`f=$(ls -tr /var/log/auth.log* /var/log/authlog* 2>/dev/null | head -n 1); [ -n "$f" ] && { $S zcat -f "$f" 2>/dev/null </dev/null || $S cat "$f" 2>/dev/null </dev/null; } | head -n 1`}
 echo "@@USAGE:${n}@@"
-${os === "darwin" ? String.raw`$S log show --style syslog --last 30d --predicate '(process == "sshd" OR process == "sshd-session") AND eventMessage CONTAINS "Accepted publickey"' 2>/dev/null </dev/null | tail -n 200000` : String.raw`for f in /var/log/auth.log* /var/log/authlog*; do $S zcat -f "$f" 2>/dev/null </dev/null || $S cat "$f" 2>/dev/null </dev/null; done | grep -a 'Accepted publickey' | tail -n 200000`}
+${os === "darwin" ? String.raw`$S log show --info --style syslog --last 30d --predicate '(process == "sshd" OR process == "sshd-session") AND eventMessage CONTAINS "Accepted publickey"' 2>/dev/null </dev/null | tail -n 200000` : String.raw`for f in /var/log/auth.log* /var/log/authlog*; do $S zcat -f "$f" 2>/dev/null </dev/null || $S cat "$f" 2>/dev/null </dev/null; done | grep -a 'Accepted publickey' | tail -n 200000`}
 echo "@@END:${n}@@"`;
 
 const usageLinux = (n) => String.raw`${SH_PRELUDE}

@@ -1,6 +1,6 @@
 {
   "name": "lemonsees",
-  "version": "3.8.0-rc.2",
+  "version": "3.8.0-rc.3",
   "description": "LemonSees by Altumptic — agentless SOC platform over SSH: SIEM, EDR, FIM, NDR, MITRE ATT&CK, SOAR, GRC, Wazuh/Datadog integrations, optional agents, proxy/Tor routing with kill switch and encrypted secrets. Web app or portable desktop app for Windows and Linux.",
   "author": {
     "name": "Altumptic",
@@ -80,6 +80,10 @@
       "output": "release"
     },
     "asar": false,
+    "electronLanguages": ["en", "en-US", "uk", "pl", "ru", "zh-CN", "zh_CN"],
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
     "files": [
       "electron/**",
       "server/**",
@@ -91,7 +95,13 @@
       "!**/*.map",
       "!node_modules/cpu-features/**",
       "!node_modules/ssh2/lib/protocol/crypto/build/**",
-      "!node_modules/nan/**"
+      "!node_modules/nan/**",
+      "!node_modules/@fontsource-variable/**",
+      "!node_modules/@xterm/**",
+      "!node_modules/lucide-react/**",
+      "!node_modules/react/**",
+      "!node_modules/react-dom/**",
+      "!node_modules/scheduler/**"
     ],
     "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
     "win": {
@@ -104,7 +114,8 @@
       "legalTrademarks": "LemonSees by Altumptic"
     },
     "portable": {
-      "artifactName": "${productName}-${version}-portable.exe"
+      "artifactName": "${productName}-${version}-portable.exe",
+      "useZip": true
     },
     "nsis": {
       "artifactName": "${productName}-${version}-setup.exe",
@@ -123,7 +134,9 @@
       ],
       "icon": "buildResources/icon.png",
       "category": "public.app-category.developer-tools",
-      "identity": null
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
     },
     "dmg": {
       "artifactName": "${productName}-${version}-${arch}.dmg"

@@ -27,9 +27,13 @@ echo "@@END@@"`;
 
 const BSD_PS = "LC_ALL=C ps -axo user,pid,ppid,pcpu,pmem,etime,state,comm 2>/dev/null";
 
+// Порожній список означав би «процесів немає»: без прав кажемо прямо, чого бракує
+const WMI_DENIED = "Windows не дає цьому обліковому запису читати процеси та служби: потрібен адміністратор";
+
 const WINDOWS_PS = String.raw`
 $p='ProcessId','ParentProcessId','Name','KernelModeTime','UserModeTime','WorkingSetSize','CreationDate','SessionId'
 $a=@{}; Get-CimInstance Win32_Process -Property $p|ForEach-Object{$a[[int]$_.ProcessId]=[double]$_.KernelModeTime+[double]$_.UserModeTime}
+if(-not $a.Count){ '{"denied":true}'; return }
 $w=[Diagnostics.Stopwatch]::StartNew(); Start-Sleep -Milliseconds 1000
 $b=@(Get-CimInstance Win32_Process -Property $p); $dt=$w.Elapsed.TotalSeconds*1e7
 $m=[double](Get-CimInstance Win32_OperatingSystem -Property TotalVisibleMemorySize).TotalVisibleMemorySize*1024
@@ -92,6 +96,7 @@ export async function collectProcesses(conn) {
   let rows;
   if (os === "windows") {
     const d = await runPsJson(conn, WINDOWS_PS, { timeout: 60000 });
+    if (d.denied) throw new Error(WMI_DENIED);
     rows = arr(d.list).map((p) => ({ user: p.user || "", pid: p.pid, ppid: p.ppid, cpu: p.cpu || 0, mem: p.mem || 0, uptimeSec: p.up || 0, stat: p.ses === 0 ? "svc" : "R", comm: p.comm || "" }));
   } else if (os === "linux") rows = linuxProcesses((await conn.exec(LINUX_PS, { timeout: 30000 })).stdout);
   else {
@@ -152,6 +157,7 @@ const WINDOWS_PERSIST = String.raw`
 $o=[ordered]@{}
 $o.tasks=@(Get-ScheduledTask|Where-Object {$_.State -ne 'Disabled' -and $_.TaskPath -notlike '\Microsoft\*'}|ForEach-Object{ $t=$_; foreach($x in $t.Actions){ [ordered]@{source=$t.TaskPath+$t.TaskName;entry=((([string]$x.Execute)+' '+([string]$x.Arguments)).Trim()+' ['+[string]$t.Principal.UserId+']')} } })
 $sv=@(Get-CimInstance Win32_Service -Property Name,State,StartMode,PathName,StartName)
+if(-not $sv.Count){ '{"denied":true}'; return }
 $o.running=@($sv|Where-Object State -eq 'Running'|ForEach-Object Name)
 $o.enabled=@($sv|Where-Object StartMode -eq 'Auto'|ForEach-Object Name)
 # служби, чий файл лежить поза Windows і Program Files: варті уваги
@@ -177,6 +183,7 @@ export async function collectPersistence(conn) {
   let r;
   if (os === "windows") {
     const d = await runPsJson(conn, WINDOWS_PERSIST, { timeout: 90000 });
+    if (d.denied) throw new Error(WMI_DENIED);
     r = {
       cron: arr(d.tasks).map((x) => ({ source: cut(x.source, 200), entry: cut(x.entry) })),
       running: arr(d.running),

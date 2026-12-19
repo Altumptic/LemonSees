@@ -31,14 +31,17 @@ export function rawScript({ hours = 48, maxLines = 400000, files = "/var/log/aut
   ].join("\n");
 }
 
-/** macOS: unified log (потрібен адміністратор). BSD: /var/log/auth.log або authlog. */
+/**
+ * macOS: unified log (потрібен адміністратор). `--info` обов'язковий: sshd пише входи рівнем Info, а без нього `log show` їх мовчки
+ * пропускає, і справжня атака мала вигляд «тихо» (знайдено scripts/validate-ssh.mjs).
+ * BSD: /var/log/auth.log або authlog. */
 export function bsdAuthScript(os, { hours = 48, maxLines = 400000 } = {}) {
   const h = Math.max(1, Math.min(168, Math.floor(Number(hours)) || 48));
   const n = Math.max(1000, Math.min(1_000_000, Math.floor(Number(maxLines)) || 400000));
   const head = `${SH_PRELUDE}echo "@@NOW@@ $(date +%s) $(date +%z)"\n`;
   if (os === "darwin")
     return `${head}{ priv || id -Gn | grep -qw admin; } && echo "@@SRC@@ ok" || echo "@@SRC@@ denied"
-$S log show --style syslog --last ${h}h --predicate 'process == "sshd" OR process == "sshd-session" OR process == "sshd-auth"' 2>/dev/null | grep -aE '${AUTH_PATTERN}' | tail -n ${n}`;
+$S log show --info --style syslog --last ${h}h --predicate 'process == "sshd" OR process == "sshd-session" OR process == "sshd-auth"' 2>/dev/null | grep -aE '${AUTH_PATTERN}' | tail -n ${n}`;
   return `${head}F=/var/log/auth.log; [ -e "$F" ] || F=/var/log/authlog
 $S test -r "$F" && echo "@@SRC@@ ok" || echo "@@SRC@@ denied"
 $S tail -n ${n} "$F" 2>/dev/null | grep -aE '${AUTH_PATTERN}'`;

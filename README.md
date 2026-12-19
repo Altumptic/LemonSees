@@ -139,8 +139,8 @@ FIM drift, Wazuh data and agents — all generated locally; demo IPs come from d
 | Platform | Get it | Notes |
 |---|---|---|
 | **Windows** | `LemonSees-<v>-setup.exe` (installer), `-portable.exe` or `.zip` | The portable build needs no installer and no admin rights. Data in `LemonSees-data/` next to the exe. Not Authenticode-signed — [verify](docs/security/VERIFY.md). |
-| **macOS** | `LemonSees-<v>-arm64.dmg` / `-x64.dmg` (or `.zip`) | Unsigned and not notarized: right-click → Open, after verifying checksums/Sigstore. |
-| **Linux** | `LemonSees-<v>-x86_64.AppImage`, `.deb` or `.tar.gz` | `chmod +x` and run. Create `LemonSees-data/` next to it for fully portable mode. |
+| **macOS** | `LemonSees-<v>-arm64.dmg` / `-x64.dmg` (or `.zip`) | No Apple certificate, so macOS blocks the first start. [Verify](docs/security/VERIFY.md) the file, open it once, then *System Settings → Privacy & Security → Open Anyway*. |
+| **Linux** | `LemonSees-<v>-x86_64.AppImage`, `.deb` or `.tar.gz` | On Ubuntu 24.04 and later prefer the `.deb`: it sets up the browser sandbox, while the AppImage has to start without it there. AppImage: `chmod +x` and run; create `LemonSees-data/` next to it for fully portable mode. Archive: first `sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox`. |
 | **Web** | `LemonSees-<v>-web.tar.gz` or `git clone` | Node.js 22.12+: `npm ci && npm run build && npm start` → <http://127.0.0.1:5199> |
 | **Docker** | `docker build -t lemonsees .` | See below. |
 

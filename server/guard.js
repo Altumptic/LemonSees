@@ -61,7 +61,8 @@ export function createGuard({ bindHost }) {
 export function buildCsp(distDir) {
   let hashes = [];
   try {
-    const html = fs.readFileSync(path.join(distDir, "index.html"), "utf8");
+    // Браузер спершу зводить CRLF до LF і лише тоді рахує хеш: збірка на Windows має CRLF, і без цього власний скрипт теми блокувався
+    const html = fs.readFileSync(path.join(distDir, "index.html"), "utf8").replace(/\r\n?/g, "\n");
     hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${crypto.createHash("sha256").update(m[1]).digest("base64")}'`);
   } catch {
     /* фронт не зібрано — двигун працює лише як API */

@@ -56,7 +56,7 @@ function Popover({
     };
   }, [open]);
   return (
-    <div ref={ref} className="no-drag relative">
+    <div ref={ref} className="no-drag relative min-w-0">
       {trigger(open, () => setOpen((v) => !v))}
       {open && (
         <div
@@ -107,7 +107,7 @@ function Crumb({ children, open, onClick, strong }: { children: ReactNode; open?
   return (
     <button
       onClick={onClick}
-      className={`inline-flex min-w-0 items-center gap-1 rounded-lg px-2 py-1.5 transition-colors hover:bg-[var(--hover)] ${
+      className={`inline-flex max-w-full min-w-0 items-center gap-1 rounded-lg px-2 py-1.5 transition-colors hover:bg-[var(--hover)] ${
         strong ? "font-medium text-[var(--fg-display)]" : "text-muted-foreground hover:text-foreground"
       } ${open ? "bg-[var(--hover)]" : ""}`}
     >
@@ -121,7 +121,7 @@ function Breadcrumbs({ section, tab }: { section: Section; tab: Tab }) {
   const { t } = useI18n();
   return (
     <nav aria-label="Breadcrumb" className="flex min-w-0 items-center text-[14.5px]">
-      <span className="hidden lg:contents">
+      <span className="hidden 2xl:contents">
         <Popover trigger={(o, toggle) => <Crumb open={o} onClick={toggle}>{t(section.group)}</Crumb>}>
           {(close) =>
             GROUPS.map((g) => (
@@ -138,6 +138,8 @@ function Breadcrumbs({ section, tab }: { section: Section; tab: Tab }) {
         </Popover>
         <span className="px-0.5 text-[var(--hairline-strong)]">/</span>
       </span>
+      {/* Поруч із бічною панеллю місця мало: лишається назва вкладки, розділ і так виділено ліворуч */}
+      <span className={section.tabs.length > 1 ? "contents lg:max-xl:hidden" : "contents"}>
       <Popover
         width={300}
         trigger={(o, toggle) => (
@@ -154,9 +156,10 @@ function Breadcrumbs({ section, tab }: { section: Section; tab: Tab }) {
           ))
         }
       </Popover>
+      </span>
       {section.tabs.length > 1 && (
         <>
-          <span className="hidden px-0.5 text-[var(--hairline-strong)] sm:inline">/</span>
+          <span className="hidden px-0.5 text-[var(--hairline-strong)] sm:inline lg:max-xl:hidden">/</span>
           <span className="hidden min-w-0 sm:contents">
             <Popover trigger={(o, toggle) => <Crumb open={o} onClick={toggle} strong>{t(tab.label)}</Crumb>}>
               {(close) =>
@@ -216,7 +219,7 @@ function HostSwitcher() {
                 <span className="block truncate font-medium">{h.name}</span>
                 <span className="mono block truncate text-[12px] text-muted-foreground">{h.host}</span>
               </span>
-              {h.metrics && <span className="num shrink-0 text-[12px] text-muted-foreground">CPU {Math.round(h.metrics.cpu)}%</span>}
+              {typeof h.metrics?.cpu === "number" && <span className="num shrink-0 text-[12px] text-muted-foreground">CPU {Math.round(h.metrics.cpu)}%</span>}
               {active?.id === h.id && <Check className="h-4 w-4 shrink-0 text-[var(--primary)]" />}
             </button>
           ))}
@@ -453,7 +456,7 @@ export default function Topbar({
 
       <Breadcrumbs section={section} tab={tab} />
 
-      <div className="no-drag ml-auto flex items-center gap-1.5">
+      <div className="no-drag ml-auto flex shrink-0 items-center gap-1.5">
         {demo ? (
           <button
             onClick={() => set({ demo: false })}

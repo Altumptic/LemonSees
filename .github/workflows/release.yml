@@ -13,6 +13,8 @@ permissions:
 jobs:
   gate:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -27,6 +29,8 @@ jobs:
         run: |
           V=$(node -p "require('./package.json').version")
           [ "$GITHUB_REF_NAME" = "v$V" ] || { echo "tag $GITHUB_REF_NAME != package.json v$V"; exit 1; }
+      - id: version
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Critical CVEs block the release
         run: npm audit --audit-level=critical
       - run: npm run typecheck
@@ -105,8 +109,15 @@ jobs:
             LemonSees-*-web.tar.gz
             LemonSees-*-sbom.cdx.json
 
+  # A build that does not install, start, keep its data and shut down cleanly is not published
+  install:
+    needs: [gate, desktop]
+    uses: ./.github/workflows/installers.yml
+    with:
+      version: ${{ needs.gate.outputs.version }}
+
   publish:
-    needs: [desktop, web]
+    needs: [desktop, web, install]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:

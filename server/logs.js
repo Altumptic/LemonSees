@@ -42,7 +42,7 @@ export async function tailLog(conn, path, lines) {
   }
   if (path === "journal") {
     if (os !== "linux" && os !== "darwin") throw new Error("На цій ОС немає системного журналу journald: вибери файл у /var/log");
-    const cmd = os === "linux" ? `$S journalctl -n ${n} --no-pager -o short-iso 2>&1` : `$S log show --style syslog --last 15m 2>&1 | tail -n ${n}`;
+    const cmd = os === "linux" ? `$S journalctl -n ${n} --no-pager -o short-iso 2>&1` : `$S log show --info --style syslog --last 15m 2>&1 | tail -n ${n}`;
     const r = await conn.exec(`${SH_PRELUDE}{ priv || id -Gn | grep -qwE '${os === "linux" ? "adm|systemd-journal|wheel" : "admin"}'; } && echo ok || echo denied\n${cmd}`, { timeout: 60000 });
     const out = r.stdout.split("\n");
     return { path, readable: out[0] === "ok", lines: out.slice(1) };
@@ -69,7 +69,7 @@ export async function fetchRuleLines(conn, rule) {
   const head = `${SH_PRELUDE}echo "@@NOW@@ $(date +%s) $(date +%z)"\n`;
   let body;
   if (rule.source === "file") body = `$S test -r ${q(rule.path)} && echo "@@SRC@@ ok" || echo "@@SRC@@ denied"\n$S timeout 15 tail -n 100000 ${q(rule.path)} 2>/dev/null`;
-  else if (os === "darwin") body = `{ priv || id -Gn | grep -qw admin; } && echo "@@SRC@@ ok" || echo "@@SRC@@ denied"\n$S log show --style syslog --last ${rule.windowMin}m 2>/dev/null | tail -n 200000`;
+  else if (os === "darwin") body = `{ priv || id -Gn | grep -qw admin; } && echo "@@SRC@@ ok" || echo "@@SRC@@ denied"\n$S log show --info --style syslog --last ${rule.windowMin}m 2>/dev/null | tail -n 200000`;
   else if (isBsd(os)) body = `$S test -r /var/log/messages && echo "@@SRC@@ ok" || echo "@@SRC@@ denied"\nfor f in /var/log/messages /var/log/auth.log /var/log/authlog; do $S tail -n 50000 "$f" 2>/dev/null; done`;
   else {
     // Alpine та інші системи без systemd: звичайні файли syslog

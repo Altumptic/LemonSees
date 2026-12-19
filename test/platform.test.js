@@ -276,3 +276,45 @@ test("scripts are bounded", () => {
   assert.match(usageScript("ab", "freebsd"), /tail -n 200000/);
   assert.match(windowsUsageScript("ab"), /-MaxEvents 200000/);
 });
+
+test("macOS: every reader of the unified log asks for Info messages, where sshd writes logins", async () => {
+  const fs = await import("node:fs");
+  for (const f of ["threats.js", "logs.js", "hygiene.js"]) {
+    const src = fs.readFileSync(new URL(`../server/${f}`, import.meta.url), "utf8");
+    for (const m of src.matchAll(/\$S log show (\S+)/g)) assert.equal(m[1], "--info", f);
+  }
+  assert.match(bsdAuthScript("darwin"), /log show --info /);
+});
+
+test("posixCommand: one line, no character that zsh, fish or csh reads in its own way, and sh gets the exact script", async () => {
+  const { posixCommand } = await import("../server/platform.js");
+  const { spawnSync } = await import("node:child_process");
+  const script = "a='it'\\''s'; printf '%s|' \"$a\" \"!x\" 'back\\\\slash' 'Київ' \"$(echo `echo in`)\" '100%'\nfor f in /no/such/*; do echo \"$f\"; done\ncat";
+  const c = posixCommand(script);
+  const inner = /^exec \/bin\/sh -c 'eval "\$\(printf %b "([^"]*)"\)"'$/.exec(c)?.[1];
+  assert.match(inner ?? "'", /^(?:[A-Za-z0-9 _.\/:=-]|\\0[0-7]{3})*$/);
+  const sh = process.platform === "win32" ? "C:/Program Files/Git/bin/sh.exe" : "/bin/sh";
+  const run = (s) => spawnSync(sh, ["-s"], { input: s, encoding: "utf8" });
+  if (process.platform !== "win32") {
+    const r = spawnSync(sh, ["-c", c], { input: "stdin stays free", encoding: "utf8" });
+    assert.equal(r.stdout, "it's|!x|back\\\\slash|Київ|in|100%|/no/such/*\nstdin stays free");
+  } else if (run("echo 1").status === 0) {
+    const r = run(c.replace("exec /bin/sh -c", "sh -c") + "\n");
+    assert.match(r.stdout, /^it's\|!x\|back\\\\slash\|Київ\|in\|100%\|\/no\/such\/\*\n/);
+  }
+});
+
+test("PowerShell input is one line and stays open: an EOF stalls the neighbouring command on Windows OpenSSH", async () => {
+  let seen;
+  const conn = { async exec(command, opts) { seen = { command, opts }; return { stdout: "{}", stderr: "", code: 0 }; } };
+  await runPsJson(conn, "'a'\n'b'");
+  assert.equal(seen.opts.keepStdin, true);
+  assert.match(seen.opts.stdin, /^[A-Za-z0-9+/=]+\n$/);
+  const boot = Buffer.from(seen.command.split(" ").pop(), "base64").toString("utf16le");
+  assert.ok(boot.includes("[Console]::In.ReadLine()") && !boot.includes("ReadToEnd"));
+});
+
+test("an empty port list is unknown, not zero open ports", () => {
+  for (const name of ["linux", "darwin", "freebsd"]) assert.equal(_test.unixFacts("@@KV@@\n@@SSHD@@\nSOURCE none\n@@PORTS@@\n@@END@@\n", name).ports, null);
+  assert.equal(_test.windowsFacts({ ports: [] }).ports, null);
+});

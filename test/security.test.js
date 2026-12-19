@@ -139,3 +139,13 @@ test("FIM detects modified, added and missing files against the baseline", async
   assert.deepEqual(st, { "/etc/a": "modified", "/etc/c": "added", "/etc/b": "missing" });
   assert.equal(r.changed, 3);
 });
+
+test("agent: the push address cannot run a command on the host, in either way of installing", async () => {
+  const { installCommand } = await import("../server/agent.js");
+  const confOf = (pushUrl) => Buffer.from(/echo '([^']+)' \| base64 -d > \S+agent\.conf/.exec(installCommand({ interval: 30, pushUrl, token: "ab" }))[1], "base64").toString();
+  for (const bad of ["https://x/$(id)", "https://x/`id`", 'https://x/";id;"', "https://x/';id;'", "https://x/\nid", "https://x/a b", "https://x/\\", "https://x|id", "file:///etc/passwd", "-k https://x"])
+    assert.throws(() => installCommand({ interval: 30, pushUrl: bad, token: "ab" }), /push/, bad);
+  for (const good of ["https://soc.example.com/api/agent/ingest", "http://10.0.0.5:5199/api/agent/ingest", "https://[fd00::1]:5199/api/agent/ingest?a=1&b=2"])
+    assert.ok(confOf(good).includes(`PUSH_URL='${good}'`), good);
+  assert.ok(confOf("").includes("PUSH_URL=''"));
+});

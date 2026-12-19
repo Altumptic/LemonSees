@@ -29,6 +29,16 @@ test("script-src allows only 'self' and the hash of the single inline script", (
   assert.match(s, /^script-src 'self' 'sha256-[A-Za-z0-9+/]+=*'$/);
 });
 
+test("a page built on Windows (CRLF) gets the same script hash as the browser computes", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ls-csp-crlf-"));
+  const body = "\nvar a = 1;\nvar b = 2;\n";
+  const hash = (text) => {
+    fs.writeFileSync(path.join(dir, "index.html"), `<html><script>${text}</script></html>`);
+    return directive(buildCsp(dir)(req), "script-src");
+  };
+  assert.equal(hash(body.replaceAll("\n", "\r\n")), hash(body));
+});
+
 test("the rest of the policy stays locked down", () => {
   const p = csp(req, "x");
   for (const d of ["default-src 'self'", "object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'self'", "require-trusted-types-for 'script'", "trusted-types 'none'"]) assert.ok(p.includes(d), d);

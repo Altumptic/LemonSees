@@ -363,13 +363,14 @@ function useFleetHistory(hosts: HostState[]) {
   return hist;
 }
 
-function hostRisk(h: { status: string; metrics: { cpu: number; memPct: number; diskPct: number } | null }): number {
+function hostRisk(h: { status: string; metrics: { cpu: number | null; memPct: number; diskPct: number } | null }): number {
   let r = 0;
   if (h.status !== "online") return 70;
   const m = h.metrics;
   if (!m) return 20;
-  if (m.cpu >= 90) r += 30;
-  else if (m.cpu >= 75) r += 15;
+  const cpu = m.cpu ?? 0;
+  if (cpu >= 90) r += 30;
+  else if (cpu >= 75) r += 15;
   if (m.memPct >= 90) r += 30;
   else if (m.memPct >= 80) r += 15;
   if (m.diskPct >= 85) r += 25;
