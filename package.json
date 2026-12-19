@@ -1,10 +1,10 @@
 {
   "name": "lemonsees",
-  "version": "3.9.0-rc.1",
+  "version": "3.9.0-rc.2",
   "description": "LemonSees by Altumptic — agentless SOC platform over SSH: SIEM, EDR, FIM, NDR, MITRE ATT&CK, SOAR, GRC, Wazuh/Datadog integrations, optional agents, proxy/Tor routing with kill switch and encrypted secrets. Web app or portable desktop app for Windows and Linux.",
   "author": {
     "name": "Altumptic",
-    "email": "security@altumptic.com",
+    "email": "altumptic@gmail.com",
     "url": "https://altumptic.com"
   },
   "license": "MIT",
@@ -84,9 +84,10 @@
       "runAsNode": false,
       "enableNodeOptionsEnvironmentVariable": false,
       "enableNodeCliInspectArguments": false,
+      "grantFileProtocolExtraPrivileges": false,
       "resetAdHocDarwinSignature": true
     },
-    "electronLanguages": ["en", "en-US", "uk", "pl", "ru", "zh-CN", "zh_CN"],
+    "electronLanguages": ["en", "en-US", "uk", "pl", "de", "fr", "ru", "zh-CN", "zh_CN"],
     "toolsets": {
       "appimage": "1.0.3"
     },
@@ -155,7 +156,7 @@
       ],
       "icon": "buildResources/icon.png",
       "category": "Network",
-      "maintainer": "Altumptic <security@altumptic.com>",
+      "maintainer": "Altumptic <altumptic@gmail.com>",
       "vendor": "Altumptic",
       "synopsis": "Agentless SOC platform",
       "executableName": "lemonsees"

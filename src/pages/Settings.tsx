@@ -264,6 +264,7 @@ export default function SettingsPage() {
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
+            <Toggle label={t("Режим приватності")} desc={t("Ховає IP, імена хостів і користувачів на екрані та розмиває термінал: для скриншотів. Лише відображення: текст лишається на сторінці й у копіюванні.")} on={settings.privacyMode} onChange={(v) => set({ privacyMode: v })} />
             <Toggle label={t("Підтверджувати небезпечне")} desc={t("Питати перед видаленням і зупинкою.")} on={settings.confirmDestructive} onChange={(v) => set({ confirmDestructive: v })} />
             <Toggle label={t("Сповіщення про інциденти")} desc={t("Системне сповіщення, коли зʼявляється новий критичний інцидент.")} on={settings.notify} onChange={(v) => set({ notify: v })} />
           </div>

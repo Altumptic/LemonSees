@@ -1,0 +1,14 @@
+# Override (on top of docker-compose.tor.yml): the engine container is attached ONLY to an internal network that
+# contains nothing but the Tor sidecar. It has no route to the internet and no published port, so even a bug in
+# the application-level kill switch cannot leak: the only way out is the Tor SOCKS port.
+# Consequence: the UI is reachable only through the onion address (or `docker compose exec`). Needs Compose 2.24+ (`!reset`).
+#   docker compose -f docker-compose.yml -f docker-compose.tor.yml -f docker-compose.tor-strict.yml up -d --build
+services:
+  lemonsees:
+    networks: [torside]
+    ports: !reset []
+  tor:
+    networks: [default, torside]
+networks:
+  torside:
+    internal: true

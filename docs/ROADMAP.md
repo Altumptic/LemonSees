@@ -53,10 +53,12 @@ Principles: agentless first, local-first, no telemetry, calm UI, privacy by defa
 - **Command line** `lemonsees` with status, hosts, incidents, check, rules and audit.
 - **Rules as files** (YAML), three built-in sets (web servers, `sudo`, auditd) and a documented subset of Sigma
   ([details](features/rules.md)).
-- **Packages:** Docker image on GitHub Container Registry; Homebrew cask and AUR build file in this repository.
+- **Packages:** Docker image on GitHub Container Registry; Homebrew cask, AUR build file and Scoop manifest in this repository.
 - **Trust in the build:** reproducible analysis core with its hash in each release, GitHub Actions pinned by commit, no dependency
   install scripts, Electron fuses.
 - **Validation on eight distributions** over SSH with real failed logins ([VALIDATION.md](VALIDATION.md)).
+- **Integrations** with ntfy and Matrix, and a complete Wazuh reader; **privacy mode** for screenshots; separate Tor circuits and a
+  strict Tor setup; guides for [web deployment](deploy/WEB.md) and [installation](INSTALL.md).
 - **German and French**, partial; Discussions and starter labels on GitHub.
 
 ## Next (M2): validation on production servers

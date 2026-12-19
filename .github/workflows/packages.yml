@@ -1,6 +1,6 @@
 name: Packages
 
-# The Homebrew cask and the AUR package in this repository really install and start the published release.
+# The Homebrew cask, the AUR package and the Scoop manifest in this repository really install and start the published release.
 on:
   pull_request:
     paths: ["Casks/**", "packaging/**", "scripts/gen-packages.mjs", "scripts/smoke-desktop.mjs", ".github/workflows/packages.yml"]
@@ -50,3 +50,29 @@ jobs:
             cd /home/u/run && sudo -u u xvfb-run -a dbus-run-session -- node scripts/smoke-desktop.mjs aur "$V" /home/u/.config/lemonsees/config lemonsees
             pacman -R --noconfirm lemonsees-bin
           '
+
+  scoop:
+    name: Scoop on Windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Install and start every manifest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Invoke-RestMethod https://get.scoop.sh -OutFile "$env:RUNNER_TEMP/scoop.ps1"
+          & "$env:RUNNER_TEMP/scoop.ps1" -RunAsAdmin
+          $env:PATH = "$HOME/scoop/shims;$env:PATH"
+          $failed = 0
+          foreach ($f in Get-ChildItem packaging/scoop/*.json) {
+            $v = (Get-Content $f | ConvertFrom-Json).version
+            scoop install $f.FullName
+            node scripts/smoke-desktop.mjs $f.BaseName $v "$env:APPDATA/LemonSees/config" "$HOME/scoop/apps/$($f.BaseName)/current/LemonSees.exe"
+            if ($LASTEXITCODE) { $failed = 1 }
+            scoop uninstall $f.BaseName
+          }
+          exit $failed

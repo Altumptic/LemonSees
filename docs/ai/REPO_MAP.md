@@ -8,7 +8,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `.github/workflows/codeql.yml` |  |
 | `.github/workflows/datadog-synthetics.yml` | This workflow will trigger Datadog Synthetic tests within your Datadog organisation |
 | `.github/workflows/installers.yml` | Installs every desktop build on a clean machine, starts it, restarts it and removes it (scripts/smoke-desktop.mjs). |
-| `.github/workflows/packages.yml` | The Homebrew cask and the AUR package in this repository really install and start the published release. |
+| `.github/workflows/packages.yml` | The Homebrew cask, the AUR package and the Scoop manifest in this repository really install and start the published release. |
 | `.github/workflows/release.yml` | Тег v* → портативні збірки Windows/Linux + веб-архів, а також докази автентичності (Altumptic PSB §3): |
 | `AGENTS.md` | AGENTS.md — LemonSees (read this first, then stop exploring) |
 | `CHANGELOG.md` | Changelog |
@@ -33,6 +33,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `core/lemonsees-wasm/src/lib.rs` | WebAssembly-обгортка над `lemonsees-core`. |
 | `docs/ARCHITECTURE.md` | Architecture |
 | `docs/DEVELOPMENT.md` | Development |
+| `docs/INSTALL.md` | Install LemonSees |
 | `docs/PERFORMANCE.md` | Performance (measured, reproducible) |
 | `docs/README.md` | LemonSees documentation |
 | `docs/RELEASE.md` | Release process |
@@ -45,7 +46,10 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `docs/compliance/ISO27001.md` | ISO/IEC 27001:2022 Annex A: alignment table |
 | `docs/compliance/NIS2.md` | NIS2 (Directive (EU) 2022/2555): what LemonSees can support |
 | `docs/compliance/README.md` | Standards and regulations: where LemonSees stands |
+| `docs/compliance/SOURCES.md` | Sources used by the compliance pages |
 | `docs/compliance/STRATA.md` | Strata 1.1: where LemonSees stands |
+| `docs/deploy/WEB.md` | Deploying LemonSees in web mode |
+| `docs/features/integrations.md` | Integrations |
 | `docs/features/rules.md` | Detection rules and rule files |
 | `docs/features/ssh-hygiene.md` | SSH hygiene across the fleet |
 | `docs/legal/PRIVACY.md` | Privacy |
@@ -53,7 +57,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `docs/security/RELEASE-NOTES-FOOTER.md` | ## Verify this release |
 | `docs/security/SECURITY-NOTES.md` | LemonSees — Security design notes |
 | `docs/security/THREAT-MODEL.md` | LemonSees — Threat model (short) |
-| `docs/security/TOR.md` | Tor and concealment |
+| `docs/security/TOR.md` | Tor, concealment and network privacy |
 | `docs/security/VERIFY.md` | Verify a LemonSees release |
 | `electron/main.js` | LemonSees by Altumptic — десктопна SOC-оболонка для Windows і Linux. |
 | `package.json` |  |
@@ -62,7 +66,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `scripts/check-version.mjs` | Strata 1.1: one version number across tag, package, lockfile and changelog; the build fails if they differ. |
 | `scripts/ci-sshd.ps1` | Prepares OpenSSH Server and two accounts on a THROW-AWAY Windows CI machine for scripts/validate-ssh.mjs. |
 | `scripts/ci-sshd.sh` | Prepares sshd and two accounts on a THROW-AWAY Linux or macOS CI machine for scripts/validate-ssh.mjs. |
-| `scripts/gen-packages.mjs` | Homebrew cask і AUR PKGBUILD для опублікованого релізу: node scripts/gen-packages.mjs v3.9.0-rc.1 |
+| `scripts/gen-packages.mjs` | Homebrew cask, AUR PKGBUILD і маніфест Scoop для опублікованого релізу: node scripts/gen-packages.mjs v3.9.0-rc.1 |
 | `scripts/gen-repo-map.mjs` | Генерує docs/ai/REPO_MAP.md: файл → однорядковий опис (перший коментар/doc-рядок) + розмір. |
 | `scripts/gen-third-party.mjs` | Перелік сторонніх ліцензій. |
 | `scripts/promo-overlay.js` | Оверлей «режисера» для промо-ролику LemonSees by Altumptic. |
@@ -70,6 +74,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `scripts/render.cjs` | LemonSees by Altumptic — генератор графіки через офскрін-рендер Electron. |
 | `scripts/smoke-desktop.mjs` | Starts an INSTALLED desktop build the way a user does and checks that it really works: the window draws, the engine and |
 | `scripts/smoke-docker.sh` | Starts the Docker image the way docker-compose.yml does (read-only, no capabilities) and checks that it works. |
+| `scripts/smoke-tor.sh` | Starts the strict Tor setup from the compose files and checks that the engine has no way out except the Tor container. |
 | `scripts/validate-distros.mjs` | The whole engine against a real sshd on one Linux distribution, over the network, with real failed logins. |
 | `scripts/validate-host.mjs` | Runs the REAL collectors against a real system and compares their answers with independent sources. No SSH and no mocks: |
 | `scripts/validate-ssh.mjs` | End-to-end validation: the real engine, a real sshd, real failed logins. Nothing is mocked. |
@@ -127,6 +132,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/components/Brand.tsx` | Знак LemonSees (by Altumptic): лимон-«око» на глиняному тлі. |
 | `src/components/CommandPalette.tsx` |  |
 | `src/components/PickFile.tsx` | Кнопка, що відкриває вибір файлу й віддає його текст. Завеликий файл не читається. |
+| `src/components/PrivacyMask.tsx` | Вмикає режим приватності: поки він увімкнений, маскує на екрані імена, адреси й користувачів хостів та IP-адреси. |
 | `src/components/RuleImport.tsx` | Вбудовані набори локалізовано тут; невідомий набір показує англійський текст із файлу. |
 | `src/components/SshConfigImport.tsx` | Причини й попередження приходять із сервера англійською: тут вони відповідають локалізованим рядкам. |
 | `src/components/Topbar.tsx` | Верхня панель: клікабельні хлібні крихти з меню, перемикач хоста, тривоги, |
@@ -142,6 +148,9 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/lib/health.ts` | Назва активної тривоги про стан хоста: "disk:/data" → «Диск /data». |
 | `src/lib/i18n.ts` | Легка i18n: ключ — український рядок, словники — переклади. |
 | `src/lib/intent.ts` | Наміри через хеш: #/infra/hosts?new — сторінка відкриває форму створення. |
+| `src/lib/redact.ts` | Режим приватності: приховує IP, імена хостів і користувачів на екрані (display-only). DOM не змінюється: |
+| `src/lib/redactCore.d.ts` |  |
+| `src/lib/redactCore.js` | Режим приватності для скриншотів: чиста логіка пошуку чутливих фрагментів у тексті (без DOM, тестується в Node). |
 | `src/lib/settings.ts` |  |
 | `src/lib/types.ts` | Пороги сповіщень про стан; 0 — перевірку вимкнено. У хоста — лише поля, що відрізняються від загальних. |
 | `src/lib/worldDots.ts` | Згенеровано scripts/world-dots.mjs — не редагувати вручну. |
@@ -192,6 +201,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/cli.test.js` |  |
 | `test/core.test.js` | Тести Rust-ядра (WASM) та його інтеграції. Якщо .wasm не зібрано (npm run build:core) — тести ядра пропускаються, |
 | `test/csp.test.js` | CSP (PSB §5.1): жодного 'unsafe-inline' ні для скриптів, ні для стилів; nonce для стилів випадковий на кожну відповідь. |
+| `test/deploy.test.js` | Web deployment: invariants of the Dockerfile, docker-compose.yml, the release workflow and docs/deploy/WEB.md, |
 | `test/erase.test.js` | «Стерти всі дані» (CRA Annex I 2(m), GDPR ст. 17) і видалення старих закритих інцидентів (GDPR ст. 5(1)(e)). |
 | `test/hardening.test.js` | Регресійні тести на виправлення з аналізу CodeQL (chore/security-triage). |
 | `test/hygiene-alerts-e2e.test.js` | Наскрізно: скан → порівняння з попереднім → інциденти, з планувальником. Справжнє Rust-ядро, фейковий SSH-хост, фейковий Express. |
@@ -199,7 +209,9 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/hygiene.test.js` | SSH-гігієна: серверна частина (docs/features/ssh-hygiene.md). Тести ядра, що потребують .wasm, пропускаються без нього. |
 | `test/hygienealerts.test.js` | Сповіщення про зміни SSH-гігієни: що вважається зміною, яка серйозність, і головне: коли порівнювати НЕ можна. |
 | `test/hygieneextra.test.js` | SSH-гігієна: блоки Match, центри сертифікації, власні файли ключів, історія та імпорт списку очікуваних ключів. |
+| `test/integrations.test.js` | Інтеграції: Wazuh (вхідна, лише читання), ntfy і Matrix (вихідні). Усе проти локального mock-сервера (node:http/https). |
 | `test/platform.test.js` | Різні ОС: гарантія «лише читання» для ВСІХ скриптів, розбір виводу, чесне «невідомо». Справжні системи перевіряє scripts/validate-host.mjs. |
+| `test/redact.test.js` | Режим приватності: чиста логіка пошуку чутливих фрагментів (src/lib/redactCore.js). |
 | `test/reliability.test.js` | Надійність даних аналітика: атомарний запис, відновлення з попередньої копії, ключ сховища, повна копія; сповіщення про стан і історія. |
 | `test/rulefile.test.js` | Правила у файлах: експорт і повторний імпорт, вбудовані набори, підмножина Sigma та нові формати часу. |
 | `test/rules-api.test.js` | Правила через справжній двигун: набір, імпорт файлу, повтор, експорт; і командний рядок поверх того самого API. |
@@ -210,5 +222,8 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/suspects.test.js` | Підозрілі входи: серйозність, дедуплікація, збір журналу (одне джерело), наскрізно через ядро. |
 | `test/terminal.test.js` | Термінал (/ws/term): завеликий кадр чи порушення протоколу не повинні зупиняти двигун. |
 | `test/tls.test.js` | HTTPS-режим: самопідписаний сертифікат має бути SHA-256 / RSA-2048, з SAN і чесним терміном дії (PSB §2.1). |
+| `test/tor-deploy.test.js` | Статична перевірка Tor-розгортання: torrc, compose-файли, entrypoint. Контейнерів тут не запускаємо. |
+| `test/tor-privacy.test.js` | Tor / проксі: ніщо не йде напряму, ім'я резолвить проксі, окреме коло на ціль, відбиток двигуна. |
 | `test/updates.test.js` | Ручна перевірка оновлень: порівняння версій за SemVer і вибір релізу за каналом (PSB versioning §2). |
 | `test/version.test.js` | PSB versioning §1.4: одна правда про версію; `--version` друкує номер і коміт і нічого не створює й не запускає. |
+| `test/workflows.test.js` | Ланцюг постачання: кожна стороння дія закріплена повним SHA, а скрипти встановлення залежностей у збірці не запускаються. |

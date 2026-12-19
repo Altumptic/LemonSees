@@ -62,7 +62,7 @@ test("the served page carries the same nonce as its header, and a different one 
   });
   try {
     let ok = false;
-    for (let i = 0; i < 50 && !ok; i++) {
+    for (let i = 0; i < 200 && !ok; i++) {
       await new Promise((r) => setTimeout(r, 200));
       ok = await fetch(`http://127.0.0.1:${port}/api/info`).then((r) => r.status > 0, () => false);
     }

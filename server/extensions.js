@@ -14,10 +14,10 @@ import {
   saveAgents,
   sanitizeIncident,
 } from "./config.js";
-import { setNetConfig, egressCheck, getNetConfig, proxyEnabled } from "./netproxy.js";
+import { setNetConfig, egressCheck, getNetConfig, proxyEnabled, parseEnvProxy, lockNetwork } from "./netproxy.js";
 import { vaultInfo, encryptBackup, decryptBackup } from "./vault.js";
 import { GEO_PROVIDER } from "./geoip.js";
-import { CATALOG, sanitizeIntegration, dispatch, wazuhPull } from "./integrations.js";
+import { CATALOG, sanitizeIntegration, dispatch, wazuhPull, integrationDestinations } from "./integrations.js";
 import { AGENT_VERSION, checkPushUrl, installCommand, uninstallCommand, statusCommand, parseStatus, newAgentToken, sanitizeSample } from "./agent.js";
 import { authEnabled } from "./auth.js";
 import { osOf } from "./platform.js";
@@ -49,11 +49,14 @@ export const RULE_PRESETS = [
   { name: "Windows: аварійне перезавантаження", source: "eventlog", path: "System", pattern: "EventID=(41|1001|6008) ", threshold: 1, windowMin: 60, severity: "medium", technique: "T1529", category: "downtime" },
 ];
 
+/** Без невидимих символів і символів зміни напрямку: назва з чужого файлу правил має читатися так, як записана. */
+const visible = (s) => String(s || "").replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, "").trim();
+
 function sanitizeRule(r, existing) {
   const sev = ["critical", "high", "medium", "low", "info"];
   const rule = {
     id: existing?.id ?? r.id ?? "rule_" + crypto.randomBytes(4).toString("hex"),
-    name: String(r.name || "").trim().slice(0, 120),
+    name: visible(r.name).slice(0, 120),
     enabled: r.enabled !== false,
     source: ["journal", "file", "eventlog"].includes(r.source) ? r.source : "journal",
     path: String(r.path || "").trim().slice(0, 300),
@@ -64,7 +67,7 @@ function sanitizeRule(r, existing) {
     groupBy: ["none", "ip", "user"].includes(r.groupBy) ? r.groupBy : "none",
     severity: sev.includes(r.severity) ? r.severity : "medium",
     technique: String(r.technique || "").trim().slice(0, 16),
-    category: String(r.category || "").trim().slice(0, 60),
+    category: visible(r.category).slice(0, 60),
     hosts: Array.isArray(r.hosts) ? r.hosts.map(String) : [],
     lastHit: existing?.lastHit ?? null,
   };
@@ -119,8 +122,12 @@ export async function ruleCount(conn, rule) {
 
 export function mountExtensions(app, ctx) {
   // ctx: { hosts(), conns, addIncident(inc), audit(action,target,meta), saveHosts(), onAuth? }
+  // LEMONSEES_SOCKS5=host:port (Docker/Tor): проксі + kill switch задає середовище, з UI чи API це не послабити.
+  // Некоректне значення кидає виняток: двигун не стартує без захисту, який оператор просив.
+  const envProxy = parseEnvProxy();
   let network = loadNetwork();
-  setNetConfig(network);
+  setNetConfig(lockNetwork(network, envProxy));
+  if (envProxy) ctx.audit?.("network.env", `socks5://${envProxy.host}:${envProxy.port}`, { killSwitch: true });
   let integrations = loadIntegrations();
   let rules = loadRules();
   let agents = loadAgents(); // hostId -> {mode, token, interval, pushUrl, installedAt}
@@ -136,14 +143,16 @@ export function mountExtensions(app, ctx) {
 
   /* ----- Мережа та безпека ----- */
 
-  app.get("/api/network", (req, res) => res.json(publicNetwork(network)));
+  app.get("/api/network", (req, res) => res.json(publicNetwork(lockNetwork(network, envProxy))));
   app.put("/api/network", (req, res) => {
     try {
-      network = saveNetwork(req.body || {}, network);
-      setNetConfig(network);
+      // під замком середовища на диск іде лише те, що аналітик може змінювати; заблоковані поля лишаються як є
+      const body = envProxy ? { ...(req.body || {}), proxy: network.proxy, applySsh: network.applySsh, applyOutbound: network.applyOutbound, killSwitch: network.killSwitch, remoteDns: network.remoteDns } : req.body || {};
+      network = saveNetwork(body, network);
+      setNetConfig(lockNetwork(network, envProxy));
       ctx.audit("network.update", proxyEnabled(network.proxy) ? `${network.proxy.type}://${network.proxy.host}:${network.proxy.port}` : "direct", { killSwitch: network.killSwitch });
       ctx.reconnectAll?.();
-      res.json(publicNetwork(network));
+      res.json(publicNetwork(lockNetwork(network, envProxy)));
     } catch (e) {
       res.status(400).json({ error: e.message });
     }
@@ -214,7 +223,7 @@ export function mountExtensions(app, ctx) {
         if (Array.isArray(data.rules)) saveRules((rules = data.rules.map((r) => valid(() => sanitizeRule(r, { id: String(r.id || "") || undefined, lastHit: r.lastHit ?? null }))).filter(Boolean)));
         if (data.full === true) {
           if (Array.isArray(data.integrations)) saveIntegrations((integrations = data.integrations.map((i) => valid(() => sanitizeIntegration(i, { id: i.id }))).filter(Boolean)));
-          if (data.network) setNetConfig((network = saveNetwork(data.network, null)));
+          if (data.network) setNetConfig(lockNetwork((network = saveNetwork(data.network, null)), envProxy)); // копія не послаблює проксі, заданий середовищем
           if (data.agents && typeof data.agents === "object") saveAgents((agents = data.agents));
         }
         skipped += ctx.restoreBackup(data).skipped;
@@ -240,7 +249,7 @@ export function mountExtensions(app, ctx) {
         { id: "egress", target: "https://api.ipify.org", purpose: "show which IP servers see", when: "only when you press the button", enabled: false },
         { id: "updates", target: "https://api.github.com", purpose: "check for a newer LemonSees release", when: "only when you press the button (Settings → About)", enabled: false },
         { id: "uptime", target: "your monitored URLs", purpose: "uptime checks", when: "for configured monitors", enabled: (ctx.monitorCount?.() ?? 0) > 0 },
-        ...integrations.filter((i) => i.enabled).map((i) => ({ id: i.id, target: i.name, purpose: CATALOG[i.type].dir === "in" ? "import agents/alerts" : "forward alerts", when: "configured integration", enabled: true })),
+        ...integrations.filter((i) => i.enabled).map((i) => ({ id: i.id, target: `${i.name} → ${integrationDestinations(i).join(", ") || "?"}`, purpose: CATALOG[i.type].dir === "in" ? "import agents/alerts (read-only)" : "forward alerts", when: CATALOG[i.type].dir === "in" ? "every 5 min + on Test (configured integration)" : "on matching events (configured integration)", enabled: true })),
       ],
     });
   });
@@ -286,7 +295,7 @@ export function mountExtensions(app, ctx) {
       if (CATALOG[i.type].dir === "in") {
         const r = await wazuhPull(i.config);
         wazuhCache.set(i.id, r);
-        setStatus(i.id, { ok: true, info: `${r.agents.length} agents · ${r.alerts.length} alerts` });
+        setStatus(i.id, { ok: true, info: `${r.agents.length} agents · ${r.alerts.length} alerts${r.truncated ? " (truncated)" : ""}` });
         return res.json({ ok: true, agents: r.agents.length, alerts: r.alerts.length });
       }
       const [r] = await dispatch([i], { kind: "test", severity: "info", title: "LemonSees test", text: say("Тестова подія від LemonSees by Altumptic — інтеграція працює.", "Test event from LemonSees by Altumptic: the integration works.") }, { force: true, onStatus: setStatus });
@@ -305,9 +314,10 @@ export function mountExtensions(app, ctx) {
       try {
         const r = await wazuhPull(i.config);
         wazuhCache.set(i.id, r);
-        setStatus(i.id, { ok: true, info: `${r.agents.length} agents · ${r.alerts.length} alerts` });
+        setStatus(i.id, { ok: true, info: `${r.agents.length} agents · ${r.alerts.length} alerts${r.truncated ? " (truncated)" : ""}` });
         for (const a of r.alerts) {
           if (a.level < 12 || knownAlerts.has(a.id)) continue;
+          if (knownAlerts.size >= 5000) knownAlerts.delete(knownAlerts.values().next().value);
           knownAlerts.add(a.id);
           ctx.addIncident({
             title: `Wazuh: ${a.rule}${a.agent ? ` (${a.agent})` : ""}`,

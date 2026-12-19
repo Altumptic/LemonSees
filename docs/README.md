@@ -7,6 +7,8 @@ Start here. Pick the path that matches what you want to do.
 | Document | What it covers |
 |---|---|
 | [../README.md](../README.md) | What LemonSees is, who it is for, install options, quick start |
+| [INSTALL.md](INSTALL.md) | Every package: how to verify, install and remove it, and how to erase your data |
+| [deploy/WEB.md](deploy/WEB.md) | Run the web mode as a service: Docker, reverse proxy with TLS, keys and backups, upgrade, systemd |
 | [TESTING.md](TESTING.md) | Help us test on real servers and how to report results safely |
 | [VALIDATION.md](VALIDATION.md) | Results from testing on real servers (status and open differences) |
 | [security/VERIFY.md](security/VERIFY.md) | How to verify a release: checksums, Sigstore, provenance, SBOM |

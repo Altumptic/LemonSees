@@ -3,7 +3,10 @@
 // Лише клієнт уже запущеного двигуна (HTTP API). На хости нічого не пише: скан гігієни лише читає (docs/features/ssh-hygiene.md).
 // Код виходу: 0 — гаразд · 1 — є знахідки не нижче порога (check), відкриті інциденти (incidents --fail), порушений журнал (audit) · 2 — помилка.
 // Токен — лише зі змінної середовища LEMONSEES_TOKEN (не з аргументів: аргументи видно в `ps`).
+// Підкоманда `health` — перевірка живості для Docker HEALTHCHECK (в образі немає curl): GET /api/info на loopback, нічого не пише.
 import fs from "node:fs";
+import http from "node:http";
+import https from "node:https";
 
 const SEV = ["critical", "high", "medium", "low", "info"];
 const CHECK = "check <host-name-or-id|all> [--fail-on critical|high|medium|low|info|never]";
@@ -23,9 +26,59 @@ const USAGE = `Usage: lemonsees <command>
   rules export [file]             detection rules as YAML (standard output without a file)
   rules import <file> [--apply]   show what a YAML or Sigma file would add; --apply adds it
   audit                           verify the hash chain of the audit log
+  health [--url URL]              is the engine alive? exit 0 yes, 1 no (no token needed; Docker HEALTHCHECK)
 
 ${COMMON}
 Exit: 0 fine, 1 findings, 2 error`;
+
+const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
+
+/** Адреса перевірки живості за середовищем контейнера: завжди loopback, схема — за налаштуванням TLS двигуна. */
+export function healthUrl(env = process.env) {
+  const port = Number(env.LEMONSEES_PORT || env.SHOK_PORT || 5199);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid LEMONSEES_PORT");
+  const tls = env.LEMONSEES_TLS === "self" || (env.LEMONSEES_TLS_CERT && env.LEMONSEES_TLS_KEY);
+  return `${tls ? "https" : "http"}://127.0.0.1:${port}`;
+}
+
+/**
+ * Живість двигуна: GET /api/info має дати 200 і JSON з полем auth (ендпоїнт публічний, токен не надсилається).
+ * Самопідписаний сертифікат приймається лише для loopback; для інших адрес перевірка TLS звичайна.
+ * @returns {Promise<{ok: boolean, detail: string}>}
+ */
+export function checkHealth(baseUrl, timeoutMs = 4000) {
+  return new Promise((resolve) => {
+    let u;
+    try {
+      u = new URL("/api/info", baseUrl);
+    } catch {
+      return resolve({ ok: false, detail: "bad url" });
+    }
+    if (u.protocol !== "http:" && u.protocol !== "https:") return resolve({ ok: false, detail: "bad url" });
+    const opts = { timeout: timeoutMs, headers: { accept: "application/json" } };
+    if (u.protocol === "https:" && LOOPBACK.has(u.hostname)) opts.rejectUnauthorized = false;
+    const req = (u.protocol === "https:" ? https : http).get(u, opts, (res) => {
+      let body = "";
+      res.setEncoding("utf8");
+      res.on("data", (c) => {
+        if (body.length < 65536) body += c;
+      });
+      res.on("end", () => {
+        if (res.statusCode !== 200) return resolve({ ok: false, detail: `HTTP ${res.statusCode}` });
+        try {
+          const j = JSON.parse(body);
+          // до входу двигун свідомо не називає версію, лише чи потрібен вхід
+          resolve(typeof j.auth === "boolean" ? { ok: true, detail: j.version ? `LemonSees ${j.version}` : "LemonSees" } : { ok: false, detail: "not a LemonSees engine" });
+        } catch {
+          resolve({ ok: false, detail: "not JSON" });
+        }
+      });
+      res.on("error", (e) => resolve({ ok: false, detail: e.message }));
+    });
+    req.on("timeout", () => req.destroy(new Error("timeout")));
+    req.on("error", (e) => resolve({ ok: false, detail: e.message || e.code || "error" }));
+  });
+}
 
 export function parseArgs(argv) {
   const o = { target: null, json: false, failOn: "high", url: process.env.LEMONSEES_URL || "http://127.0.0.1:5199" };
@@ -79,6 +132,17 @@ async function connect(url) {
 
 /** `lemonsees-check`: скан гігієни. */
 export async function run(argv, out = console) {
+  if (argv[0] === "health") {
+    const i = argv.indexOf("--url");
+    let r;
+    try {
+      r = await checkHealth(i > 0 ? argv[i + 1] : healthUrl());
+    } catch (e) {
+      r = { ok: false, detail: e.message }; // Docker знає лише коди 0 і 1: помилка налаштування теж «unhealthy»
+    }
+    (r.ok ? out.log : out.error)(r.ok ? `healthy: ${r.detail}` : `unhealthy: ${r.detail}`);
+    return r.ok ? 0 : 1;
+  }
   const o = parseArgs(argv);
   if (o.help) {
     out.log(USAGE_CHECK);
@@ -113,6 +177,7 @@ export async function main(argv, out = console) {
     return cmd ? 0 : 2;
   }
   if (cmd === "check") return run(rest, out);
+  if (cmd === "health") return run(argv, out);
   if (!["status", "hosts", "incidents", "rules", "audit"].includes(cmd)) throw new Error(`Unknown command "${plain(cmd).slice(0, 40)}"`);
 
   const on = new Set();

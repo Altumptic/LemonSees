@@ -1,7 +1,7 @@
 # LemonSees — Security design notes
 
 **Product class:** PSB-B (Security ops / infrastructure) under Strata 1.1, the Altumptic Product Security Baseline ([self-assessment](../compliance/STRATA.md)).
-**Applies to:** LemonSees 3.8.x (engine, web UI, Electron desktop app, optional agent).
+**Applies to:** LemonSees 3.8 and 3.9 (engine, web UI, Electron desktop app, optional agent).
 **Audit status:** `AUDIT:NONE` — no independent security audit has been performed yet.
 
 This note describes what LemonSees trusts, which primitives it uses, where keys live, and what it does **not** protect.
@@ -37,7 +37,7 @@ Plain language, no marketing. If something here is wrong, please report it — s
 * In **web mode** the engine may listen on a network interface; then every API and WebSocket request requires a session
   created with `LEMONSEES_TOKEN`, and HTTPS is strongly recommended.
 
-## 2. Cryptography (PSB §2.1)
+## 2. Cryptography (Strata: Cryptography)
 
 | Purpose | Primitive | Where |
 |---|---|---|
@@ -54,7 +54,7 @@ Plain language, no marketing. If something here is wrong, please report it — s
 No MD5, SHA-1, RC4, 3DES, CBC-without-MAC or RSA < 2048 on any path we control. Turning **off** “Modern SSH crypto” lets the
 SSH library negotiate legacy algorithms for old servers — that is an explicit, visible operator choice.
 
-## 3. Secrets & data at rest (PSB §2.2–2.3, §6)
+## 3. Secrets & data at rest (Strata P2, P4)
 
 | Data | Stored | Protection |
 |---|---|---|
@@ -90,7 +90,7 @@ directory (data, generated TLS certificate, then the vault key) after a typed co
 engine. Files it did not create are left alone. Blocks already written to an SSD may survive deletion; because the data
 files are encrypted and the key is destroyed, what remains is unreadable without an earlier copy of the key.
 
-## 4. Network privacy & fail-closed behaviour (PSB P4)
+## 4. Network privacy & fail-closed behaviour (Strata P4)
 
 * **Route:** global or per-host SOCKS5 (incl. Tor) or HTTP CONNECT proxy, or a bastion (jump host) chained over SSH.
 * **Remote DNS:** with SOCKS5 the hostname is sent to the proxy; the analyst's machine does not resolve server names.
@@ -100,7 +100,7 @@ files are encrypted and the key is destroyed, what remains is unreadable without
 * **Limits:** the kill switch only applies when a proxy is configured. LemonSees does not route traffic of other apps and
   is not a VPN. Tor is supported (`TOR-CAPABLE`), not enabled by default.
 
-## 5. Web & desktop hardening (PSB §5)
+## 5. Web & desktop hardening (Strata: P4 Fail closed)
 
 * Engine binds **127.0.0.1** by default; binding elsewhere without `LEMONSEES_TOKEN` is refused.
 * **DNS-rebinding protection:** in local mode only loopback `Host` headers are accepted.
@@ -113,7 +113,7 @@ files are encrypted and the key is destroyed, what remains is unreadable without
   permissions, navigation locked to the local engine, external links open in the system browser only if `https:`.
 * **No auto-update** channel exists; updates are manual downloads you can verify ([VERIFY.md](VERIFY.md)).
 
-## 6. Agentless by default, optional agent (PSB §4.1)
+## 6. Agentless by default, optional agent (Strata: P2 Least data)
 
 * Default collection runs read-only commands over SSH; FIM writes nothing on the host (no temp files).
 * Use a **dedicated non-root SSH user**. Some checks (e.g. hashing `/etc/shadow`) use `sudo -n` only if passwordless sudo
@@ -121,7 +121,7 @@ files are encrypted and the key is destroyed, what remains is unreadable without
 * The optional agent is a single POSIX `sh` script in `~/.lemonsees-agent`, scheduled via the user crontab, no root, no
   listening ports. Push mode authenticates with a per-agent 192-bit token; use HTTPS for push.
 
-## 7. Known limits (PSB P6)
+## 7. Known limits (Strata P6)
 
 * `AUDIT:NONE` — not independently audited.
 * **EX-001 (closed in v3.6.0-rc.1):** incidents, audit log, FIM baselines and SSH hygiene data are now encrypted at rest.

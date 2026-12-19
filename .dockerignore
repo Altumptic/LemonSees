@@ -5,4 +5,16 @@ config
 .git
 .github
 .claude
+.env
+.env.*
 *.log
+*.local
+core/target
+core/fuzz
+bench
+docs
+buildResources
+electron
+test
+.DS_Store
+Thumbs.db

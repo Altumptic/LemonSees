@@ -43,6 +43,8 @@ test("rule sets and files through the running engine", async (t) => {
   const bad = 'lemonsees_rules: 1\nrules:\n  - {name: evil, source: file, path: "var/log/x", pattern: root}\n  - {name: brackets, source: journal, pattern: "a("}\n  - {name: fine, source: journal, pattern: "abc"}\n';
   const r = (await api("POST", "/api/rules/import", { text: bad })).body;
   assert.deepEqual([r.added.map((x) => x.name), r.skipped.map((x) => x.name)], [["fine"], ["evil", "brackets"]]);
+  const hidden = 'lemonsees_rules: 1\nrules:\n  - {name: "ab\\u202Ec\\u200Bd", source: journal, pattern: "xyz"}\n';
+  assert.equal((await api("POST", "/api/rules/import", { text: hidden })).body.added[0].name, "abcd", "invisible characters are removed");
   for (const body of [{ pack: "nope" }, { text: "x" }, {}]) assert.equal((await api("POST", "/api/rules/import", body)).status, 400);
 
   // Командний рядок: експорт у файл і повторний імпорт нічого не додають

@@ -1,0 +1,19 @@
+{
+  "version": "3.9.0-rc.1",
+  "description": "Agentless security and infrastructure monitor over SSH",
+  "homepage": "https://github.com/Altumptic/LemonSees",
+  "license": "MIT",
+  "notes": "Not signed with a Microsoft certificate. To check where the file came from: https://github.com/Altumptic/LemonSees/blob/main/docs/security/VERIFY.md",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/Altumptic/LemonSees/releases/download/v3.9.0-rc.1/LemonSees-3.9.0-rc.1-win-x64.zip",
+      "hash": "b8c897801781d0bc2e3566a68d95a0277a2fdcd1fe6e70eebcdfdffe13320e88"
+    }
+  },
+  "shortcuts": [
+    [
+      "LemonSees.exe",
+      "LemonSees"
+    ]
+  ]
+}

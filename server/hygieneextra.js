@@ -173,7 +173,7 @@ function csvRow(line) {
  */
 export function parseExpectedFile(text) {
   text = String(text ?? "").replace(/^\uFEFF/, "");
-  if (/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(text)) throw new Error("Це приватний ключ. Вибери відкритий ключ (.pub) або список відбитків");
+  if (/-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|^\s*PuTTY-User-Key-File-\d+:|openssh-key-v1/im.test(text)) throw new Error("Це приватний ключ. Вибери відкритий ключ (.pub) або список відбитків");
   const keys = new Map();
   let skipped = 0;
   const add = (fingerprint, owner, purpose) => {

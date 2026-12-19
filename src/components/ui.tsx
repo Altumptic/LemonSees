@@ -433,7 +433,7 @@ export function Kpi({
     <div
       onClick={onClick}
       role={onClick ? "button" : undefined}
-      className={`glass relative min-w-0 overflow-hidden rounded-2xl p-4 transition-colors hover:border-[var(--hairline-strong)] sm:p-6 ${onClick ? "cursor-pointer" : ""}`}
+      className={`glass @container relative min-w-0 overflow-hidden rounded-2xl p-4 transition-colors hover:border-[var(--hairline-strong)] sm:p-6 ${onClick ? "cursor-pointer" : ""}`}
     >
       <div className="flex items-center justify-between gap-3">
         <span className="eyebrow flex min-w-0 items-center gap-2">
@@ -442,7 +442,7 @@ export function Kpi({
         </span>
         {Icon && (
           <span
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg"
+            className="hidden h-8 w-8 shrink-0 place-items-center rounded-lg @min-[150px]:grid"
             style={{ background: tone === "neutral" ? "var(--surface-raised)" : `color-mix(in oklab, ${c} 11%, transparent)` }}
           >
             <Icon className="h-4 w-4" style={{ color: tone === "neutral" ? "var(--muted-foreground)" : c }} />
