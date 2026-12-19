@@ -148,7 +148,16 @@ try {
   const hit = await until(async () => (await threats()).suspects.find((s) => s.user === "deploy"), 30000);
   check("the login after the failures is marked suspicious", !!hit, hit && `${hit.ip} ${hit.user}`);
 
-  const view = await api("POST", "/api/hygiene/scan", {});
+  // двигун сканує і за розкладом; поки триває його сканування, друге відхиляється (409), тож чекаємо своєї черги
+  let view;
+  for (const end = Date.now() + 120000; !view; ) {
+    try {
+      view = await api("POST", "/api/hygiene/scan", {});
+    } catch (e) {
+      if (!/: 409 /.test(e.message) || Date.now() > end) throw e;
+      await sleep(1000);
+    }
+  }
   const h = view.hosts[0];
   const has = (code, user) => view.report.findings.some((f) => f.code === code && (user === undefined || f.user === user));
   check("SSH hygiene: effective settings", h.sshd_source === "sshd -T" && h.settings.passwordauthentication === "no", `${h.sshd_source}, ${JSON.stringify(h.settings)}`);
