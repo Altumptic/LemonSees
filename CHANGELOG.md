@@ -1,5 +1,16 @@
 # Changelog
 
+## v3.9.0-rc.3 — 2026-12-20 (release candidate)
+
+Pre-release: it becomes 3.9.0 after at least 7 days in public if no problem is found. The stable version is 3.7.0.
+
+### Added
+- **German and French are complete.** More than 1,000 texts that were shown in English are translated. No native speaker has reviewed
+  them yet; corrections are welcome. Russian and Chinese are still partial.
+
+### Fixed
+- Fifteen texts were missing in Polish.
+
 ## v3.9.0-rc.2 — 2026-12-19 (release candidate)
 
 Pre-release: it becomes 3.9.0 after at least 7 days in public if no problem is found. The stable version is 3.7.0. It adds work that

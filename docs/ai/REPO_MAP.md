@@ -209,6 +209,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/hygiene.test.js` | SSH-гігієна: серверна частина (docs/features/ssh-hygiene.md). Тести ядра, що потребують .wasm, пропускаються без нього. |
 | `test/hygienealerts.test.js` | Сповіщення про зміни SSH-гігієни: що вважається зміною, яка серйозність, і головне: коли порівнювати НЕ можна. |
 | `test/hygieneextra.test.js` | SSH-гігієна: блоки Match, центри сертифікації, власні файли ключів, історія та імпорт списку очікуваних ключів. |
+| `test/i18n.test.js` | Повні мови не мають пропусків, а технічні назви, шляхи й числа лишаються такими самими в кожному перекладі. |
 | `test/integrations.test.js` | Інтеграції: Wazuh (вхідна, лише читання), ntfy і Matrix (вихідні). Усе проти локального mock-сервера (node:http/https). |
 | `test/platform.test.js` | Різні ОС: гарантія «лише читання» для ВСІХ скриптів, розбір виводу, чесне «невідомо». Справжні системи перевіряє scripts/validate-host.mjs. |
 | `test/redact.test.js` | Режим приватності: чиста логіка пошуку чутливих фрагментів (src/lib/redactCore.js). |
