@@ -1,0 +1,8 @@
+lemonsees_rules: 1
+title: sudo and su
+description: Failed and refused privilege changes, and a shell opened as root. Reads the system journal.
+rules:
+  - { name: "sudo: wrong password", source: journal, pattern: 'sudo(?:\[\d+\])?: .*(?:authentication failure|incorrect password attempt)', threshold: 3, window_min: 15, severity: high, technique: T1548.003, category: privilege-escalation }
+  - { name: "sudo: account is not allowed to use sudo", source: journal, pattern: 'sudo(?:\[\d+\])?: .*(?:NOT in sudoers|command not allowed)', threshold: 1, window_min: 60, severity: high, technique: T1548.003, category: privilege-escalation }
+  - { name: "sudo: interactive root shell", enabled: false, source: journal, pattern: 'sudo(?:\[\d+\])?: .*COMMAND=/(?:usr/)?bin/(?:ba|z|da|fi)?sh$', threshold: 1, window_min: 60, severity: low, technique: T1548.003, category: privilege-escalation }
+  - { name: "su: failed change to another account", source: journal, pattern: '\bsu(?:\[\d+\])?: .*(?:FAILED SU|authentication failure)', threshold: 3, window_min: 15, severity: medium, technique: T1078, category: privilege-escalation }

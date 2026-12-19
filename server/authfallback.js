@@ -140,9 +140,36 @@ function parseClf(b) {
   return null;
 }
 
+/** auditd: `msg=audit(1793780101.250:42)` у перших 200 байтах рядка. */
+function parseAudit(b) {
+  const mark = "msg=audit(";
+  const pos = Buffer.from(b.slice(0, 200)).subarray(0, 200).toString("latin1").indexOf(mark);
+  if (pos < 0) return null;
+  const s = Buffer.from(b.slice(0, 260)).toString("latin1");
+  const at = pos + mark.length;
+  let secs = 0;
+  let i = at;
+  for (let d = digit(s, i); d !== null; d = digit(s, i)) {
+    secs = secs * 10 + d;
+    i++;
+    if (i - at > 11) return null;
+  }
+  if (i === at || s[i] !== ".") return null;
+  const ms = num(s, i + 1, 3);
+  return ms === null ? null : secs * 1000 + ms;
+}
+
+/** nginx error.log: `2026/11/04 10:15:01 [error] …`, місцевий час сервера. */
+function parseSlashed(b, ctx) {
+  if (b.length < 19 || b[4] !== "/" || b[7] !== "/" || b[10] !== " " || b[13] !== ":" || b[16] !== ":") return null;
+  const v = [num(b, 0, 4), num(b, 5, 2), num(b, 8, 2), num(b, 11, 2), num(b, 14, 2), num(b, 17, 2)];
+  if (v.some((x) => x === null) || !valid(...v.slice(1))) return null;
+  return toMs(...v, 0, ctx.tzOffsetMin);
+}
+
 /** Час рядка журналу (мс від епохи UTC) або null. ctx: { nowMs, tzOffsetMin }. */
 export function parseLineTime(line, ctx) {
-  return parseIso(line, ctx) ?? parseBsd(line, ctx) ?? parseClf(line);
+  return parseIso(line, ctx) ?? parseBsd(line, ctx) ?? parseClf(line) ?? parseAudit(line) ?? parseSlashed(line, ctx);
 }
 
 /* ---------- адреси (ip.rs) ---------- */

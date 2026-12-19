@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export type Lang = "uk" | "en" | "ru" | "pl" | "zh";
+export type Lang = "uk" | "en" | "ru" | "pl" | "de" | "fr" | "zh";
 
 export type ThemeId = "dark" | "light";
 

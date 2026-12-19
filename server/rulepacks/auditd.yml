@@ -1,0 +1,9 @@
+lemonsees_rules: 1
+title: Linux audit log (auditd)
+description: Events that auditd records without extra rules. Needs auditd on the host and an account that may read /var/log/audit/audit.log.
+rules:
+  - { name: "auditd: auditing was changed or stopped", source: file, path: /var/log/audit/audit.log, pattern: 'type=(?:DAEMON_ABORT|DAEMON_END|CONFIG_CHANGE) .*(?:audit_enabled=0|op=(?:remove_rule|terminate))', threshold: 1, window_min: 60, severity: high, technique: T1562, category: defense-evasion }
+  - { name: "auditd: account or group was added or removed", source: file, path: /var/log/audit/audit.log, pattern: 'type=(?:ADD_USER|DEL_USER|ADD_GROUP|DEL_GROUP) .*res=success', threshold: 1, window_min: 60, severity: medium, technique: T1136, category: persistence }
+  - { name: "auditd: program blocked by SELinux", source: file, path: /var/log/audit/audit.log, pattern: 'type=AVC .*avc:\s+denied', threshold: 20, window_min: 60, severity: low, technique: T1068, category: policy }
+  - { name: "auditd: program crashed (possible exploit)", source: file, path: /var/log/audit/audit.log, pattern: 'type=ANOM_ABEND ', threshold: 5, window_min: 60, severity: medium, technique: T1203, category: malware }
+  - { name: "auditd: network card in promiscuous mode", source: file, path: /var/log/audit/audit.log, pattern: 'type=ANOM_PROMISCUOUS .*\bprom=256', threshold: 1, window_min: 60, severity: medium, technique: T1040, category: credential access }

@@ -25,9 +25,11 @@ export function rawScript({ hours = 48, maxLines = 400000, files = "/var/log/aut
     SH_PRELUDE.trimEnd(),
     'echo "@@NOW@@ $(date +%s) $(date +%z)"',
     // Чи маємо право бачити журнал sshd. Без прав journalctl мовчки віддає порожньо, і «0 атак» означало б «не бачу», а не «тихо»
-    `R=denied; { priv || id -Gn | grep -qwE 'adm|systemd-journal|wheel'; } && R=ok; for f in ${files}; do [ -r "$f" ] && R=ok; done; echo "@@SRC@@ $R"`,
+    // Без journald входи пише syslog: auth.log або secure, а де їх немає (Alpine) — messages. Немає жодного джерела — «не бачу», а не «тихо»
+    `F=""; for f in ${files}; do [ -e "$f" ] && F="$F $f"; done; [ -n "$F" ] || F=/var/log/messages`,
+    `R=denied; command -v journalctl >/dev/null 2>&1 && { priv || id -Gn | grep -qwE 'adm|systemd-journal|wheel'; } && R=ok; for f in $F; do $S test -r "$f" && R=ok; done; echo "@@SRC@@ $R"`,
     `J=$( ${j} | grep -aE '${AUTH_PATTERN}' | tail -n ${n} )`,
-    `if [ -n "$J" ]; then printf '%s\\n' "$J"; else $S tail -q -n ${n} ${files} 2>/dev/null | grep -aE '${AUTH_PATTERN}'; fi`,
+    `if [ -n "$J" ]; then printf '%s\\n' "$J"; else for f in $F; do $S tail -n ${n} "$f" 2>/dev/null; done | grep -aE '${AUTH_PATTERN}'; fi`,
   ].join("\n");
 }
 

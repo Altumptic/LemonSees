@@ -1,5 +1,38 @@
 # Changelog
 
+## v3.9.0-rc.1 — 2026-12-19 (release candidate)
+
+Pre-release with the open items of the roadmap. It becomes 3.9.0 after at least 7 days in public if no problem is found. The
+stable version is 3.7.0; 3.8.0 is in its own trial period until 26 December.
+
+### Added
+- **SSH hygiene goes deeper.** `Match` blocks are evaluated for every account, so a password allowed for just one user is found.
+  Keys are read from the files that `AuthorizedKeysFile` names. Certificate authorities are listed, and a new one opens an
+  incident, as does a setting that gets weaker for one account. A configured `AuthorizedKeysCommand` is reported, because the key
+  list is then incomplete.
+- **Changes between scans** on the SSH hygiene page: keys, authorities and settings that appeared, disappeared or changed.
+- **Import expected keys from a file**: public keys, CSV or JSON.
+- **Import from `~/.ssh/config`** follows `Include`, evaluates `Match` (commands in `Match exec` are never run) and turns
+  `ProxyJump` into a bastion host. It is also offered on the first start.
+- **Rule sets and rule files.** Ready-made sets for web server logs, `sudo` and the Linux audit log; export and import as YAML;
+  import of a documented subset of Sigma. A Sigma rule whose meaning cannot be kept is refused with the reason.
+- Rules can ignore upper and lower case. The time in auditd and nginx error logs is understood, so the window works for them.
+- **Command line:** `lemonsees status`, `hosts`, `incidents`, `check`, `rules` and `audit`. `lemonsees-check` works as before.
+- **Docker image** on GitHub Container Registry, a **Homebrew cask** and an **AUR build file**.
+- **German and French** for the main parts of the interface; the rest is shown in English.
+
+### Fixed
+- **Servers without journald that log to `/var/log/messages` (Alpine): login attacks were not seen** and the page looked quiet.
+  A server with no login log at all is now reported as unreadable instead of quiet.
+- Without the Rust core, rules with `(?:…)` or `\d` never matched on the host.
+
+### Security
+- The Rust core is compiled once per release, in two different folders with an identical result, and its file and checksum are
+  published, so anyone can repeat the build.
+- The desktop program can no longer be started as a plain Node.js interpreter or with a debugger for its main process (Electron fuses).
+- The build uses GitHub Actions pinned to exact commits and does not run install scripts of dependencies.
+- CI attacks a real SSH server on eight Linux distributions and compares the numbers with the system's own log.
+
 ## v3.8.0-rc.3 — 2026-12-19 (release candidate)
 
 Pre-release: it becomes 3.8.0 after at least 7 days in public if no problem is found. The stable version is 3.7.0.

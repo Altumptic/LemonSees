@@ -8,6 +8,7 @@ import { osOf, runPsText, SH_PRELUDE } from "./platform.js";
 import { parseHost as jsParse, judge as jsJudge } from "./sshfallback.js";
 import { loadHygiene, saveHygiene, loadSoc } from "./config.js";
 import { driftIncidents } from "./hygienealerts.js";
+import { hostExtras, withExtras, changesBetween, parseExpectedFile, MAX_CHANGES } from "./hygieneextra.js";
 
 const MAX_FILE_BYTES = 262144;
 const MAX_EXPECTED = 2000;
@@ -24,29 +25,71 @@ const DEFAULT_STALE_DAYS = 180;
 export const keysScript = (n, os = "linux") => String.raw`${SH_PRELUDE}
 echo "@@NOW:${n}@@ $(date +%s) $(date +%z)"
 echo "@@SSHD:${n}@@"
-OUT=$($S sshd -T 2>/dev/null </dev/null || $S /usr/sbin/sshd -T 2>/dev/null </dev/null)
-if [ -n "$OUT" ]; then echo "SOURCE sshd -T"; printf '%s\n' "$OUT" | head -n 400
-else
-  CFG=$( { cat /etc/ssh/sshd_config.d/*.conf; cat /etc/ssh/sshd_config; } 2>/dev/null | head -n 2000 )
-  if [ -n "$CFG" ]; then echo "SOURCE file"; printf '%s\n' "$CFG"; else echo "SOURCE unavailable"; fi
-fi
-echo "@@KEYS:${n}@@"
-${os === "darwin" ? String.raw`dscl . -list /Users UniqueID | awk '$2>=500 || $2==0 {print $1}' | while read -r u; do echo "$u:$(dscl . -read "/Users/$u" NFSHomeDirectory 2>/dev/null | awk '{print $2}')"; done` : String.raw`getent passwd | awk -F: '($3>=1000||$3==0) && $7!~/(nologin|false)$/ && $6 ~ /^\// {print $1 ":" $6}'`} | head -n 500 | while IFS=: read -r u h; do
-  if ! $S test -x "$h" </dev/null; then printf '@@UNREADABLE:${n}@@\t%s\t%s\n' "$u" "$h/.ssh/authorized_keys"; continue; fi
-  for f in "$h/.ssh/authorized_keys" "$h/.ssh/authorized_keys2"; do
-    if $S test -e "$f" </dev/null; then
-      if $S test -r "$f" </dev/null; then
-        printf '@@FILE:${n}@@\t%s\t%s\n' "$u" "$f"
-        $S head -c ${MAX_FILE_BYTES} "$f" 2>/dev/null </dev/null
-        printf '\n'
-        sz=$($S ${os === "linux" ? "stat -c %s" : "stat -f %z"} "$f" 2>/dev/null </dev/null || echo 0)
-        [ "$sz" -gt ${MAX_FILE_BYTES} ] && printf '@@TRUNCATED:${n}@@\n'
-        printf '@@ENDFILE:${n}@@\n'
-      else
-        printf '@@UNREADABLE:${n}@@\t%s\t%s\n' "$u" "$f"
-      fi
-    fi
+SD=sshd; OUT=$($S $SD -T 2>/dev/null </dev/null)
+[ -n "$OUT" ] || { SD=/usr/sbin/sshd; OUT=$($S $SD -T 2>/dev/null </dev/null); }
+# Старі версії з блоками Match не відповідають без опису підключення: питаємо про акаунт, якого блоки зазвичай не називають
+[ -n "$OUT" ] || OUT=$($S $SD -T -C user=nobody,host=client.invalid,addr=192.0.2.1 2>/dev/null </dev/null)
+RAW=$( { $S cat /etc/ssh/sshd_config.d/*.conf; $S cat /etc/ssh/sshd_config; } 2>/dev/null | head -n 2000 )
+if [ -n "$OUT" ]; then echo "SOURCE sshd -T"; CFG=$OUT; printf '%s\n' "$OUT" | head -n 400
+elif [ -n "$RAW" ]; then echo "SOURCE file"; CFG=$RAW; printf '%s\n' "$RAW"
+else CFG=""; echo "SOURCE unavailable"; fi
+opt() { printf '%s\n' "$1" | awk -v k="$2" 'tolower($1)=="match"{exit} tolower($1)==k{$1=""; gsub(/["=]/," "); print; exit}'; }
+M=none
+if printf '%s\n' "$RAW" | grep -qiE '^[[:space:]]*match[[:space:]=]'; then if [ -n "$OUT" ]; then M=evaluated; else M=unevaluated; fi; fi
+DEF=".ssh/authorized_keys .ssh/authorized_keys2"
+AKF=$(opt "$CFG" authorizedkeysfile); [ -n "$(echo $AKF)" ] || AKF=$DEF
+expand() {
+  r=""; s=$1
+  while :; do
+    case "$s" in *%*) ;; *) break ;; esac
+    r="$r${'$'}{s%%\%*}"; s="${'$'}{s#*%}"
+    case "$s" in h*) r="$r$h" ;; u*) r="$r$u" ;; %*) r="$r%" ;; *) return 1 ;; esac
+    s="${'$'}{s#?}"
   done
+  r="$r$s"; case "$r" in /*) ;; *) r="$h/$r" ;; esac
+}
+show() {
+  if $S test -e "$2" </dev/null; then
+    if $S test -r "$2" </dev/null; then
+      printf '@@FILE:${n}@@\t%s\t%s\n' "$1" "$2"
+      $S head -c ${MAX_FILE_BYTES} "$2" 2>/dev/null </dev/null
+      printf '\n'
+      sz=$($S ${os === "linux" ? "stat -c %s" : "stat -f %z"} "$2" 2>/dev/null </dev/null || echo 0)
+      [ "$sz" -gt ${MAX_FILE_BYTES} ] && printf '@@TRUNCATED:${n}@@\n'
+      printf '@@ENDFILE:${n}@@\n'
+    else printf '@@UNREADABLE:${n}@@\t%s\t%s\n' "$1" "$2"; fi
+  else
+    d="${'$'}{2%/*}"
+    if $S test -d "$d" </dev/null && ! $S test -x "$d" </dev/null; then
+      [ "$hid" = "$d" ] || printf '@@UNREADABLE:${n}@@\t%s\t%s\n' "$1" "$2"
+      hid=$d
+    fi
+  fi
+}
+echo "@@MATCH:${n}@@ $M"
+echo "@@KEYS:${n}@@"
+set -f
+${os === "darwin" ? String.raw`dscl . -list /Users UniqueID | awk '$2>=500 || $2==0 {print $1}' | while read -r u; do echo "$u:$(dscl . -read "/Users/$u" NFSHomeDirectory 2>/dev/null | awk '{print $2}')"; done` : String.raw`getent passwd | awk -F: '($3>=1000||$3==0) && $7!~/(nologin|false)$/ && $6 ~ /^\// {print $1 ":" $6}'`} | head -n 500 | { i=0; while IFS=: read -r u h; do
+  i=$((i+1)); F=$AKF; hid=""
+  if [ "$M" = evaluated ] && [ "$i" -le 200 ]; then
+    case "$u" in -*|*[!A-Za-z0-9._-]*) ;; *)
+      E=$($S $SD -T -C "user=$u,host=client.invalid,addr=192.0.2.1" 2>/dev/null </dev/null)
+      if [ -n "$E" ]; then
+        printf '@@USERCFG:${n}@@\t%s\n' "$u"; printf '%s\n' "$E" | head -n 400; printf '@@ENDUSERCFG:${n}@@\n'
+        F=$(opt "$E" authorizedkeysfile); [ -n "$(echo $F)" ] || F=$AKF
+      fi ;;
+    esac
+  fi
+  if ! $S test -x "$h" </dev/null; then printf '@@UNREADABLE:${n}@@\t%s\t%s\n' "$u" "$h/.ssh/authorized_keys"; hid="$h/.ssh"; fi
+  for f in $F; do
+    [ "$f" = none ] && continue
+    if expand "$f"; then show "$u" "$r"; else printf '@@UNREADABLE:${n}@@\t%s\t%s\n' "$u" "$f"; fi
+  done
+done; }
+for c in $(opt "$CFG" trustedusercakeys); do
+  [ "$c" = none ] && continue
+  if $S test -r "$c" </dev/null; then printf '@@CA:${n}@@\t%s\n' "$c"; $S head -c ${MAX_FILE_BYTES} "$c" 2>/dev/null </dev/null; printf '\n@@ENDFILE:${n}@@\n'
+  else printf '@@CAUNREADABLE:${n}@@\t%s\n' "$c"; fi
 done
 echo "@@END:${n}@@"`;
 
@@ -63,12 +106,15 @@ echo "@@END:${n}@@"`;
 
 const usageLinux = (n) => String.raw`${SH_PRELUDE}
 echo "@@NOW:${n}@@ $(date +%s) $(date +%z)"
+# zcat -f у busybox не читає нестиснені файли, тож тоді cat
+show() { for f in "$@"; do $S zcat -f "$f" 2>/dev/null </dev/null || $S cat "$f" 2>/dev/null </dev/null; done; }
+set -- /var/log/auth.log* /var/log/secure*; [ -e "$1" ] || [ -e /var/log/secure ] || set -- /var/log/messages*
 echo "@@OLDEST:${n}@@"
 o=$(timeout 10 $S journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --no-pager -o short-iso --since "400 days ago" 2>/dev/null </dev/null | head -n 1)
-if [ -z "$o" ]; then f=$(ls -tr /var/log/auth.log* /var/log/secure* 2>/dev/null | head -n 1); [ -n "$f" ] && o=$($S zcat -f "$f" 2>/dev/null </dev/null | head -n 1); fi
+if [ -z "$o" ]; then f=$(ls -tr "$@" 2>/dev/null | head -n 1); [ -n "$f" ] && o=$(show "$f" | head -n 1); fi
 printf '%s\n' "$o"
 echo "@@USAGE:${n}@@"
-( timeout 25 $S journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --no-pager -o short-iso --since "400 days ago" 2>/dev/null </dev/null; $S zcat -f /var/log/auth.log* /var/log/secure* 2>/dev/null </dev/null ) | grep -a 'Accepted publickey' | tail -n 200000
+( timeout 25 $S journalctl _COMM=sshd _COMM=sshd-session _COMM=sshd-auth --no-pager -o short-iso --since "400 days ago" 2>/dev/null </dev/null; show "$@" ) | grep -a 'Accepted publickey' | tail -n 200000
 echo "@@END:${n}@@"`;
 
 /**
@@ -81,6 +127,11 @@ $n=Get-Date; '@@NOW:${n}@@ '+[int64](($n.ToUniversalTime()-[datetime]'1970-01-01
 $exe="$env:SystemRoot\System32\OpenSSH\sshd.exe"; $adm=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 $t=@(); if($adm -and (Test-Path $exe)){ $t=@(& $exe -T 2>$null) }
 if($t.Count -gt 5){'SOURCE sshd -T'; $t|Select-Object -First 400} else { $g=@(Get-Content "$env:ProgramData\ssh\sshd_config" -TotalCount 2000); if($g.Count){'SOURCE file'; $g}else{'SOURCE unavailable'} }
+# Блок «Match Group administrators» є в кожній установці: його файл ключів читаємо нижче. Інші умовні блоки не обчислюються
+$c=@(Get-Content "$env:ProgramData\ssh\sshd_config" -TotalCount 2000)
+'@@MATCH:${n}@@ '+$(if(@($c -match '^\s*Match\s' -notmatch '^\s*Match\s+Group\s+administrators\s*$').Count){'unevaluated'}else{'none'})
+$ca=[string]((@($c -match '^\s*TrustedUserCAKeys\s')[0]) -replace '^\s*\S+\s+','' -replace '"','').Trim()
+if($ca -and $ca -ne 'none'){ $ca=$ca -replace '__PROGRAMDATA__',$env:ProgramData; $e=$null; $t=Get-Content -LiteralPath $ca -Raw -Encoding UTF8 -ErrorVariable e; if($e){'@@CAUNREADABLE:${n}@@'+[char]9+$ca}else{ '@@CA:${n}@@'+[char]9+$ca; ([string]$t); '@@ENDFILE:${n}@@' } }
 '@@KEYS:${n}@@'
 function Show($u,$f){
   $e=$null; $i=Get-Item -LiteralPath $f -Force -ErrorVariable e
@@ -113,15 +164,28 @@ const tzMinutes = (z) => {
 
 /** Розбір виводу скрипту 1. Повертає null, якщо вивід неповний (немає кінцевої мітки). */
 export function parseKeysOutput(stdout, n) {
-  const res = { now_ms: 0, tz_offset_min: 0, sshd_source: "unavailable", sshd_lines: [], keys: [], ended: false };
+  const res = { now_ms: 0, tz_offset_min: 0, sshd_source: "unavailable", sshd_lines: [], keys: [], match: "none", users: [], ca: [], ended: false };
   let section = "";
   let file = null;
+  let own = null; // налаштування sshd для окремого акаунта (блоки Match)
   for (const raw of stdout.split("\n")) {
     const line = raw.replace(/\r$/, "");
     if (line.startsWith(`@@NOW:${n}@@`)) {
       const m = /^@@NOW:[0-9a-f]+@@ (\d+) ([+-]\d{4})/.exec(line);
       if (m) [res.now_ms, res.tz_offset_min] = [+m[1] * 1000, tzMinutes(m[2])];
     } else if (line === `@@SSHD:${n}@@`) section = "sshd";
+    else if (line.startsWith(`@@MATCH:${n}@@ `)) {
+      res.match = line.split(" ")[1];
+      section = "";
+    } else if (line.startsWith(`@@USERCFG:${n}@@\t`)) {
+      own = { user: line.split("\t")[1].slice(0, 64), lines: [] };
+      res.users.push(own);
+    } else if (line === `@@ENDUSERCFG:${n}@@`) own = null;
+    else if (line.startsWith(`@@CA:${n}@@\t`)) {
+      file = { path: line.split("\t")[1].slice(0, 300), text: "", unreadable: false };
+      res.ca.push(file);
+      section = "keys";
+    } else if (line.startsWith(`@@CAUNREADABLE:${n}@@\t`)) res.ca.push({ path: line.split("\t")[1].slice(0, 300), text: "", unreadable: true });
     else if (line === `@@KEYS:${n}@@`) section = "keys";
     else if (line === `@@END:${n}@@`) res.ended = true;
     else if (line.startsWith(`@@FILE:${n}@@\t`)) {
@@ -137,7 +201,8 @@ export function parseKeysOutput(stdout, n) {
     else if (section === "sshd") {
       if (line.startsWith("SOURCE ") && res.sshd_lines.length === 0 && res.sshd_source === "unavailable") res.sshd_source = line.slice(7).trim();
       else res.sshd_lines.push(line);
-    } else if (section === "keys" && file) file.text += line + "\n";
+    } else if (own) own.lines.push(line);
+    else if (section === "keys" && file) file.text += line + "\n";
   }
   return res.ended ? res : null;
 }
@@ -199,6 +264,7 @@ export async function collectHost(conn) {
   };
   const parsed = (core.available() ? core.sshParse(params, second.usage) : null) ?? jsParse(params, second.usage);
   if (a.truncated || usageTruncated) parsed.truncated = true;
+  parsed.extra = hostExtras(first, parsed.settings);
   return parsed;
 }
 
@@ -302,7 +368,7 @@ export function renderMarkdown(report, { includeComments = false, version = "" }
 /* ------------------------- HTTP ------------------------- */
 
 /** Дані хоста, який не вдалося перевірити: у відповіді API порожні (щоб застарілі ключі не виглядали актуальними). */
-const EMPTY_HOST = { sshd_source: "unavailable", settings: {}, defaulted: [], keys: [], unreadable: [], skipped_lines: 0, coverage_days: null, truncated: false };
+const EMPTY_HOST = { extra: null, sshd_source: "unavailable", settings: {}, defaulted: [], keys: [], unreadable: [], skipped_lines: 0, coverage_days: null, truncated: false };
 
 export function mountHygiene(app, ctx) {
   let scanning = false;
@@ -317,7 +383,7 @@ export function mountHygiene(app, ctx) {
     const hosts = (scan?.hosts ?? []).map((e) => ({ ...e, name: nameOf(e.id, e.name) }));
     const judgeIn = { hosts, expected, stale_days: staleDays, now_ms: Date.now() };
     const viaCore = scan && core.available() ? core.sshJudge(judgeIn) : null;
-    const report = scan ? viaCore ?? jsJudge(judgeIn) : null;
+    const report = scan ? withExtras(viaCore ?? jsJudge(judgeIn), hosts) : null;
     return {
       core: true, // аналіз доступний завжди: ядро або його JS-дзеркало (див. `engine`)
       engine: viaCore ? "rust-wasm" : "js",
@@ -326,6 +392,7 @@ export function mountHygiene(app, ctx) {
       staleDays,
       expected,
       report,
+      history: (st.history ?? []).slice(0, 200).map((c) => ({ ...c, host: nameOf(c.hostId, c.host) })),
       scanEveryHours: loadSoc().hygieneHours,
       hosts: hosts.map((e) => ({ id: e.id, name: e.name, error: e.error, ...(e.error ? EMPTY_HOST : e.host) })),
     };
@@ -358,7 +425,9 @@ export function mountHygiene(app, ctx) {
     }
 
     const keep = want ? prevHosts.filter((e) => !want.has(e.id)) : [];
-    saveHygiene({ ...st, scan: { at: Date.now(), hosts: [...keep, ...hosts] } });
+    const changes = fresh.flatMap((e) => changesBetween(prevById.get(e.id), e, startedAt));
+    const history = [...changes, ...(st.history ?? [])].slice(0, MAX_CHANGES);
+    saveHygiene({ ...st, history, scan: { at: Date.now(), hosts: [...keep, ...hosts] } });
     const ok = fresh.filter((h) => !h.error).length;
     ctx.audit("hygiene.scan", `${targets.length} host(s)`, { trigger, ok, failed: fresh.length - ok, raised: specs.length });
     for (const spec of specs) ctx.addIncident(spec);
@@ -410,6 +479,17 @@ export function mountHygiene(app, ctx) {
       saveHygiene({ ...st, expected, staleDays: req.body?.staleDays === undefined ? (st.staleDays ?? DEFAULT_STALE_DAYS) : clampDays(req.body.staleDays) });
       ctx.audit("hygiene.expected", `${expected.length} key(s)`, {});
       res.json(view());
+    } catch (e) {
+      res.status(400).json({ error: String(e?.message || e) });
+    }
+  });
+
+  // Файл лише розбирається: список зберігає окремий PUT, коли аналітик підтвердив його у вікні
+  app.post("/api/hygiene/expected/parse", (req, res) => {
+    try {
+      const text = String(req.body?.text ?? "");
+      if (text.length > 1024 * 1024) throw new Error("Файл завеликий (максимум 1 МБ)");
+      res.json(parseExpectedFile(text));
     } catch (e) {
       res.status(400).json({ error: String(e?.message || e) });
     }

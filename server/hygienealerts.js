@@ -60,6 +60,21 @@ function keyIncident(host, k, severity, { prevAt, nextAt }) {
   };
 }
 
+function caIncident(host, c) {
+  const where = c.user ? clean(c.user) : say("усіх акаунтів", "all accounts");
+  return {
+    title: say(`Новий центр сертифікації SSH на ${clean(host.name, 80)}`, `New SSH certificate authority on ${clean(host.name, 80)}`),
+    severity: "high",
+    hostId: host.id,
+    category: "persistence",
+    rule: `ssh-newca:${clean(host.id)}:${clean(c.user)}:${clean(c.fingerprint, 80)}`,
+    detail: say(
+      `Сервер тепер довіряє сертифікатам, підписаним ключем ${clean(c.fingerprint, 80)} (${clean(c.path, 200)}), для ${where}. Власник цього ключа може видати собі вхід будь-коли. Якщо це не планова зміна, прибери центр і перевір, хто його додав. LemonSees нічого не змінює на сервері сам.`,
+      `The server now trusts certificates signed by the key ${clean(c.fingerprint, 80)} (${clean(c.path, 200)}) for ${where}. Whoever holds this key can issue a login at any time. If this was not planned, remove the authority and find out who added it. LemonSees never changes anything on the server by itself.`,
+    ),
+  };
+}
+
 function settingIncident(host, key, from, to) {
   const [name, severity, explain] = WATCHED[key];
   return {
@@ -100,6 +115,20 @@ export function driftIncidents(prev, next, { expected = [], existing = [], now =
       }
     }
 
+    // 1а. Те саме для окремих акаунтів: блок Match послабив налаштування лише для когось одного
+    if (p.extra?.match !== "unevaluated" && n.extra?.match === "evaluated" && p.extra) {
+      const was = (user, key) => p.extra.overrides.find((o) => o.user === user)?.settings[key] ?? p.settings?.[key];
+      for (const o of n.extra.overrides) {
+        for (const key of Object.keys(WATCHED)) {
+          if (key === "permitrootlogin" && o.user !== "root") continue;
+          const a = was(o.user, key);
+          if (a === undefined || unsafe(a) || !unsafe(o.settings[key])) continue;
+          const spec = settingIncident(host, key, a, o.settings[key]);
+          push({ ...spec, title: `${spec.title} (${clean(o.user)})`, rule: `${spec.rule}:${clean(o.user)}` });
+        }
+      }
+    }
+
     // 2. Нові ключі: не порівнюємо, якщо будь-який зі сканів обрізано, і пропускаємо акаунти, чий файл не читався в одному зі сканів
     if (!p.truncated && !n.truncated) {
       const skip = new Set([...unreadableUsers(p), ...unreadableUsers(n)]);
@@ -107,6 +136,11 @@ export function driftIncidents(prev, next, { expected = [], existing = [], now =
       for (const k of n.keys) {
         if (skip.has(k.user) || before.has(`${k.user}\0${k.fingerprint}`)) continue;
         push(keyIncident(host, k, newKeySeverity(k, host, expected), { prevAt, nextAt }));
+      }
+      // 3. Нові центри сертифікації: лише якщо обидва скани їх читали
+      if (p.extra && n.extra && !p.extra.caUnreadable.length && !n.extra.caUnreadable.length) {
+        const known = new Set(p.extra.ca.map((c) => `${c.user}\0${c.fingerprint}`));
+        for (const c of n.extra.ca) if (!skip.has(c.user) && !known.has(`${c.user}\0${c.fingerprint}`)) push(caIncident(host, c));
       }
     }
     return out;

@@ -5,6 +5,8 @@
 //!      (journald `-o short-iso`, сучасний rsyslog);
 //!   2. класичний BSD-syslog без року й зони: `Nov  4 10:15:01` (journald `short`, auth.log);
 //!   3. Common Log Format усередині рядка: `[04/Nov/2026:10:15:01 +0200]` (nginx/apache).
+//!   4. журнал аудиту Linux: `type=… msg=audit(1793780101.250:42): …` (секунди від епохи UTC);
+//!   5. журнал помилок nginx: `2026/11/04 10:15:01 [error] …` (місцевий час сервера).
 //!
 //! Для формату 2 рік виводиться з `now`; якщо результат у майбутньому більш ніж на добу — береться попередній рік.
 //! Для міток без зони береться `tz_offset_min` сервера (хвилини від UTC).
@@ -158,10 +160,40 @@ fn parse_clf(b: &[u8], ctx: &TimeCtx) -> Option<i64> {
     None
 }
 
+/// Парсер формату 4 (auditd): секунди й мілісекунди після `msg=audit(` у перших 200 байтах рядка.
+fn parse_audit(b: &[u8]) -> Option<i64> {
+    const MARK: &[u8] = b"msg=audit(";
+    let head = &b[..b.len().min(200)];
+    let at = head.windows(MARK.len()).position(|w| w == MARK)? + MARK.len();
+    let mut secs = 0i64;
+    let mut i = at;
+    while let Some(d) = digit(b, i) {
+        secs = secs * 10 + i64::from(d);
+        i += 1;
+        if i - at > 11 {
+            return None;
+        }
+    }
+    if i == at || b.get(i) != Some(&b'.') {
+        return None;
+    }
+    Some(secs * 1000 + i64::from(num(b, i + 1, 3)?))
+}
+
+/// Парсер формату 5 (nginx error.log).
+fn parse_slashed(b: &[u8], ctx: &TimeCtx) -> Option<i64> {
+    if b.len() < 19 || b[4] != b'/' || b[7] != b'/' || b[10] != b' ' || b[13] != b':' || b[16] != b':' {
+        return None;
+    }
+    let (y, mo, d) = (num(b, 0, 4)?, num(b, 5, 2)?, num(b, 8, 2)?);
+    let (h, mi, s) = (num(b, 11, 2)?, num(b, 14, 2)?, num(b, 17, 2)?);
+    valid(mo, d, h, mi, s).then(|| to_ms(i64::from(y), mo, d, h, mi, s, 0, ctx.tz_offset_min))
+}
+
 /// Час рядка журналу (мс від епохи UTC) або `None`, якщо формат невідомий.
 pub fn parse_line_time(line: &str, ctx: &TimeCtx) -> Option<i64> {
     let b = line.as_bytes();
-    parse_iso(b, ctx).or_else(|| parse_bsd(b, ctx)).or_else(|| parse_clf(b, ctx))
+    parse_iso(b, ctx).or_else(|| parse_bsd(b, ctx)).or_else(|| parse_clf(b, ctx)).or_else(|| parse_audit(b)).or_else(|| parse_slashed(b, ctx))
 }
 
 #[cfg(test)]
@@ -209,6 +241,17 @@ mod tests {
     fn common_log_format() {
         let line = r#"203.0.113.5 - - [04/Nov/2026:10:15:01 +0200] "GET / HTTP/1.1" 200 12"#;
         assert_eq!(parse_line_time(line, &CTX), Some(NOW));
+    }
+
+    #[test]
+    fn audit_and_nginx_error() {
+        let t = parse_line_time("type=USER_AUTH msg=audit(1793780101.250:42): pid=1 uid=0", &CTX);
+        assert_eq!(t, Some(NOW + 250));
+        assert_eq!(parse_line_time("node=h type=AVC msg=audit(1793780101.000:1): x", &CTX), Some(NOW));
+        assert_eq!(parse_line_time("2026/11/04 10:15:01 [error] 7#7: *1 open() failed", &CTX), Some(NOW));
+        for s in ["msg=audit(", "msg=audit(1793780101", "msg=audit(1793780101.2", "msg=audit(999999999999999.000:1)", "msg=audit(.123:1)", "2026/13/04 10:15:01 x", "2026/11/04 10:15"] {
+            assert_eq!(parse_line_time(s, &CTX), None, "{s:?}");
+        }
     }
 
     #[test]

@@ -99,6 +99,19 @@ let rules: DetectionRule[] = [
   { id: "rule_nginx", name: "Сплеск 5xx у nginx", enabled: true, source: "file", path: "/var/log/nginx/access.log", pattern: "\" 5[0-9]{2} ", threshold: 200, windowMin: 10, severity: "medium", technique: "T1499", category: "downtime", hosts: ["h_web01", "h_web02"], lastHit: NOW() - 50 * 60000 },
   { id: "rule_ufw", name: "Сплеск блокувань UFW", enabled: false, source: "journal", path: "", pattern: "UFW BLOCK", threshold: 500, windowMin: 10, severity: "medium", technique: "T1595", category: "recon / scan", hosts: [], lastHit: null },
 ];
+const packRule = (name: string, path: string, pattern: string, severity: DetectionRule["severity"], technique: string, category: string): Omit<DetectionRule, "id"> => ({ name, enabled: true, source: path ? "file" : "journal", path, pattern, ignoreCase: false, threshold: 3, windowMin: 60, groupBy: "none", severity, technique, category, hosts: [], lastHit: null });
+const PACKS = [
+  { id: "web", title: "nginx and Apache access logs", description: "Scans for files that should not be public, attacks in the address, and sign-in guessing. Change the path if your server writes elsewhere.", rules: [
+    packRule("Web: search for secrets and backups", "/var/log/nginx/access.log", "\"GET /(?:[^\" ]*/)?(?:\\.env|\\.git/)", "medium", "T1595", "recon / scan"),
+    packRule("Web: path traversal", "/var/log/nginx/access.log", "\"[A-Z]+ [^\"]*\\.\\./", "medium", "T1190", "web attack"),
+  ] },
+  { id: "sudo", title: "sudo and su", description: "Failed and refused privilege changes, and a shell opened as root. Reads the system journal.", rules: [
+    packRule("sudo: account is not allowed to use sudo", "", "sudo.*NOT in sudoers", "high", "T1548.003", "privilege-escalation"),
+  ] },
+  { id: "auditd", title: "Linux audit log (auditd)", description: "Events that auditd records without extra rules. Needs auditd on the host and an account that may read /var/log/audit/audit.log.", rules: [
+    packRule("auditd: account or group was added or removed", "/var/log/audit/audit.log", "type=(?:ADD_USER|DEL_USER) ", "medium", "T1136", "persistence"),
+  ] },
+];
 const PRESETS = [
   { name: "Windows: журнал безпеки очищено", source: "eventlog", path: "Security", pattern: "EventID=1102 ", threshold: 1, windowMin: 60, severity: "critical", technique: "T1070", category: "defense evasion" },
   { name: "Windows: встановлено нову службу", source: "eventlog", path: "System", pattern: "EventID=7045 ", threshold: 1, windowMin: 60, severity: "medium", technique: "T1543", category: "persistence" },
@@ -198,6 +211,15 @@ export function demoExtRequest(method: string, p: string, body: unknown): unknow
   if (p === "/api/rules" && method === "PUT") {
     rules = ((body as { rules: DetectionRule[] }).rules || []).map((r) => ({ ...r, id: r.id || `rule_${Math.random().toString(36).slice(2, 8)}`, lastHit: r.lastHit ?? null, hosts: r.hosts ?? [] }));
     return { rules };
+  }
+  if (p === "/api/rules/packs") return PACKS.map(({ rules: r, ...x }) => ({ ...x, count: r.length }));
+  if (p === "/api/rules/import") {
+    const b = body as { pack?: string; apply?: boolean };
+    const pack = PACKS.find((x) => x.id === b.pack);
+    if (!pack) throw new Error("У демо-режимі доступні лише готові набори");
+    const added = pack.rules.filter((r) => !rules.some((x) => x.pattern === r.pattern));
+    if (b.apply) rules = [...rules, ...added.map((r) => ({ ...r, id: `rule_${Math.random().toString(36).slice(2, 8)}` }))];
+    return { applied: !!b.apply, added, duplicates: pack.rules.length - added.length, skipped: [] };
   }
   if (p === "/api/rules/test") return { count: 7, triggered: true };
   if (p === "/api/agents") return { version: "1.0.0", agents };

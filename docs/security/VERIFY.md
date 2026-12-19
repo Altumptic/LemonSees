@@ -60,4 +60,20 @@ git checkout v3.1.0
 npm ci && npm test && npm run build
 ```
 
-Builds are not bit-for-bit reproducible yet (Electron packaging); the source build plus tests is the reference.
+The packages are not bit-for-bit reproducible yet (Electron packaging); the source build plus tests is the reference.
+
+**The analysis core is reproducible** (since 3.9.0). Each release contains `LemonSees-<v>-core.wasm`, and every package contains the same
+file. On Linux x86-64 with the toolchain from `core/rust-toolchain.toml`:
+
+```bash
+npm run build:core                              # prints the SHA-256
+sha256sum server/core/lemonsees_core.wasm       # must equal the line for LemonSees-<v>-core.wasm in SHA256SUMS
+```
+
+CI builds it twice in different folders and stops if the results differ. A build on Windows or macOS can give a different file.
+
+## 6. Docker image
+
+```bash
+gh attestation verify oci://ghcr.io/altumptic/lemonsees:<v> --repo Altumptic/LemonSees
+```

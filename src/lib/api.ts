@@ -33,6 +33,8 @@ import type {
   FimReport,
   HygieneView,
   ExpectedKey,
+  RulePack,
+  RuleImportResult,
   SshConfigView,
   NetworkConfig,
   SecurityStatus,
@@ -152,6 +154,7 @@ export const api = {
   hygiene: () => req<HygieneView>("/api/hygiene"),
   hygieneScan: (hostIds?: string[]) => req<HygieneView>("/api/hygiene/scan", { method: "POST", body: JSON.stringify({ hostIds }) }),
   hygieneExpected: (expected: ExpectedKey[], staleDays?: number) => req<HygieneView>("/api/hygiene/expected", { method: "PUT", body: JSON.stringify({ expected, staleDays }) }),
+  hygieneParseExpected: (text: string) => req<{ keys: ExpectedKey[]; skipped: number }>("/api/hygiene/expected/parse", { method: "POST", body: JSON.stringify({ text }) }),
 
   // Приватність і мережа
   network: () => req<NetworkConfig>("/api/network"),
@@ -179,6 +182,8 @@ export const api = {
   // Правила виявлення
   rules: () => req<{ rules: DetectionRule[]; presets: Partial<DetectionRule>[] }>("/api/rules"),
   saveRules: (rules: Partial<DetectionRule>[]) => req<{ rules: DetectionRule[] }>("/api/rules", { method: "PUT", body: JSON.stringify({ rules }) }),
+  rulePacks: () => req<RulePack[]>("/api/rules/packs"),
+  importRules: (src: { text: string } | { pack: string }, apply: boolean) => req<RuleImportResult>("/api/rules/import", { method: "POST", body: JSON.stringify({ ...src, apply }) }),
   testRule: (rule: Partial<DetectionRule>, hostId: string) => req<{ count: number; triggered: boolean; readable?: boolean }>("/api/rules/test", { method: "POST", body: JSON.stringify({ rule, hostId }) }),
 
   // Агенти

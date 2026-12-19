@@ -104,6 +104,8 @@ export type SshConfigEntry = {
   keySource: "config" | "default" | "none";
   keyExists: boolean;
   proxyJump: string;
+  /** Аліас іншого запису, через який іде підключення (бастіон), або порожньо. */
+  jumpAlias: string;
   ready: boolean;
   /** Англійські причини, чому хост не можна імпортувати як є. */
   reasons: string[];
@@ -322,7 +324,17 @@ export type HygieneHost = {
   skipped_lines: number;
   coverage_days: number | null;
   truncated: boolean;
+  /** null — скан зроблено версією без цих даних або хост недоступний. */
+  extra?: {
+    match: "none" | "evaluated" | "unevaluated";
+    overrides: { user: string; settings: Record<string, string> }[];
+    ca: { user: string; path: string; fingerprint: string; key_type: string; comment: string }[];
+    caUnreadable: string[];
+    keysCommand: string;
+    keysFile: string;
+  } | null;
 };
+export type HygieneChange = { at: number; hostId: string; host: string; kind: "key-added" | "key-removed" | "ca-added" | "ca-removed" | "setting"; name: string; user?: string; fingerprint?: string; from?: string; to?: string };
 export type ExpectedKey = { fingerprint: string; owner: string; purpose: string; hosts: string[] };
 export type HygieneShared = { fingerprint: string; hosts: string[]; users: string[] };
 export type HygieneReport = {
@@ -350,6 +362,8 @@ export type HygieneView = {
   scanEveryHours: number;
   expected: ExpectedKey[];
   report: HygieneReport | null;
+  /** Зміни між сканами, новіші першими. */
+  history?: HygieneChange[];
   hosts: HygieneHost[];
 };
 
@@ -475,7 +489,7 @@ export function fmtWhen(ts: number): string {
   const now = Date.now();
   const diff = Math.floor((now - ts) / 1000);
   const lang = settingsStore.value.lang;
-  if (diff < 60) return { uk: "щойно", en: "just now", ru: "только что", pl: "przed chwilą", zh: "刚刚" }[lang] ?? "just now";
+  if (diff < 60) return { uk: "щойно", en: "just now", ru: "только что", pl: "przed chwilą", de: "gerade eben", fr: "à l'instant", zh: "刚刚" }[lang] ?? "just now";
   const ago = (n: number, unit: "minute" | "hour") => new Intl.RelativeTimeFormat(lang, { numeric: "always", style: "short" }).format(-n, unit);
   if (diff < 3600) return ago(Math.floor(diff / 60), "minute");
   if (diff < 86400) return ago(Math.floor(diff / 3600), "hour");
@@ -552,6 +566,7 @@ export type DetectionRule = {
   blind?: { host: string; reason: string }[]; // хости, де журнал недоступний: правило там нічого не бачить
   path: string;
   pattern: string;
+  ignoreCase?: boolean;
   threshold: number;
   windowMin: number;
   /** Рахувати збіги окремо по IP або користувачу (потребує Rust-ядра). */
@@ -562,6 +577,9 @@ export type DetectionRule = {
   hosts: string[];
   lastHit: number | null;
 };
+
+export type RulePack = { id: string; title: string; description: string; count: number };
+export type RuleImportResult = { applied: boolean; added: Omit<DetectionRule, "id">[]; duplicates: number; skipped: { name: string; reason: string }[] };
 
 export type AgentSample = { at: number; cpu: number; mem: number; disk: number; load: number; fails: number; listen: number; procs: number; fim: string };
 export type AgentView = { hostId: string; host: string; mode: "pull" | "push"; interval: number; installedAt: number; version: string; lastSeen: number | null; samples: AgentSample[] };

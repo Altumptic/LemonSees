@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Server, Siren, ShieldCheck, ShieldAlert, Activity, ArrowUpRight, Cpu, Plus, FlaskConical, Grid3x3, Gauge, Timer, SlidersHorizontal } from "lucide-react";
+import { FileKey2, Server, Siren, ShieldCheck, ShieldAlert, Activity, ArrowUpRight, Cpu, Plus, FlaskConical, Grid3x3, Gauge, Timer, SlidersHorizontal } from "lucide-react";
 import { api, useAppState } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
@@ -96,6 +96,9 @@ export default function Dashboard({ go }: { go: Nav }) {
                 <PrimaryButton onClick={() => go("infra/hosts?new")}>
                   <Plus className="h-4 w-4" /> {t("Додати хост")}
                 </PrimaryButton>
+                <GhostButton onClick={() => go("infra/hosts?import")}>
+                  <FileKey2 className="h-4 w-4" /> {t("Імпорт з ~/.ssh/config")}
+                </GhostButton>
                 <GhostButton onClick={() => set({ demo: true })}>
                   <FlaskConical className="h-4 w-4" /> {t("Спробувати демо")}
                 </GhostButton>

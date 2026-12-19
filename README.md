@@ -67,13 +67,14 @@ Nothing is installed on the host. A value the account is not allowed to read is 
   day×hour heatmap, half-year activity calendar, most affected hosts, analyst workload.
 - **MITRE ATT&CK** — incidents are mapped to tactics and techniques (keyword heuristic; Wazuh alerts keep Wazuh's IDs).
 - **SSH hygiene (beta)** — one page for the whole fleet: effective `sshd` settings, every key that can log in with its
-  SHA-256 fingerprint, when it was last used, duplicates, weak and unknown keys, and the change to make (shown,
-  never applied). Read-only. [Details and limits](docs/features/ssh-hygiene.md).
+  SHA-256 fingerprint, when it was last used, duplicates, weak and unknown keys, weaker settings for single accounts, certificate
+  authorities, what changed between scans, and the change to make (shown, never applied). Read-only. [Details and limits](docs/features/ssh-hygiene.md).
 - **Import from `~/.ssh/config`** — add your servers in one step: pick the hosts, and LemonSees takes the address, user, port and
-  key from the file you already have. Read-only; key contents are never opened.
+  key from the file you already have, including `Include`, `Match` and a `ProxyJump` bastion. Read-only; key contents are never opened.
 - **File integrity (FIM)** — SHA-256 + mode/owner of the critical files of each system, plus up to 50 paths of your own; checked on every sweep (default 5 min); drift opens an incident.
 - **Detection rules** — your own regex + threshold + time window over the system log, a Windows event log or any log file, with MITRE technique,
-  severity and host scope; templates and a live *test on host*.
+  severity and host scope; templates and a live *test on host*. Ready-made sets, YAML files and a subset of Sigma: [details](docs/features/rules.md).
+- **Command line** — `lemonsees status | hosts | incidents | check | rules | audit` for scripts, cron and CI, with JSON output and exit codes.
 - **Threat intel** — brute-force sources on a world map (geo-IP is opt-in), targeted usernames, IP investigation. A successful login after a run of failures from the same address raises an incident and a notification.
 - **EDR / NDR** — processes, persistence, posture with a hardening radar, configuration vulnerabilities with
   remediation, live traffic and sockets.
@@ -142,7 +143,9 @@ FIM drift, Wazuh data and agents — all generated locally; demo IPs come from d
 | **macOS** | `LemonSees-<v>-arm64.dmg` / `-x64.dmg` (or `.zip`) | No Apple certificate, so macOS blocks the first start. [Verify](docs/security/VERIFY.md) the file, open it once, then *System Settings → Privacy & Security → Open Anyway*. |
 | **Linux** | `LemonSees-<v>-x86_64.AppImage`, `.deb` or `.tar.gz` | On Ubuntu 24.04 and later prefer the `.deb`: it sets up the browser sandbox, while the AppImage has to start without it there. AppImage: `chmod +x` and run; create `LemonSees-data/` next to it for fully portable mode. Archive: first `sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox`. |
 | **Web** | `LemonSees-<v>-web.tar.gz` or `git clone` | Node.js 22.12+: `npm ci && npm run build && npm start` → <http://127.0.0.1:5199> |
-| **Docker** | `docker build -t lemonsees .` | See below. |
+| **Docker** | `docker pull ghcr.io/altumptic/lemonsees:<v>` or `docker build -t lemonsees .` | See below. |
+| **Homebrew** (macOS) | `brew tap altumptic/lemonsees https://github.com/Altumptic/LemonSees` and `brew install --cask lemonsees@beta` | The cask lives in this repository. Pre-releases only, until 3.8.0 is stable. |
+| **Arch Linux** | `makepkg -si` in [`packaging/aur`](packaging/aur) | Not in the AUR yet. |
 
 Every release ships `SHA256SUMS`, a Sigstore signature, GitHub build provenance and an SBOM — see
 [docs/security/VERIFY.md](docs/security/VERIFY.md).
@@ -160,6 +163,8 @@ npm start
 ```
 
 ### Docker
+
+To build the image yourself with the Rust core, run `npm run build:core` first; without it the JavaScript engine is used.
 
 ```bash
 docker build -t lemonsees .
