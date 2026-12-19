@@ -10,6 +10,8 @@ Pre-release: it becomes 3.9.0 after at least 7 days in public if no problem is f
 
 ### Fixed
 - Fifteen texts were missing in Polish.
+- The page now tells screen readers which language it is in. It always said Ukrainian before, so other languages were read with the
+  wrong pronunciation.
 
 ## v3.9.0-rc.2 — 2026-12-19 (release candidate)
 

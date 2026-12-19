@@ -18,3 +18,7 @@ for (const lang of ["PL", "DE", "FR"])
     const wrong = Object.keys(EN).filter((k) => tokens(EN[k]).some((t) => !d[k].replace(/[\s\u00a0\u202f]/g, " ").includes(t)));
     assert.deepEqual(wrong.map((k) => [EN[k], d[k]]), [], "changed a name, path or number");
   });
+
+test("the page announces the chosen language to screen readers", () => {
+  assert.match(fs.readFileSync(new URL("../src/lib/settings.ts", import.meta.url), "utf8"), /root\.lang = v\.lang;/);
+});
