@@ -74,6 +74,7 @@ These cannot be finished with code. Each names what is missing.
 - **Code signing** for Windows and notarization for macOS: certificates. Winget follows.
 - **Accessibility review with a screen reader**: a person who uses one.
 - **A stated support period** of the length the CRA expects, before 11 December 2027: a decision by the maintainers.
+- **Opening the Docker image to everyone:** each release publishes it, but an owner has to make the package public on GitHub.
 - **Docker Hub, the AUR and the official Homebrew repository:** accounts; Homebrew also requires a notarized application.
 - **Review of the German and French texts** by native speakers, and the remaining strings.
 
