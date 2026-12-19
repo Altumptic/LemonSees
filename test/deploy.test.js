@@ -9,7 +9,7 @@ import { spawnSync } from "node:child_process";
 import { checkHealth, healthUrl, run } from "../server/cli.js";
 import { generateSelfSigned } from "../server/tls.js";
 
-const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), "utf8").replace(/\r\n/g, "\n"); // Windows checkouts
 const dockerfile = read("Dockerfile");
 const compose = read("docker-compose.yml");
 const workflow = read(".github/workflows/release.yml");

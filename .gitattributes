@@ -1,0 +1,5 @@
+# These files go into Linux containers: CRLF would break them when the image is built on Windows
+*.sh text eol=lf
+Dockerfile text eol=lf
+deploy/tor/torrc text eol=lf
+docker-compose*.yml text eol=lf

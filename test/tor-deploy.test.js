@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
+const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8").replace(/\r\n/g, "\n"); // Windows checkouts
 const active = (s) => s.split("\n").filter((l) => l.trim() && !l.trim().startsWith("#"));
 
 test("torrc: client only, v3 onion, isolation on, SOCKS not open to the world, no single-hop mode", () => {
