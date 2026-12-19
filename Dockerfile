@@ -20,7 +20,7 @@ RUN rustup target add wasm32-unknown-unknown \
  && sha256sum /lemonsees_core.wasm | cut -d' ' -f1 > /lemonsees_core.wasm.sha256
 
 FROM scratch AS core-prebuilt
-COPY server/core/lemonsees_core.wasm server/core/lemonsees_core.wasm.sha256 /
+COPY server/core/lemonsees_core.wasm* /
 
 FROM core-${CORE} AS core
 
@@ -48,7 +48,7 @@ ENV NODE_ENV=production \
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/server ./server
-COPY --from=core /lemonsees_core.wasm /lemonsees_core.wasm.sha256 ./server/core/
+COPY --from=core /lemonsees_core.wasm* ./server/core/
 COPY package.json ./
 RUN mkdir -p /data && chown 1000:1000 /data
 # Numeric non-root user ("node" in this image), so Kubernetes runAsNonRoot can verify it.

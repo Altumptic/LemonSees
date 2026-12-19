@@ -17,10 +17,6 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `CONTRIBUTORS.md` | Contributors |
 | `DESIGN.md` | LemonSees by Altumptic — Design Spec |
 | `README.md` | LemonSees |
-| `README.md` | LemonSees |
-| `README.md` | LemonSees |
-| `SECURITY.md` | Security Policy |
-| `SECURITY.md` | Security Policy |
 | `SECURITY.md` | Security Policy |
 | `bench/core.bench.mjs` | Бенчмарк гарячих шляхів. Запуск: npm run bench  (потрібен зібраний .wasm: npm run build:core) |
 | `core/fuzz/Cargo.toml` |  |
@@ -44,10 +40,6 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `docs/ROADMAP.md` | Roadmap |
 | `docs/TESTING.md` | Help us test LemonSees (beta) |
 | `docs/VALIDATION.md` | Validation on real servers |
-| `docs/VALIDATION.md` | Validation on real servers |
-| `docs/VALIDATION.md` | Validation on real servers |
-| `docs/compliance/ACCESSIBILITY.md` | Accessibility (WCAG 2.2, EN 301 549) |
-| `docs/compliance/ACCESSIBILITY.md` | Accessibility (WCAG 2.2, EN 301 549) |
 | `docs/compliance/ACCESSIBILITY.md` | Accessibility (WCAG 2.2, EN 301 549) |
 | `docs/compliance/CRA.md` | Cyber Resilience Act (Regulation (EU) 2024/2847): readiness of LemonSees |
 | `docs/compliance/GDPR.md` | GDPR (Regulation (EU) 2016/679): using LemonSees with personal data |
@@ -55,8 +47,6 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `docs/compliance/NIS2.md` | NIS2 (Directive (EU) 2022/2555): what LemonSees can support |
 | `docs/compliance/README.md` | Standards and regulations: where LemonSees stands |
 | `docs/compliance/SOURCES.md` | Sources used by the compliance pages |
-| `docs/compliance/STRATA.md` | Strata 1.1: where LemonSees stands |
-| `docs/compliance/STRATA.md` | Strata 1.1: where LemonSees stands |
 | `docs/compliance/STRATA.md` | Strata 1.1: where LemonSees stands |
 | `docs/deploy/WEB.md` | Deploying LemonSees in web mode |
 | `docs/features/integrations.md` | Integrations |
@@ -66,10 +56,6 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `docs/legal/TRADEMARKS.md` | Names and logos |
 | `docs/security/RELEASE-NOTES-FOOTER.md` | ## Verify this release |
 | `docs/security/SECURITY-NOTES.md` | LemonSees — Security design notes |
-| `docs/security/SECURITY-NOTES.md` | LemonSees — Security design notes |
-| `docs/security/SECURITY-NOTES.md` | LemonSees — Security design notes |
-| `docs/security/THREAT-MODEL.md` | LemonSees — Threat model (short) |
-| `docs/security/THREAT-MODEL.md` | LemonSees — Threat model (short) |
 | `docs/security/THREAT-MODEL.md` | LemonSees — Threat model (short) |
 | `docs/security/TOR.md` | Tor, concealment and network privacy |
 | `docs/security/VERIFY.md` | Verify a LemonSees release |
