@@ -49,11 +49,14 @@ export const RULE_PRESETS = [
   { name: "Windows: аварійне перезавантаження", source: "eventlog", path: "System", pattern: "EventID=(41|1001|6008) ", threshold: 1, windowMin: 60, severity: "medium", technique: "T1529", category: "downtime" },
 ];
 
+/** Без невидимих символів і символів зміни напрямку: назва з чужого файлу правил має читатися так, як записана. */
+const visible = (s) => String(s || "").replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, "").trim();
+
 function sanitizeRule(r, existing) {
   const sev = ["critical", "high", "medium", "low", "info"];
   const rule = {
     id: existing?.id ?? r.id ?? "rule_" + crypto.randomBytes(4).toString("hex"),
-    name: String(r.name || "").trim().slice(0, 120),
+    name: visible(r.name).slice(0, 120),
     enabled: r.enabled !== false,
     source: ["journal", "file", "eventlog"].includes(r.source) ? r.source : "journal",
     path: String(r.path || "").trim().slice(0, 300),
@@ -64,7 +67,7 @@ function sanitizeRule(r, existing) {
     groupBy: ["none", "ip", "user"].includes(r.groupBy) ? r.groupBy : "none",
     severity: sev.includes(r.severity) ? r.severity : "medium",
     technique: String(r.technique || "").trim().slice(0, 16),
-    category: String(r.category || "").trim().slice(0, 60),
+    category: visible(r.category).slice(0, 60),
     hosts: Array.isArray(r.hosts) ? r.hosts.map(String) : [],
     lastHit: existing?.lastHit ?? null,
   };
@@ -220,7 +223,7 @@ export function mountExtensions(app, ctx) {
         if (Array.isArray(data.rules)) saveRules((rules = data.rules.map((r) => valid(() => sanitizeRule(r, { id: String(r.id || "") || undefined, lastHit: r.lastHit ?? null }))).filter(Boolean)));
         if (data.full === true) {
           if (Array.isArray(data.integrations)) saveIntegrations((integrations = data.integrations.map((i) => valid(() => sanitizeIntegration(i, { id: i.id }))).filter(Boolean)));
-          if (data.network) setNetConfig((network = saveNetwork(data.network, null)));
+          if (data.network) setNetConfig(lockNetwork((network = saveNetwork(data.network, null)), envProxy)); // копія не послаблює проксі, заданий середовищем
           if (data.agents && typeof data.agents === "object") saveAgents((agents = data.agents));
         }
         skipped += ctx.restoreBackup(data).skipped;

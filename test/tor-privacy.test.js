@@ -444,6 +444,11 @@ test("engine: LEMONSEES_SOCKS5 seeds Tor routing with the kill switch and the UI
   assert.equal(after.hardenedCrypto, false);
   const again = await (await fetch(base + "/api/network")).json();
   assert.equal(again.proxy.type, "socks5");
+  // відновлення копії, у якій проксі немає, теж не знімає замок
+  const post = (p, body) => fetch(base + p, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
+  const passphrase = "correct horse battery staple";
+  const blob = await post("/api/backup/export", { full: true, passphrase });
+  assert.equal((await post("/api/backup/import", { blob, passphrase, restore: true })).restored, true);
   // справжній вихідний запит іде в проксі (тут порт 1, мертвий), а не напряму
   const egress = await fetch(base + "/api/network/test", { method: "POST" });
   assert.equal(egress.status, 502);

@@ -211,7 +211,7 @@ test("compose passes every variable the guide tells a Docker user to set", () =>
 });
 
 test("README Docker example publishes on loopback, never on all interfaces", () => {
-  const block = read("README.md").match(/### Docker\n\n```bash\n([\s\S]*?)```/)[1];
-  assert.match(block, /-p 127\.0\.0\.1:5199:5199/);
+  const block = read("README.md").match(/### Docker\n([\s\S]*?)\n\| Variable/)[1];
+  assert.match(block, /docker run [^\n]*-p 127\.0\.0\.1:5199:5199/);
   assert.ok(!/-p 5199:5199/.test(block));
 });

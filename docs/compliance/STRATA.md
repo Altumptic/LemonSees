@@ -7,7 +7,11 @@ Strata (ALT-65) is the Altumptic Product Security Baseline, version 1.1, in forc
 product read the standard and the repository side by side. An unmet MUST means a label may not be worn; an unmet SHOULD
 needs a written exception with an end date. Gaps are listed, not hidden.
 
-Class **PSB-B** = security operations and infrastructure: the full baseline.
+Naming: the standard is **Strata** (ALT-65). Its product classes are labelled PSB-A to PSB-E (the letters come from the
+earlier name, Product Security Baseline). Class **PSB-B** = security operations and infrastructure: the full baseline.
+This page and the standard's own table of self-assessments name the same gaps for LemonSees (checked against
+<https://altumptic.com/standards> on 2026-12-12; that page lists its own LemonSees self-assessment as last checked
+9 December 2026).
 
 ## Principles
 
@@ -28,7 +32,7 @@ A label links to what proves it. If a proof stops working, the label is removed.
 |---|---|---|
 | `SIGNED` | `SHA256SUMS.sigstore.json` from CI; steps in [VERIFY.md](../security/VERIFY.md). Worn only after CI has verified the artefact | Worn from the release that carries the signature; not for a build you made yourself |
 | `ATTESTED` | GitHub build provenance (`actions/attest-build-provenance`) | Worn per release |
-| `SBOM` | CycloneDX file attached to each release | Worn per release |
+| `SBOM` | CycloneDX file attached to each release, made by `@cyclonedx/cyclonedx-npm` 1.19.3 (its default format is CycloneDX 1.7; the workflow does not pin the format version) | Worn per release |
 | `NO-TELEMETRY` | no analytics code; list of outbound destinations in the app; `test/security.test.js` | Worn |
 | `LOCAL-FIRST` | config and data stay on the analyst machine | Worn |
 | `TOR-CAPABLE` | SOCKS5/Tor route for SSH and HTTP ([netproxy.js](../../server/netproxy.js), [TOR.md](../security/TOR.md)) | Worn |
@@ -66,8 +70,11 @@ major for 6 months. LemonSees follows this from 3.7.0: the previous stable minor
 | Transport | TLS ≥ 1.2; the app does not offer SSL/TLS 1.0/1.1 | yes (1.3 where the runtime negotiates it) |
 | SSH | curve25519, chacha20-poly1305, AES-GCM, HMAC-SHA2 in the default mode | yes; “Modern SSH crypto” off is an explicit operator choice |
 
-No MD5/SHA-1/RC4/3DES/CBC-without-MAC on a path the project controls. The forbidden marketing words are banned in
-[AGENTS.md](../../AGENTS.md) and checked in review.
+No MD5/SHA-1/RC4/3DES/CBC-without-MAC on a path the project controls. Strata forbids four marketing phrases
+("military-grade", "unhackable", "100% anonymous", and "AI-secured" without substance). [AGENTS.md](../../AGENTS.md)
+bans "military-grade" and other unverifiable claims, and review checks the rest. A search of the repository on 2026-12-12
+found "100% anonymous" only in negation ([THREAT-MODEL.md](../security/THREAT-MODEL.md), [TOR.md](../security/TOR.md))
+and none of the other three.
 
 ## Named gaps (nothing here is hidden)
 

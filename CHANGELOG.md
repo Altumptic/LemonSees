@@ -1,5 +1,36 @@
 # Changelog
 
+## v3.9.0-rc.2 — 2026-12-19 (release candidate)
+
+Pre-release: it becomes 3.9.0 after at least 7 days in public if no problem is found. The stable version is 3.7.0. It adds work that
+was finished earlier in separate branches and had not been part of any release.
+
+### Added
+- **Notifications to ntfy and Matrix**, also on your own server.
+- **Wazuh**: all agents are read page by page (up to 20,000) and a cut-off list says so ([details](docs/features/integrations.md)).
+- **Privacy mode for screenshots**: the eye button hides addresses, host names and user names on the screen.
+- **Tor and proxies:** each server gets its own Tor circuit. `LEMONSEES_SOCKS5` sets the proxy at start and locks it together with
+  the kill switch. The Compose files offer an onion service, optional client keys, and a strict setup in which the engine has no
+  other way to the network ([details](docs/security/TOR.md)).
+- **Guides** for running LemonSees [as a web service](docs/deploy/WEB.md) and for [installing, verifying and removing](docs/INSTALL.md)
+  every package. A **Scoop** manifest for Windows.
+- `lemonsees health` for monitoring; the Docker image has a health check.
+
+### Changed
+- `docker compose --profile tor` is replaced by `docker compose -f docker-compose.yml -f docker-compose.tor.yml`.
+- A Docker image built from source always contains the Rust core. Base images are pinned by checksum.
+- Before sign-in the web version no longer shows its version, commit or platform. **If a monitor of yours reads the version from
+  `/api/info`, it now has to sign in.**
+
+### Fixed
+- **Syslog ignored the proxy.** TCP and TLS now go through it; UDP cannot, so it is refused while a proxy is active.
+- A host name from the settings was written unchecked into the request to an HTTP proxy.
+- IPv6 addresses were sent to a SOCKS5 proxy as names.
+
+### Security
+- Error messages of integrations never contain their keys or tokens.
+- Invisible characters in the names of imported rules are removed.
+
 ## v3.9.0-rc.1 — 2026-12-19 (release candidate)
 
 Pre-release with the open items of the roadmap. It becomes 3.9.0 after at least 7 days in public if no problem is found. The

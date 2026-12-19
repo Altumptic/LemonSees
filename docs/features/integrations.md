@@ -7,7 +7,7 @@ Code: `server/integrations.js` (catalog, senders, Wazuh reader), `server/extensi
 ## Common rules
 
 - **Secrets** (`apiKey`, `token`, `password`, `secret`, `webhookUrl`, `routingKey`) are stored sealed in the vault (`integrations.json`), returned to the UI only as `••••••`, and a masked value sent back keeps the stored one. Error messages shown in the UI or written to status have all configured secret values removed (`redact`), even if the remote server echoes them back.
-- **Transport**: every HTTP request goes through `netFetch`, so the configured proxy / Tor and the kill switch apply: with a proxy set and unreachable, the request fails instead of going direct (tested). Exception: **Syslog (CEF)** opens plain UDP/TCP/TLS sockets itself and does **not** use the proxy or the kill switch. Do not rely on the proxy for syslog traffic.
+- **Transport**: every HTTP request goes through `netFetch`, so the configured proxy / Tor and the kill switch apply: with a proxy set and unreachable, the request fails instead of going direct (tested). **Syslog (CEF)** over TCP and TLS uses the proxy as well; UDP cannot, so it is refused while a proxy is active.
 - **"Allow self-signed certificate"** (`insecure`) disables TLS verification for that one integration. It is honoured only when no proxy is configured. Default: off.
 - **Limits**: 15 s timeout per request; responses are read with a size cap (1 MiB; 8 MiB for Wazuh) and are aborted when exceeded; Wazuh requests do not follow redirects (so the `Authorization` header cannot be forwarded to another host); ntfy and Matrix do not follow redirects either.
 - **Events** forwarded by outbound integrations: `incident`, `downtime`, `fim`, filtered by the integration's minimum severity. The **Test** button sends one test event regardless of filters.
@@ -26,7 +26,7 @@ What each one sends is the event: severity, kind, title, text (incident detail),
 | Webhook (HMAC) | `url`, `secret` | host of `url` | JSON POST, `X-LemonSees-Signature: sha256=<hmac>` when a secret is set. |
 | Splunk HEC | `url`, `token`, `index`, `insecure` | host of `url` | |
 | Elastic / OpenSearch | `url`, `index`, `apiKey`, `insecure` | host of `url` | One document per event. |
-| Syslog (CEF) | `host`, `port`, `protocol` | `host:port` (udp / tcp / tls) | Bypasses the proxy (see above). |
+| Syslog (CEF) | `host`, `port`, `protocol` | `host:port` (udp / tcp / tls) | TCP and TLS use the proxy; UDP is refused while a proxy is active. |
 | PagerDuty | `routingKey` | `events.pagerduty.com` | Events API v2. |
 | **ntfy** | `url`, `token` (optional), `insecure` | host of `url` | See below. |
 | **Matrix** | `homeserver`, `roomId`, `token`, `insecure` | host of `homeserver` | See below. |

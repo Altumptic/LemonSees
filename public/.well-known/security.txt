@@ -6,5 +6,5 @@ Encryption: https://altumptic.com/.well-known/pgp-key.txt
 Encryption: openpgp4fpr:117BA978F33280B512EE84B5D2783C4FDE430CA6
 Expires: 2027-10-15T06:26:43.995Z
 Preferred-Languages: en, uk
-Canonical: https://github.com/Altumptic/LemonSees/blob/main/SECURITY.md
+Canonical: https://raw.githubusercontent.com/Altumptic/LemonSees/main/public/.well-known/security.txt
 Policy: https://github.com/Altumptic/LemonSees/blob/main/SECURITY.md

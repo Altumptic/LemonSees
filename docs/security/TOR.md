@@ -138,8 +138,9 @@ Does not hide:
 
 Not a VPN and not anonymity for the monitored servers. No claim of "100% anonymous" is made, and none should be.
 
-## Not verified here
+## What is tested and what is not
 
-The compose files parse (`docker compose config`) and the Node tests exercise the proxy code against local fake SOCKS5/HTTP proxies
-and a real engine process. The Tor image build, an actual onion-service round trip and the strict network were **not**
-run in this environment (no Docker engine was available): run the commands above once before relying on them.
+Node tests run the proxy code against local fake SOCKS5 and HTTP proxies and a real engine process. CI
+([`scripts/smoke-tor.sh`](../../scripts/smoke-tor.sh)) builds the Tor image, starts the strict setup and checks that the engine reaches
+the Tor port, cannot open a connection to the internet, publishes no port, and that the onion address exists. **Not tested:** a
+visit through the real Tor network, and client authorization with a real client.

@@ -20,7 +20,7 @@ cd core && cargo test --workspace && cargo clippy --workspace --all-targets -- -
 ```
 Windows: mingw linking fails on paths with spaces/Cyrillic — set `LS_CORE_TARGET_DIR=D:/rust/ls-target` (ASCII, no spaces) and `CARGO_TARGET_DIR` for raw cargo runs.
 
-Env: `LEMONSEES_PORT`(5199) `LEMONSEES_HOST`(127.0.0.1) `LEMONSEES_TOKEN` `LEMONSEES_ALLOWED_HOSTS` `SHOK_CONFIG_DIR` `LEMONSEES_CORE=off` (disable wasm, use fallback paths).
+Env: `LEMONSEES_PORT`(5199) `LEMONSEES_HOST`(127.0.0.1) `LEMONSEES_TOKEN` `LEMONSEES_ALLOWED_HOSTS` `SHOK_CONFIG_DIR` `LEMONSEES_SOCKS5` (proxy at start; locks proxy and kill switch) `LEMONSEES_CORE=off` (disable wasm, use fallback paths).
 
 ## Where things are
 - Platform layer: `platform.js` (OS detection, `sh` vs PowerShell transport; values only through `shq`/`psArg`), `collector.js` (metrics), `facts.js` → `checks.js` (one collection, one list of three-valued checks for posture, vulns, compliance), `logs.js` (log tail and rule sources per OS). `store.js` (atomic encrypted files, `.bak`, quarantine), `health.js` (pure threshold logic with hold time and hysteresis), `history.js` (averages and peaks), `alertlang.js` (`say(uk, en)` for texts the engine writes). `scripts/validate-host.mjs` checks the collectors against the real system (CI jobs `hosts`, `distros`, `bsd`); `scripts/validate-ssh.mjs` runs the whole engine over real SSH with real failed logins (job `ssh`); `scripts/validate-distros.mjs` does the same in containers of eight distributions (job `distros-ssh`); `scripts/smoke-desktop.mjs` installs and starts the desktop builds before a release (`installers.yml`).

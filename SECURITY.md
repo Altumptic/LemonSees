@@ -21,7 +21,7 @@ Please include the affected version, steps to reproduce and the impact. We aim t
 **72 hours** and to agree a disclosure timeline with you (default: 90 days, shorter if the issue is being exploited).
 Preferred languages: English, Ukrainian.
 
-Every LemonSees instance also serves this contact information at `/.well-known/security.txt`.
+Every LemonSees instance also serves this contact information at `/.well-known/security.txt` (RFC 9116; its `Expires` field is 2027-10-15 and must be renewed before then).
 
 ## Support, test reports and questions
 
@@ -47,7 +47,8 @@ Built to Strata 1.1 (the Altumptic Product Security Baseline), class **PSB-B**, 
 
 | Version | Supported |
 |---|---|
-| 3.8.0-rc.3 (pre-release) — stable not before 2026-12-25 | ✅ fixes go into the next candidate |
+| 3.9.0-rc.2 (pre-release) | ✅ fixes go into the next candidate |
+| 3.8.0-rc.3 (pre-release) — stable not before 2026-12-26 | ✅ fixes go into the next candidate |
 | 3.7.x — stable from 2026-12-18 | ✅ latest stable: all fixes |
 | 3.6.0-rc.1 (pre-release) | ❌ superseded by 3.7.0-rc.1: pre-releases get no backports |
 | 3.4.x | ⚠️ security and data-loss fixes until 2027-03-18 (90 days after 3.7.0) |
@@ -58,8 +59,8 @@ yet; see [docs/compliance/CRA.md](docs/compliance/CRA.md#support-period-article-
 
 ## If a vulnerability is being exploited
 
-What the maintainer does, in order. The clocks are those of Article 14 of the Cyber Resilience Act, followed even though
-the Act may not apply to LemonSees ([CRA.md](docs/compliance/CRA.md)).
+What the maintainer does, in order. The clocks are those of Article 14 of the Cyber Resilience Act (applicable to manufacturers
+from 11 September 2026), followed even though the Act may not apply to LemonSees ([CRA.md](docs/compliance/CRA.md)).
 
 1. **Within 24 hours** of becoming aware: confirm, open a private GitHub Security Advisory, and send an early warning
    (where the CRA applies, through the EU single reporting platform).
