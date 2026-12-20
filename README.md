@@ -88,7 +88,7 @@ Nothing is installed on the host. A value the account is not allowed to read is 
   Elastic/OpenSearch, Syslog CEF, PagerDuty. In: **Wazuh** agents and alerts.
 - **Optional agent** — one read-only `sh` script, no root, pull (over SSH) or push (HTTPS + per-agent token).
 - **Comfortable** — clickable breadcrumbs, global host switcher, alerts inbox, <kbd>Ctrl</kbd>+<kbd>K</kbd> palette,
-  `g`-shortcuts, customisable overview, Paper & Ink themes (Altumptic brand, WCAG 2.2 AA contrast), 80–150 % UI scale, interface in UK · EN · PL (complete) and RU · ZH (partly translated; missing text falls back to English).
+  `g`-shortcuts, customisable overview, Paper & Ink themes (Altumptic brand, WCAG 2.2 AA contrast), 80–150 % UI scale, interface in UK · EN · PL · DE · FR (complete; German and French not yet read by native speakers) and RU · ZH (partly translated; missing text falls back to English).
 
 <table>
 <tr>

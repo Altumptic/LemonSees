@@ -49,6 +49,8 @@ These come from the security invariants in [AGENTS.md](AGENTS.md):
 3. **Bound every input**: lines, rows, groups, output size, connections.
 4. **No secrets** in logs, URLs, responses or tests. Secrets belong in the vault.
 5. **Honest labels.** Do not claim certification, audit status or performance you have not measured and documented.
+6. **Every new text** goes into `src/lib/i18n.ts` in English, Polish, German and French (the Ukrainian text is the key); `npm test` fails if one is missing. A new page needs demo data in `src/lib/demo.ts`.
+7. **Accessibility:** text colours from the theme tokens (4.5:1 contrast), every control has a name ([ACCESSIBILITY.md](docs/compliance/ACCESSIBILITY.md)).
 
 Changes that touch these rules will get extra review. Please say in the PR how you verified them.
 
