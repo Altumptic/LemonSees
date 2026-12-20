@@ -96,8 +96,20 @@ jobs:
           foreach ($d in Get-ChildItem packaging/winget -Directory) {
             winget validate --manifest $d.FullName
             if ($LASTEXITCODE) { throw "manifest $($d.Name) is not valid" }
-            winget install --manifest $d.FullName --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
-            if ($LASTEXITCODE) { throw "winget install failed: $LASTEXITCODE" }
+            # An install that waits for someone must not hang the job: after five minutes say what is running, and fail
+            $p = Start-Process winget -PassThru -NoNewWindow -ArgumentList "install --manifest `"$($d.FullName)`" --silent --accept-package-agreements --accept-source-agreements --disable-interactivity --verbose-logs"
+            $null = $p.Handle
+            if (-not $p.WaitForExit(300000)) {
+              Write-Output '--- processes'
+              Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'LemonSees|winget|setup|smartscreen|consent|OpenWith|rundll32|msiexec|ns\w+\.tmp|Un_' } | ForEach-Object { "$($_.ProcessId) parent $($_.ParentProcessId) $($_.Name): $($_.CommandLine)" }
+              Write-Output '--- windows'
+              Get-Process | Where-Object MainWindowTitle | ForEach-Object { "$($_.Id) $($_.ProcessName): $($_.MainWindowTitle)" }
+              Write-Output '--- winget log'
+              Get-ChildItem "$env:LOCALAPPDATA/Packages/Microsoft.DesktopAppInstaller_8wekyb3d8bbwe/LocalState/DiagOutputDir" -Filter *.log -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Tail 40
+              Get-Process | Where-Object ProcessName -match 'winget|LemonSees' | Stop-Process -Force
+              throw 'winget install did not finish in five minutes'
+            }
+            if ($p.ExitCode) { throw "winget install failed: $($p.ExitCode)" }
             $v = (Select-String -Path "$($d.FullName)/$($d.Name).yaml" -Pattern '^PackageVersion: (.+)$').Matches[0].Groups[1].Value
             $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter LemonSees.exe | Select-Object -First 1
             node scripts/smoke-desktop.mjs $d.Name $v "$env:APPDATA/LemonSees/config" $exe.FullName
