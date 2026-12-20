@@ -1,6 +1,7 @@
 name: Packages
 
-# The Homebrew cask, the AUR package and the Scoop manifest in this repository really install and start the published release.
+# The Homebrew cask, the AUR package and the Scoop manifest in this repository really install and start the published release;
+# the winget manifest is validated and its download checked.
 on:
   pull_request:
     paths: ["Casks/**", "packaging/**", "scripts/gen-packages.mjs", "scripts/smoke-desktop.mjs", ".github/workflows/packages.yml"]
@@ -76,3 +77,25 @@ jobs:
             scoop uninstall $f.BaseName
           }
           exit $failed
+
+  # No install here: winget marks a file from a local manifest as coming from the internet, and SmartScreen then asks about the
+  # unsigned installer in a window that nobody on CI can answer. It is not switched off. winget runs the installer with /S,
+  # which installers.yml does for every release.
+  winget:
+    name: winget on Windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate every manifest and download what it points to
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          winget --version
+          winget settings --enable LocalManifestFiles
+          foreach ($d in Get-ChildItem packaging/winget -Directory) {
+            winget validate --manifest $d.FullName
+            if ($LASTEXITCODE) { throw "manifest $($d.Name) is not valid" }
+            winget download --manifest $d.FullName --download-directory "$env:RUNNER_TEMP/$($d.Name)" --accept-package-agreements --accept-source-agreements --disable-interactivity
+            if ($LASTEXITCODE) { throw "winget could not download $($d.Name) or the checksum differs: $LASTEXITCODE" }
+          }

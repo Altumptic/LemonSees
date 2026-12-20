@@ -49,4 +49,4 @@ Cloud accounts/SaaS backends, telemetry/analytics, mandatory agents on monitored
 - Tests first for security-relevant changes (`test/security.test.js` style). Keep `npm test` and `cargo test` green.
 - Rust changes: rebuild wasm (`npm run build:core`); Node tests exercise the real binary.
 - Update CHANGELOG.md (user-facing, honest) and docs/ROADMAP.md when scope changes; run `npm run docs:map`.
-- Commits end with the Co-Authored-By trailer required by the environment. Only `main` exists on GitHub (Altumptic/LemonSees); tags `vX.Y.Z` trigger `release.yml` (Sigstore, SBOM, attestation, Docker image). After a release run `node scripts/gen-packages.mjs vX.Y.Z` and commit the Homebrew and AUR files.
+- Commits end with the Co-Authored-By trailer required by the environment. Only `main` exists on GitHub (Altumptic/LemonSees); tags `vX.Y.Z` trigger `release.yml` (Sigstore, SBOM, attestation, Docker image). After a release run `node scripts/gen-packages.mjs vX.Y.Z` and commit the Homebrew, AUR, Scoop and winget files.
