@@ -8,7 +8,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `.github/workflows/codeql.yml` |  |
 | `.github/workflows/datadog-synthetics.yml` | This workflow will trigger Datadog Synthetic tests within your Datadog organisation |
 | `.github/workflows/installers.yml` | Installs every desktop build on a clean machine, starts it, restarts it and removes it (scripts/smoke-desktop.mjs). |
-| `.github/workflows/packages.yml` | The Homebrew cask, the AUR package and the Scoop and winget manifests in this repository really install and start the published release. |
+| `.github/workflows/packages.yml` | The Homebrew cask, the AUR package and the Scoop manifest in this repository really install and start the published release; |
 | `.github/workflows/release.yml` | Тег v* → портативні збірки Windows/Linux + веб-архів, а також докази автентичності (Altumptic PSB §3): |
 | `AGENTS.md` | AGENTS.md — LemonSees (read this first, then stop exploring) |
 | `CHANGELOG.md` | Changelog |

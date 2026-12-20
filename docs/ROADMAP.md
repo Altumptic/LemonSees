@@ -75,7 +75,7 @@ These cannot be finished with code. Each names what is missing; [OPEN-ITEMS.md](
 
 - **Independent security review** of the engine and the SSH path: an outside reviewer. Until then the status stays `AUDIT:NONE`.
 - **Code signing** for Windows and notarization for macOS: certificates.
-- **winget:** the manifest is ready and tested; sending it to Microsoft's repository needs a maintainer's go-ahead, best with a stable release.
+- **winget:** the manifest is ready and validated; sending it to Microsoft's repository needs a maintainer's go-ahead, best with a stable release. SmartScreen asks about the unsigned installer when it is installed from a local manifest; whether Microsoft's review accepts it is not known.
 - **Accessibility review with a screen reader**: a person who uses one.
 - **Opening the Docker image to everyone:** each release publishes it, but an owner has to make the package public on GitHub.
 - **Docker Hub, the AUR and the official Homebrew repository:** accounts; Homebrew also requires a notarized application.

@@ -110,7 +110,7 @@ The files live in this repository and take their checksums from the release. CI 
 | Homebrew (macOS) | `brew tap altumptic/lemonsees https://github.com/Altumptic/LemonSees`, then `brew install --cask lemonsees@beta` |
 | Arch Linux | `makepkg -si` in [`packaging/aur`](../packaging/aur) |
 | Scoop (Windows) | `scoop install https://raw.githubusercontent.com/Altumptic/LemonSees/main/packaging/scoop/lemonsees-beta.json` |
-| winget (Windows) | Not yet in Microsoft's repository. A manifest is in [`packaging/winget`](../packaging/winget); CI installs and starts it |
+| winget (Windows) | Not yet in Microsoft's repository. A manifest is in [`packaging/winget`](../packaging/winget); CI validates it and checks the download, not the installation |
 
 They install the same files as above, without an operating-system signature. The checksum shows that the file belongs to the release;
 section 1 shows who built it.
