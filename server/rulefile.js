@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import yaml from "js-yaml";
+import * as yaml from "js-yaml";
 
 export const MAX_FILE = 512 * 1024;
 export const MAX_RULES = 200;
@@ -61,7 +61,7 @@ export function parseRuleFile(text) {
   if (text.length > MAX_FILE) throw new Error("Файл завеликий (максимум 512 КБ)");
   let docs;
   try {
-    docs = yaml.loadAll(text, null, { schema: yaml.JSON_SCHEMA }).filter((d) => d !== null && d !== undefined);
+    docs = yaml.loadAll(text, { schema: yaml.CORE_SCHEMA }).filter((d) => d !== null && d !== undefined);
   } catch (e) {
     throw new Error(`Файл не є коректним YAML: ${String(e.reason || e.message).slice(0, 120)}`);
   }
@@ -225,7 +225,7 @@ export function rulePacks() {
     .sort()
     .map((f) => {
       const text = fs.readFileSync(path.join(PACK_DIR, f), "utf8");
-      const head = yaml.load(text, { schema: yaml.JSON_SCHEMA });
+      const head = yaml.load(text, { schema: yaml.CORE_SCHEMA });
       return { id: f.slice(0, -4), title: str(head.title), description: str(head.description), rules: parseRuleFile(text).rules };
     });
   return packs;

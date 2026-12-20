@@ -32,6 +32,14 @@ test("a file that is not a rule set is refused with a reason", () => {
   assert.throws(() => parseRuleFile("a: !!js/function 'function(){}'"), /YAML/);
 });
 
+test("values that people write in other ways keep their meaning, and an empty document at the end is ignored", () => {
+  const file = (v) => parseRuleFile(`lemonsees_rules: 1\nrules:\n  - {name: n, pattern: abc, enabled: ${v}, threshold: 0x10, technique: ~}\n---\n`).rules[0];
+  for (const v of ["false", "False", "FALSE"]) assert.equal(file(v).enabled, false, v);
+  assert.equal(file("True").enabled, true);
+  assert.equal(file("true").threshold, 16);
+  assert.equal(file("true").technique, "");
+});
+
 test("an alias bomb stays small", () => {
   const bomb = `a: &a [x,x,x,x,x,x,x,x,x]\n${"bcdefghi".split("").map((c, i) => `${c}: &${c} [${Array(9).fill(`*${"abcdefgh"[i]}`).join(",")}]`).join("\n")}\nlemonsees_rules: 1\nrules: *i\n`;
   const t = Date.now();
