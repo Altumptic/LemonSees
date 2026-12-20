@@ -8,7 +8,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `.github/workflows/codeql.yml` |  |
 | `.github/workflows/datadog-synthetics.yml` | This workflow will trigger Datadog Synthetic tests within your Datadog organisation |
 | `.github/workflows/installers.yml` | Installs every desktop build on a clean machine, starts it, restarts it and removes it (scripts/smoke-desktop.mjs). |
-| `.github/workflows/packages.yml` | The Homebrew cask, the AUR package and the Scoop manifest in this repository really install and start the published release. |
+| `.github/workflows/packages.yml` | The Homebrew cask, the AUR package and the Scoop and winget manifests in this repository really install and start the published release. |
 | `.github/workflows/release.yml` | Тег v* → портативні збірки Windows/Linux + веб-архів, а також докази автентичності (Altumptic PSB §3): |
 | `AGENTS.md` | AGENTS.md — LemonSees (read this first, then stop exploring) |
 | `CHANGELOG.md` | Changelog |
@@ -34,6 +34,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `docs/ARCHITECTURE.md` | Architecture |
 | `docs/DEVELOPMENT.md` | Development |
 | `docs/INSTALL.md` | Install LemonSees |
+| `docs/OPEN-ITEMS.md` | Open items: what a person has to do |
 | `docs/PERFORMANCE.md` | Performance (measured, reproducible) |
 | `docs/README.md` | LemonSees documentation |
 | `docs/RELEASE.md` | Release process |
@@ -66,7 +67,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `scripts/check-version.mjs` | Strata 1.1: one version number across tag, package, lockfile and changelog; the build fails if they differ. |
 | `scripts/ci-sshd.ps1` | Prepares OpenSSH Server and two accounts on a THROW-AWAY Windows CI machine for scripts/validate-ssh.mjs. |
 | `scripts/ci-sshd.sh` | Prepares sshd and two accounts on a THROW-AWAY Linux or macOS CI machine for scripts/validate-ssh.mjs. |
-| `scripts/gen-packages.mjs` | Homebrew cask, AUR PKGBUILD і маніфест Scoop для опублікованого релізу: node scripts/gen-packages.mjs v3.9.0-rc.1 |
+| `scripts/gen-packages.mjs` | Homebrew cask, AUR PKGBUILD, маніфести Scoop і winget для опублікованого релізу: node scripts/gen-packages.mjs v3.9.0-rc.1 |
 | `scripts/gen-repo-map.mjs` | Генерує docs/ai/REPO_MAP.md: файл → однорядковий опис (перший коментар/doc-рядок) + розмір. |
 | `scripts/gen-third-party.mjs` | Перелік сторонніх ліцензій. |
 | `scripts/promo-overlay.js` | Оверлей «режисера» для промо-ролику LemonSees by Altumptic. |

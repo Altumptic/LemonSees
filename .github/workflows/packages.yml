@@ -1,6 +1,6 @@
 name: Packages
 
-# The Homebrew cask, the AUR package and the Scoop manifest in this repository really install and start the published release.
+# The Homebrew cask, the AUR package and the Scoop and winget manifests in this repository really install and start the published release.
 on:
   pull_request:
     paths: ["Casks/**", "packaging/**", "scripts/gen-packages.mjs", "scripts/smoke-desktop.mjs", ".github/workflows/packages.yml"]
@@ -76,3 +76,33 @@ jobs:
             scoop uninstall $f.BaseName
           }
           exit $failed
+
+  winget:
+    name: winget on Windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Validate, install and start every manifest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          winget --version
+          winget settings --enable LocalManifestFiles
+          $failed = 0
+          foreach ($d in Get-ChildItem packaging/winget -Directory) {
+            winget validate --manifest $d.FullName
+            if ($LASTEXITCODE) { throw "manifest $($d.Name) is not valid" }
+            winget install --manifest $d.FullName --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+            if ($LASTEXITCODE) { throw "winget install failed: $LASTEXITCODE" }
+            $v = (Select-String -Path "$($d.FullName)/$($d.Name).yaml" -Pattern '^PackageVersion: (.+)$').Matches[0].Groups[1].Value
+            $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter LemonSees.exe | Select-Object -First 1
+            node scripts/smoke-desktop.mjs $d.Name $v "$env:APPDATA/LemonSees/config" $exe.FullName
+            if ($LASTEXITCODE) { $failed = 1 }
+            winget uninstall --manifest $d.FullName --silent --disable-interactivity
+          }
+          exit $failed
+
