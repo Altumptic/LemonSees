@@ -18,6 +18,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `DESIGN.md` | LemonSees by Altumptic — Design Spec |
 | `README.md` | LemonSees |
 | `SECURITY.md` | Security Policy |
+| `SUPPORT.md` | Getting help with LemonSees |
 | `bench/core.bench.mjs` | Бенчмарк гарячих шляхів. Запуск: npm run bench  (потрібен зібраний .wasm: npm run build:core) |
 | `core/fuzz/Cargo.toml` |  |
 | `core/lemonsees-core/Cargo.toml` |  |
