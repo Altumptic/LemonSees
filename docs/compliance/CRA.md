@@ -76,8 +76,11 @@ without an establishment in the Union.
 ## Support period (Article 13(8))
 
 The CRA expects the support period to match the expected time of use, at least five years unless the product is expected
-to be used for less (and the end date must be stated). LemonSees is a beta. Its current support window is in [SECURITY.md](../../SECURITY.md#supported-versions);
-a support period of the length the CRA asks for is **not** promised yet and must be decided before 11 December 2027.
+to be used for less (and the end date must be stated). The maintainer decided on 2026-12-20: security fixes for **at least five years,
+until December 2031**, delivered in the newest stable version ([SECURITY.md](../../SECURITY.md#supported-versions)).
+
+Open: the CRA counts from the day a product is placed on the market. If it applies to LemonSees, versions published later need a later
+end date, so the date must be reviewed before 11 December 2027.
 
 ## Developments to 2026-12-12
 

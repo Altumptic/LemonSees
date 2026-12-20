@@ -81,7 +81,7 @@ and none of the other three.
 1. No independent audit; no certification of anything.
 2. KDF is scrypt, not Argon2id (allowed, not preferred).
 3. Validated on two real hosts and on CI machines, not on a production fleet ([VALIDATION.md](../VALIDATION.md)).
-4. No CRA-length support period promised; no conformity assessment or CE marking.
+4. No conformity assessment or CE marking. Security fixes are promised until December 2031 ([SECURITY.md](../../SECURITY.md#supported-versions)).
 5. No automatic updates, by design.
 6. Windows and macOS builds are not code-signed (Sigstore signs the checksums, not the installers).
 7. Tags and commits are not all signed.
