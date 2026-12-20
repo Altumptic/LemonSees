@@ -54,8 +54,10 @@ Built to Strata 1.1 (the Altumptic Product Security Baseline), class **PSB-B**, 
 | 3.4.x | ⚠️ security and data-loss fixes until 2027-03-18 (90 days after 3.7.0) |
 | < 3.4 | ❌ please upgrade |
 
-LemonSees is a beta. A support period of the length the EU Cyber Resilience Act expects (Article 13(8)) is not promised
-yet; see [docs/compliance/CRA.md](docs/compliance/CRA.md#support-period-article-138).
+**Support period: at least five years, until December 2031.** Until then LemonSees gets security fixes free of charge. They come in
+the newest stable version; older versions get them only for the time shown in the table, so please update. The promise covers security
+fixes, not new features or response times. Decided on 2026-12-20; background:
+[docs/compliance/CRA.md](docs/compliance/CRA.md#support-period-article-138).
 
 ## If a vulnerability is being exploited
 
