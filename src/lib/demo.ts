@@ -330,7 +330,7 @@ function sshConfigDemo(): SshConfigView {
     path: "~/.ssh/config",
     found: true,
     skipped: 2,
-    warnings: ["Some Match blocks use conditions that LemonSees does not evaluate (for example exec); their settings are ignored."],
+    warnings: ["Some Match blocks use conditions that Glinko does not evaluate (for example exec); their settings are ignored."],
     entries: [
       { ...base, alias: "web-prod-03", host: "10.20.0.13", user: "deploy", port: 22, keyPath: "/home/analyst/.ssh/id_ed25519" },
       { ...base, alias: "staging", host: "staging.example.org", user: "ubuntu", port: 2222, keyPath: "/home/analyst/.ssh/id_ed25519" },

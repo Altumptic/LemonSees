@@ -133,7 +133,7 @@ const NAME = { cpu: ["Процесор", "Processor"], mem: ["Памʼять", "
 /** Поля інциденту для події raise. */
 export function describe(ev, host, cfg) {
   if (ev.field === "offline")
-    return { title: say(`Немає звʼязку з ${host.name}`, `No connection to ${host.name}`), severity: "high", category: "availability", detail: say(`LemonSees не може зʼєднатися з хостом уже ${ev.value} хв. Поки звʼязку немає, моніторинг цього хоста не працює.`, `LemonSees has not been able to reach this host for ${ev.value} min. While there is no connection, this host is not monitored.`) };
+    return { title: say(`Немає звʼязку з ${host.name}`, `No connection to ${host.name}`), severity: "high", category: "availability", detail: say(`Glinko не може зʼєднатися з хостом уже ${ev.value} хв. Поки звʼязку немає, моніторинг цього хоста не працює.`, `Glinko has not been able to reach this host for ${ev.value} min. While there is no connection, this host is not monitored.`) };
   const name = say(...NAME[ev.field]);
   const what = ev.what ? ` ${ev.what}` : "";
   const full = ev.field === "disk" || ev.field === "inode";

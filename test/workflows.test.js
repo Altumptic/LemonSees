@@ -19,7 +19,7 @@ test("workflows never run the install scripts of dependencies", () => {
   for (const [f, lines] of files) for (const l of lines) if (/\bnpm ci\b/.test(l) && !l.trim().startsWith("#")) assert.match(l, /--ignore-scripts/, `${f}: ${l.trim()}`);
 });
 
-test("the desktop build switches off what would let others run code inside LemonSees", () => {
+test("the desktop build switches off what would let others run code inside Glinko", () => {
   const { electronFuses } = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).build;
   for (const k of ["runAsNode", "enableNodeOptionsEnvironmentVariable", "enableNodeCliInspectArguments", "grantFileProtocolExtraPrivileges"]) assert.equal(electronFuses[k], false, k);
 });

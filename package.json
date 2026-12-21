@@ -1,7 +1,7 @@
 {
   "name": "lemonsees",
   "version": "3.9.0-rc.3",
-  "description": "LemonSees by Altumptic — agentless SOC platform over SSH: SIEM, EDR, FIM, NDR, MITRE ATT&CK, SOAR, GRC, Wazuh/Datadog integrations, optional agents, proxy/Tor routing with kill switch and encrypted secrets. Web app or portable desktop app for Windows and Linux.",
+  "description": "Glinko by Altumptic — agentless SOC platform over SSH: SIEM, EDR, FIM, NDR, MITRE ATT&CK, SOAR, GRC, Wazuh/Datadog integrations, optional agents, proxy/Tor routing with kill switch and encrypted secrets. Web app or portable desktop app for Windows and Linux.",
   "author": {
     "name": "Altumptic",
     "email": "altumptic@gmail.com",
@@ -10,11 +10,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Altumptic/LemonSees.git"
+    "url": "https://github.com/Altumptic/Glinko.git"
   },
-  "homepage": "https://github.com/Altumptic/LemonSees#readme",
+  "homepage": "https://github.com/Altumptic/Glinko#readme",
   "bugs": {
-    "url": "https://github.com/Altumptic/LemonSees/issues"
+    "url": "https://github.com/Altumptic/Glinko/issues"
   },
   "keywords": [
     "soc",
@@ -118,7 +118,7 @@
         "zip"
       ],
       "icon": "buildResources/icon.png",
-      "legalTrademarks": "LemonSees by Altumptic"
+      "legalTrademarks": "Glinko by Altumptic"
     },
     "portable": {
       "artifactName": "${productName}-${version}-portable.exe",

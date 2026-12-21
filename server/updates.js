@@ -8,7 +8,8 @@ import { netFetch } from "./netproxy.js";
 import { BUILD } from "./buildinfo.js";
 
 export const RELEASES_API = "https://api.github.com/repos/Altumptic/LemonSees/releases?per_page=20";
-const PAGE_RE = /^https:\/\/github\.com\/Altumptic\/LemonSees\/releases\/tag\/v[0-9A-Za-z.\-]+$/;
+// Після перейменування репозиторію (21.12.2026) GitHub повертає html_url під новою назвою, тож приймаємо обидві; будь-який інший репозиторій відхиляється.
+const PAGE_RE = /^https:\/\/github\.com\/Altumptic\/(?:LemonSees|Glinko)\/releases\/tag\/v[0-9A-Za-z.\-]+$/;
 
 /** SemVer 2.0.0: «3.7.0-rc.1» → { core:[3,7,0], pre:["rc",1] } або null. */
 export function parseVersion(v) {

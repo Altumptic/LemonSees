@@ -1,4 +1,4 @@
-# LemonSees by Altumptic: web mode image.
+# Glinko by Altumptic: web mode image.
 #
 #   docker build -t lemonsees .
 #   docker run -d --init --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
@@ -32,7 +32,7 @@ COPY . .
 RUN npm run build && npm prune --omit=dev --ignore-scripts
 
 FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
-LABEL org.opencontainers.image.title="LemonSees" \
+LABEL org.opencontainers.image.title="Glinko" \
       org.opencontainers.image.description="Agentless SSH security and infrastructure monitor (web mode)" \
       org.opencontainers.image.vendor="Altumptic" \
       org.opencontainers.image.source="https://github.com/Altumptic/LemonSees" \

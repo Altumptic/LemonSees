@@ -1,6 +1,6 @@
 # Development
 
-This page is for people who build or change LemonSees. For using it, see the [README](../README.md).
+This page is for people who build or change Glinko. For using it, see the [README](../README.md).
 
 ## Requirements
 

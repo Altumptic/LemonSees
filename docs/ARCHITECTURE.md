@@ -1,6 +1,6 @@
 # Architecture
 
-How LemonSees is built, why it is built that way, and where to change it. For the file-by-file map read the generated
+How Glinko is built, why it is built that way, and where to change it. For the file-by-file map read the generated
 [ai/REPO_MAP.md](ai/REPO_MAP.md); for the rules a change must respect read [AGENTS.md](../AGENTS.md).
 
 ## In one picture
@@ -22,7 +22,7 @@ How LemonSees is built, why it is built that way, and where to change it. For th
         optional, only if you configure them:  integrations (Datadog, Slack, Wazuh …) · geo-IP · uptime URLs
 ```
 
-LemonSees is **local-first**: the engine, the data and the keys live on the analyst's machine or on a server the analyst
+Glinko is **local-first**: the engine, the data and the keys live on the analyst's machine or on a server the analyst
 runs. There is no Altumptic backend.
 
 ## Components
@@ -154,7 +154,7 @@ cannot be read is set aside as `*.locked-<time>` and never overwritten with empt
 | Engine ↔ third parties | Only what you configure | Through the proxy and the kill switch |
 | Build and release | Source → signed artifacts | CI gates, pinned toolchain, Sigstore signature, provenance, SBOM |
 
-The monitored host is **not** trusted. A compromised host can lie about its own files, logs and keys; LemonSees does not
+The monitored host is **not** trusted. A compromised host can lie about its own files, logs and keys; Glinko does not
 claim to see through that (see [security/THREAT-MODEL.md](security/THREAT-MODEL.md)).
 
 ## When something fails
@@ -181,11 +181,11 @@ claim to see through that (see [security/THREAT-MODEL.md](security/THREAT-MODEL.
   rejects when a rule is saved.
 - **Read-only, fixed command templates.** The scans cannot damage a host, and the code that builds commands is small enough
   to review. A test fails if an SSH hygiene script gains a write or delete.
-- **Detection and reporting, not response.** LemonSees shows the change to make; the analyst makes it.
+- **Detection and reporting, not response.** Glinko shows the change to make; the analyst makes it.
 - **Ukrainian string as the translation key.** Source text is the identity, English and Russian are dictionaries, and a
   missing translation falls back to English.
 
-## Extending LemonSees
+## Extending Glinko
 
 | To add… | Touch |
 |---|---|

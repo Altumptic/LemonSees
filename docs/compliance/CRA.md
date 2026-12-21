@@ -1,4 +1,4 @@
-# Cyber Resilience Act (Regulation (EU) 2024/2847): readiness of LemonSees
+# Cyber Resilience Act (Regulation (EU) 2024/2847): readiness of Glinko
 
 **Status: no conformity assessment, no EU declaration of conformity, no CE marking.** This page compares the product with
 the essential requirements of Annex I, as a self-check. It is a technical reading, not legal advice.
@@ -9,7 +9,7 @@ changed after the Act was published.
 
 ## Does the CRA apply?
 
-Probably not today, but not certainly. LemonSees is free, open-source software under the MIT licence. The CRA applies to
+Probably not today, but not certainly. Glinko is free, open-source software under the MIT licence. The CRA applies to
 products made available "in the course of a commercial activity", and open-source software developed or supplied outside
 such an activity is excluded: Recital 18 says that providing unmonetised free and open-source software is not a
 commercial activity, and that regular releases or financial support from manufacturers do not by themselves make it one;
@@ -24,12 +24,12 @@ manufacturers) applies from **11 September 2026**; the rest applies from **11 De
 
 A product that monitors and reacts to security events may fall into the "important products" lists of Annex III. Class I
 of Annex III names network management systems and security information and event management (SIEM) systems, which is
-close to what LemonSees does; whether it applies is an open question. It would change the conformity procedure, not the
+close to what Glinko does; whether it applies is an open question. It would change the conformity procedure, not the
 requirements below.
 
 ## Part I — product requirements (Annex I, point 2)
 
-| Requirement | LemonSees | Evidence | Status |
+| Requirement | Glinko | Evidence | Status |
 |---|---|---|---|
 | (a) No known exploitable vulnerabilities at release | `npm audit` and CodeQL block or flag releases; critical CVEs stop the release job | [release.yml](../../.github/workflows/release.yml), [ci.yml](../../.github/workflows/ci.yml) | Met in practice |
 | (b) Secure by default; reset to the original state | Engine listens on 127.0.0.1 only; public binding refused without a token; strict CSP; geo-IP and integrations off. **Erase all data** returns the installation to its first-run state | SECURITY-NOTES §4–5; *Settings → Data* | Met |
@@ -51,7 +51,7 @@ a copy of the key taken earlier would still open old copies. Use full-disk encry
 
 ## Part II — vulnerability handling
 
-| Requirement (Annex I, Part II) | LemonSees | Status |
+| Requirement (Annex I, Part II) | Glinko | Status |
 |---|---|---|
 | (1) Identify components; SBOM | CycloneDX SBOM attached to every release | Met |
 | (2) Remediate without delay; security fixes separate where feasible | Strata 1.1 versioning: a security fix is a PATCH and never waits for a feature release | Met in policy; one maintainer |
@@ -64,7 +64,7 @@ a copy of the key taken earlier would still open old copies. Use full-disk encry
 
 ## Reporting (Article 14)
 
-If LemonSees were in scope, an actively exploited vulnerability (Article 14(2)) would need an early warning within 24
+If Glinko were in scope, an actively exploited vulnerability (Article 14(2)) would need an early warning within 24
 hours of becoming aware, a notification within 72 hours, and a final report within 14 days after a corrective or
 mitigating measure is available. A severe incident (Article 14(4)) has the same 24 and 72 hours and a final report within
 one month after the incident notification. Reports go through the single reporting platform. The steps the maintainer
@@ -79,7 +79,7 @@ The CRA expects the support period to match the expected time of use, at least f
 to be used for less (and the end date must be stated). The maintainer decided on 2026-12-20: security fixes for **at least five years,
 until December 2031**, delivered in the newest stable version ([SECURITY.md](../../SECURITY.md#supported-versions)).
 
-Open: the CRA counts from the day a product is placed on the market. If it applies to LemonSees, versions published later need a later
+Open: the CRA counts from the day a product is placed on the market. If it applies to Glinko, versions published later need a later
 end date, so the date must be reviewed before 11 December 2027.
 
 ## Developments to 2026-12-12
@@ -89,11 +89,11 @@ are in [SOURCES.md](SOURCES.md).
 
 | Development | What the source says | Effect on this page |
 |---|---|---|
-| ENISA Single Reporting Platform | ENISA deployed the *initial operating capability* of the platform on 11 September 2026; manufacturers report actively exploited vulnerabilities and severe incidents through it, once; ENISA announces further functions "over the coming months" | The reporting steps in [SECURITY.md](../../SECURITY.md#if-a-vulnerability-is-being-exploited) use this platform where the CRA applies. Nothing has been reported through it by LemonSees |
-| Commission delegated act | The Commission page says a delegated act adopted on 11 December 2025 sets the conditions for delaying dissemination of a report between CSIRTs on justified cybersecurity grounds | None for LemonSees |
-| Commission guidance | The Commission page says practical guidance for manufacturers was published on 27 July 2026, and refers to Commission FAQs on reporting | Not yet read line by line against LemonSees; whether a free tool from a lab that also sells security work is "commercial" should be checked against it |
+| ENISA Single Reporting Platform | ENISA deployed the *initial operating capability* of the platform on 11 September 2026; manufacturers report actively exploited vulnerabilities and severe incidents through it, once; ENISA announces further functions "over the coming months" | The reporting steps in [SECURITY.md](../../SECURITY.md#if-a-vulnerability-is-being-exploited) use this platform where the CRA applies. Nothing has been reported through it by Glinko |
+| Commission delegated act | The Commission page says a delegated act adopted on 11 December 2025 sets the conditions for delaying dissemination of a report between CSIRTs on justified cybersecurity grounds | None for Glinko |
+| Commission guidance | The Commission page says practical guidance for manufacturers was published on 27 July 2026, and refers to Commission FAQs on reporting | Not yet read line by line against Glinko; whether a free tool from a lab that also sells security work is "commercial" should be checked against it |
 | Open-source stewards | Reporting duties for stewards under Article 24(3) apply from 11 December 2027 (ENISA, Commission) | Relevant only if Altumptic were a steward; not decided |
-| Harmonised standards | A standardisation request is with CEN, CENELEC and ETSI. This page found only secondary reports (trade and consultancy sites) that the EN 40000-1 series is being finalised or published, and **no verified citation in the Official Journal**, which is what would give a presumption of conformity | **Not claimed**: LemonSees cites no harmonised standard and does not claim presumption of conformity |
+| Harmonised standards | A standardisation request is with CEN, CENELEC and ETSI. This page found only secondary reports (trade and consultancy sites) that the EN 40000-1 series is being finalised or published, and **no verified citation in the Official Journal**, which is what would give a presumption of conformity | **Not claimed**: Glinko cites no harmonised standard and does not claim presumption of conformity |
 | Digital Omnibus (Commission proposal, procedures 2025/0359 and 2025/0360 (COD)) | On 21 October 2026 the Council agreed its negotiating position. It replaces the proposed single EU entry point for incident reports with national entry points plus an EU information point, and is ready to negotiate once the Parliament has a position (Council press release). The Parliament position was not found in a primary source | Proposals only, not law. They concern the NIS2 and GDPR reporting channels; this page has not verified any change to Article 14 of the CRA. Re-check before relying on the reporting steps |
 
 Not found in a primary source and therefore not asserted: any implementing act that changes Annex I, a final list of

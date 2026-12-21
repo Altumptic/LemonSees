@@ -229,7 +229,7 @@ export default function PrivacyPage() {
 
         <Panel title={<Title icon={Globe2}>{t("Вихідні зʼєднання")}</Title>} className="xl:col-span-2">
           <p className="mb-4 text-[14px] text-muted-foreground">
-            {t("Усе, куди LemonSees може звертатися з цього ПК. Телеметрії й аналітики немає — нічого не надсилається в Altumptic.")}{" "}
+            {t("Усе, куди Glinko може звертатися з цього ПК. Телеметрії й аналітики немає — нічого не надсилається в Altumptic.")}{" "}
             <span className="font-medium text-foreground">{t("Маршрут")}: {outbound?.route === "direct" ? t("напряму") : outbound?.route}</span>
           </p>
           <div tabIndex={0} role="region" aria-label={t("Вихідні зʼєднання")} className="overflow-x-auto">

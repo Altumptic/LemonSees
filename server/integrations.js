@@ -1,4 +1,4 @@
-// Інтеграції LemonSees — повністю опційні: без них продукт працює автономно.
+// Інтеграції Glinko — повністю опційні: без них продукт працює автономно.
 // Вихідні (події → зовнішні системи): Datadog, Slack, Teams, Telegram, вебхук (HMAC), Splunk HEC,
 // Elastic/OpenSearch, Syslog CEF (UDP/TCP/TLS), PagerDuty, ntfy (можна self-host), Matrix.
 // Вхідні: Wazuh (агенти з API менеджера, тривоги з індексера) — щоб працювати поруч із наявним Wazuh.

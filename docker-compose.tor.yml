@@ -1,4 +1,4 @@
-# Override: route LemonSees through a Tor sidecar and publish the UI as a v3 onion service.
+# Override: route Glinko through a Tor sidecar and publish the UI as a v3 onion service.
 #   docker compose -f docker-compose.yml -f docker-compose.tor.yml up -d --build
 #   docker compose -f docker-compose.yml -f docker-compose.tor.yml exec tor cat /var/lib/tor/lemonsees/hostname
 # Then put that hostname in LEMONSEES_ALLOWED_HOSTS (.env) and run the same `up -d` again.

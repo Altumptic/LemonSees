@@ -1,6 +1,6 @@
 [package]
 name = "lemonsees-core"
-description = "LemonSees hot paths: SSH auth-log analysis, detection rules, file-integrity diff (safe Rust, no unsafe)"
+description = "Glinko hot paths: SSH auth-log analysis, detection rules, file-integrity diff (safe Rust, no unsafe)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

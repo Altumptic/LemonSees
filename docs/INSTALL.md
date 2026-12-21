@@ -1,4 +1,12 @@
-# Install LemonSees
+# Install Glinko
+
+> **Name of the product and of the repository.** On 21 December 2026 LemonSees was renamed **Glinko** and the repository
+> `Altumptic/LemonSees` became `Altumptic/Glinko` (old URLs redirect). Build provenance and the Sigstore certificate record
+> the repository name **at build time**. For every release built up to 21 December 2026, keep the old name in the commands
+> below: `--repo Altumptic/LemonSees` and the identity pattern `^https://github\.com/Altumptic/LemonSees/\.github/workflows/release\.yml@refs/tags/v`.
+> The maintainers checked this on 3.9.0-rc.3: `gh attestation verify … --repo Altumptic/LemonSees` passes and
+> `--repo Altumptic/Glinko` fails. For a release built after the rename, the name to use is documented here only after
+> such a release has been built and verified; until then do not assume it. Release file names keep the `LemonSees-` prefix.
 
 Pick a package for your system, **verify it first**, then install. Everything runs on your machine; nothing is sent
 anywhere by default.
@@ -6,7 +14,7 @@ anywhere by default.
 ## 1. Verify before you install
 
 Download the file you want **and** `SHA256SUMS` and `SHA256SUMS.sigstore.json` from the
-[release page](https://github.com/Altumptic/LemonSees/releases). Put them in one folder.
+[release page](https://github.com/Altumptic/Glinko/releases). Put them in one folder.
 
 What is signed, exactly:
 
@@ -75,7 +83,7 @@ Scoop and winget: see [Package managers](#package-managers).
 ### macOS
 
 Pick `LemonSees-<version>-arm64.dmg` (Apple silicon) or `LemonSees-<version>-x64.dmg` (Intel). Open the dmg, drag
-LemonSees to Applications. macOS blocks the first start: open it once, then choose *System Settings, Privacy & Security, Open
+Glinko to Applications. macOS blocks the first start: open it once, then choose *System Settings, Privacy & Security, Open
 Anyway*. Do this only after verifying the file.
 
 ### Linux
@@ -107,7 +115,7 @@ The files live in this repository and take their checksums from the release. CI 
 
 | Manager | Command |
 |---|---|
-| Homebrew (macOS) | `brew tap altumptic/lemonsees https://github.com/Altumptic/LemonSees`, then `brew install --cask lemonsees@beta` |
+| Homebrew (macOS) | `brew tap altumptic/lemonsees https://github.com/Altumptic/Glinko`, then `brew install --cask lemonsees@beta` |
 | Arch Linux | `makepkg -si` in [`packaging/aur`](../packaging/aur) |
 | Scoop (Windows) | `scoop install https://raw.githubusercontent.com/Altumptic/LemonSees/main/packaging/scoop/lemonsees-beta.json` |
 | winget (Windows) | Not yet in Microsoft's repository. A manifest is in [`packaging/winget`](../packaging/winget); CI validates it and checks the download, not the installation |
@@ -120,18 +128,18 @@ section 1 shows who built it.
 Uninstalling the program does **not** remove your data (the Windows installer keeps it on purpose:
 `deleteAppDataOnUninstall` is `false`, so an upgrade or reinstall does not lose your hosts).
 
-**Erase data first (recommended).** In LemonSees open Settings, then "Стерти всі дані" (Erase all data) and type
-`ERASE ALL DATA`. It deletes LemonSees' own files only: hosts, incidents, the audit log, baselines, settings, the
-generated TLS certificate and, last, the vault key. LemonSees then restarts with a clean state. This cannot be undone.
+**Erase data first (recommended).** In Glinko open Settings, then "Стерти всі дані" (Erase all data) and type
+`ERASE ALL DATA`. It deletes Glinko' own files only: hosts, incidents, the audit log, baselines, settings, the
+generated TLS certificate and, last, the vault key. Glinko then restarts with a clean state. This cannot be undone.
 Web mode and Docker stop the engine instead of restarting.
 
 **Then remove the program.**
 
 | System | Remove |
 |---|---|
-| Windows installer | Settings, Apps, LemonSees, Uninstall |
+| Windows installer | Settings, Apps, Glinko, Uninstall |
 | Windows portable / zip | Delete the exe or folder, and the `LemonSees-data/` folder next to it |
-| macOS | Drag LemonSees from Applications to the Trash (or `brew uninstall --cask lemonsees@beta`) |
+| macOS | Drag Glinko from Applications to the Trash (or `brew uninstall --cask lemonsees@beta`) |
 | Linux AppImage / tar.gz | Delete the file or folder, and `LemonSees-data/` if you created it |
 | Linux deb | `sudo apt remove lemonsees` |
 | Docker | `docker rm -f lemonsees` and, to drop the data, `docker volume rm lemonsees-data` |

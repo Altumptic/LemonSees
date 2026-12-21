@@ -10,15 +10,15 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `.github/workflows/installers.yml` | Installs every desktop build on a clean machine, starts it, restarts it and removes it (scripts/smoke-desktop.mjs). |
 | `.github/workflows/packages.yml` | The Homebrew cask, the AUR package and the Scoop manifest in this repository really install and start the published release; |
 | `.github/workflows/release.yml` | Тег v* → портативні збірки Windows/Linux + веб-архів, а також докази автентичності (Altumptic PSB §3): |
-| `AGENTS.md` | AGENTS.md — LemonSees (read this first, then stop exploring) |
+| `AGENTS.md` | AGENTS.md — Glinko (read this first, then stop exploring) |
 | `CHANGELOG.md` | Changelog |
 | `CLAUDE.md` |  |
-| `CONTRIBUTING.md` | Contributing to LemonSees |
+| `CONTRIBUTING.md` | Contributing to Glinko |
 | `CONTRIBUTORS.md` | Contributors |
-| `DESIGN.md` | LemonSees by Altumptic — Design Spec |
-| `README.md` | LemonSees |
+| `DESIGN.md` | Glinko by Altumptic — Design Spec |
+| `README.md` | Glinko |
 | `SECURITY.md` | Security Policy |
-| `SUPPORT.md` | Getting help with LemonSees |
+| `SUPPORT.md` | Getting help with Glinko |
 | `bench/core.bench.mjs` | Бенчмарк гарячих шляхів. Запуск: npm run bench  (потрібен зібраний .wasm: npm run build:core) |
 | `core/fuzz/Cargo.toml` |  |
 | `core/lemonsees-core/Cargo.toml` |  |
@@ -26,7 +26,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `core/lemonsees-core/src/fim.rs` | Контроль цілісності файлів: порівняння знімка з базовою лінією. |
 | `core/lemonsees-core/src/hash.rs` | HashMap із сидованим хешером. |
 | `core/lemonsees-core/src/ip.rs` | Розбір та класифікація IP-адрес у рядках журналів. |
-| `core/lemonsees-core/src/lib.rs` | LemonSees core — гарячі шляхи двигуна, написані на безпечному Rust. |
+| `core/lemonsees-core/src/lib.rs` | Glinko core — гарячі шляхи двигуна, написані на безпечному Rust. |
 | `core/lemonsees-core/src/rules.rs` | Рушій правил виявлення. |
 | `core/lemonsees-core/src/ssh.rs` | SSH-гігієна парку: розбір `sshd -T`, `authorized_keys`, використання ключів у журналі та оцінка по всьому парку. |
 | `core/lemonsees-core/src/time.rs` | Розбір часових міток рядків журналів без зовнішніх залежностей. |
@@ -34,34 +34,37 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `core/lemonsees-wasm/src/lib.rs` | WebAssembly-обгортка над `lemonsees-core`. |
 | `docs/ARCHITECTURE.md` | Architecture |
 | `docs/DEVELOPMENT.md` | Development |
-| `docs/INSTALL.md` | Install LemonSees |
+| `docs/INSTALL.md` | Install Glinko |
 | `docs/OPEN-ITEMS.md` | Open items: what a person has to do |
 | `docs/PERFORMANCE.md` | Performance (measured, reproducible) |
-| `docs/README.md` | LemonSees documentation |
+| `docs/README.md` | Glinko documentation |
 | `docs/RELEASE.md` | Release process |
 | `docs/ROADMAP.md` | Roadmap |
-| `docs/TESTING.md` | Help us test LemonSees (beta) |
+| `docs/TESTING.md` | Help us test Glinko (beta) |
 | `docs/VALIDATION.md` | Validation on real servers |
 | `docs/compliance/ACCESSIBILITY.md` | Accessibility (WCAG 2.2, EN 301 549) |
-| `docs/compliance/CRA.md` | Cyber Resilience Act (Regulation (EU) 2024/2847): readiness of LemonSees |
-| `docs/compliance/GDPR.md` | GDPR (Regulation (EU) 2016/679): using LemonSees with personal data |
+| `docs/compliance/CRA.md` | Cyber Resilience Act (Regulation (EU) 2024/2847): readiness of Glinko |
+| `docs/compliance/GDPR.md` | GDPR (Regulation (EU) 2016/679): using Glinko with personal data |
 | `docs/compliance/ISO27001.md` | ISO/IEC 27001:2022 Annex A: alignment table |
-| `docs/compliance/NIS2.md` | NIS2 (Directive (EU) 2022/2555): what LemonSees can support |
-| `docs/compliance/README.md` | Standards and regulations: where LemonSees stands |
+| `docs/compliance/NIS2.md` | NIS2 (Directive (EU) 2022/2555): what Glinko can support |
+| `docs/compliance/README.md` | Standards and regulations: where Glinko stands |
 | `docs/compliance/SOURCES.md` | Sources used by the compliance pages |
-| `docs/compliance/STRATA.md` | Strata 1.1: where LemonSees stands |
-| `docs/deploy/WEB.md` | Deploying LemonSees in web mode |
+| `docs/compliance/STRATA.md` | Strata 1.1: where Glinko stands |
+| `docs/deploy/WEB.md` | Deploying Glinko in web mode |
 | `docs/features/integrations.md` | Integrations |
 | `docs/features/rules.md` | Detection rules and rule files |
 | `docs/features/ssh-hygiene.md` | SSH hygiene across the fleet |
 | `docs/legal/PRIVACY.md` | Privacy |
 | `docs/legal/TRADEMARKS.md` | Names and logos |
+| `docs/rename/GLINKO.md` | Rename: LemonSees → Glinko |
+| `docs/rename/homebrew-tap/Casks/glinko@beta.rb` | The release files keep the LemonSees-<version>-* names for now (see docs/rename/GLINKO.md). |
+| `docs/rename/homebrew-tap/README.md` | Altumptic Homebrew Tap |
 | `docs/security/RELEASE-NOTES-FOOTER.md` | ## Verify this release |
-| `docs/security/SECURITY-NOTES.md` | LemonSees — Security design notes |
-| `docs/security/THREAT-MODEL.md` | LemonSees — Threat model (short) |
+| `docs/security/SECURITY-NOTES.md` | Glinko — Security design notes |
+| `docs/security/THREAT-MODEL.md` | Glinko — Threat model (short) |
 | `docs/security/TOR.md` | Tor, concealment and network privacy |
-| `docs/security/VERIFY.md` | Verify a LemonSees release |
-| `electron/main.js` | LemonSees by Altumptic — десктопна SOC-оболонка для Windows і Linux. |
+| `docs/security/VERIFY.md` | Verify a Glinko release (formerly LemonSees) |
+| `electron/main.js` | Glinko by Altumptic — десктопна SOC-оболонка для Windows і Linux. |
 | `package.json` |  |
 | `scripts/build-core.mjs` | Збірка Rust-ядра у WebAssembly → server/core/lemonsees_core.wasm (+ .sha256). |
 | `scripts/build-info.mjs` | Пише server/build-info.json (коміт і час збірки) перед пакуванням. Викликається в CI; локально не потрібен |
@@ -71,9 +74,9 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `scripts/gen-packages.mjs` | Homebrew cask, AUR PKGBUILD, маніфести Scoop і winget для опублікованого релізу: node scripts/gen-packages.mjs v3.9.0-rc.1 |
 | `scripts/gen-repo-map.mjs` | Генерує docs/ai/REPO_MAP.md: файл → однорядковий опис (перший коментар/doc-рядок) + розмір. |
 | `scripts/gen-third-party.mjs` | Перелік сторонніх ліцензій. |
-| `scripts/promo-overlay.js` | Оверлей «режисера» для промо-ролику LemonSees by Altumptic. |
-| `scripts/promo.cjs` | LemonSees by Altumptic — промо-ролик із ЖИВОГО застосунку (демо-режим), без монтажу картинок. |
-| `scripts/render.cjs` | LemonSees by Altumptic — генератор графіки через офскрін-рендер Electron. |
+| `scripts/promo-overlay.js` | Оверлей «режисера» для промо-ролику Glinko by Altumptic. |
+| `scripts/promo.cjs` | Glinko by Altumptic — промо-ролик із ЖИВОГО застосунку (демо-режим), без монтажу картинок. |
+| `scripts/render.cjs` | Glinko by Altumptic — генератор графіки через офскрін-рендер Electron. |
 | `scripts/smoke-desktop.mjs` | Starts an INSTALLED desktop build the way a user does and checks that it really works: the window draws, the engine and |
 | `scripts/smoke-docker.sh` | Starts the Docker image the way docker-compose.yml does (read-only, no capabilities) and checks that it works. |
 | `scripts/smoke-tor.sh` | Starts the strict Tor setup from the compose files and checks that the engine has no way out except the Tor container. |
@@ -81,7 +84,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `scripts/validate-host.mjs` | Runs the REAL collectors against a real system and compares their answers with independent sources. No SSH and no mocks: |
 | `scripts/validate-ssh.mjs` | End-to-end validation: the real engine, a real sshd, real failed logins. Nothing is mocked. |
 | `scripts/world-dots.mjs` | Генерує src/lib/worldDots.ts — крапкову маску суші (equirectangular) для карти атак. |
-| `server/agent.js` | Опційний агент LemonSees: легкий POSIX-sh колектор (лише читання, без root, без демонів). |
+| `server/agent.js` | Опційний агент Glinko: легкий POSIX-sh колектор (лише читання, без root, без демонів). |
 | `server/alertlang.js` | Мова текстів, які двигун пише сам: інциденти, їхні подробиці й сповіщення в інтеграції (Slack, Telegram, пошта чергового). |
 | `server/allowlist.js` | Білий список адрес для сповіщень про підозрілі входи: окрема адреса або мережа (CIDR), IPv4 чи IPv6. |
 | `server/auth.js` | Доступ у веб-режимі. Якщо задано LEMONSEES_TOKEN — усі /api та /ws вимагають сесії. |
@@ -91,12 +94,12 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `server/cli.js` | Командний рядок: `lemonsees <команда>` і `lemonsees-check <host/all>` (те саме, що `lemonsees check`) для cron, CI та термінала. |
 | `server/collector.js` | Збирач метрик: один exec на цикл. Linux, macOS, BSD — sh; Windows — PowerShell (див. platform.js). |
 | `server/compliance.js` | Комплаєнс: автоматичні контролі (CIS-подібні) перевіряються по SSH, ручні (governance) атестує аналітик, стан зберігається локально. |
-| `server/config.js` | Дані й налаштування LemonSees у каталозі конфігурації: усі файли зашифровані й записуються атомарно (server/store.js). |
+| `server/config.js` | Дані й налаштування Glinko у каталозі конфігурації: усі файли зашифровані й записуються атомарно (server/store.js). |
 | `server/core/index.js` | Фасад Rust-ядра (WebAssembly). Усі гарячі шляхи (аналіз auth-журналів, правила, FIM-diff) викликаються звідси. |
 | `server/db.js` | Робота з базами даних через SSH-тунель (local port forwarding). |
 | `server/edr.js` | EDR: телеметрія кінцевої точки по SSH — процеси та механізми автозапуску (персистентності). Linux, macOS, BSD, Windows. |
 | `server/engines.js` | Реєстр рушіїв БД. family визначає, який адаптер використовує сервер: |
-| `server/extensions.js` | Розширення двигуна LemonSees 3.1: мережа/приватність, інтеграції (у т.ч. Wazuh), агенти, власні правила. |
+| `server/extensions.js` | Розширення двигуна Glinko 3.1: мережа/приватність, інтеграції (у т.ч. Wazuh), агенти, власні правила. |
 | `server/facts.js` | Факти про стан безпеки хоста: один збір для постури, вразливостей і комплаєнсу. Лише читання. |
 | `server/fim.js` | FIM — контроль цілісності критичних файлів по SSH (як syscheck у Wazuh, але без агента). Linux, macOS, BSD, Windows. |
 | `server/geoip.js` | Гео-IP збагачення адрес атакуючих — OPT-IN (PSB P2 «least data»). |
@@ -106,8 +109,8 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `server/hygiene.js` | SSH-гігієна парку (docs/features/ssh-hygiene.md): ефективні налаштування sshd, ключі в authorized_keys з відбитками, |
 | `server/hygienealerts.js` | Сповіщення про ЗМІНИ SSH-гігієни: новий ключ в authorized_keys і погіршення налаштувань sshd між двома сканами одного хоста. |
 | `server/hygieneextra.js` | SSH-гігієна: те, чого не видно з глобальних налаштувань — перевизначення з блоків `Match` для окремих акаунтів, центри сертифікації, |
-| `server/index.js` | LemonSees by Altumptic — двигун SOC-платформи. |
-| `server/integrations.js` | Інтеграції LemonSees — повністю опційні: без них продукт працює автономно. |
+| `server/index.js` | Glinko by Altumptic — двигун SOC-платформи. |
+| `server/integrations.js` | Інтеграції Glinko — повністю опційні: без них продукт працює автономно. |
 | `server/lemonsees.js` | `lemonsees <команда>`: стан, хости, інциденти, правила, перевірка журналу аудиту. Уся логіка — у cli.js. |
 | `server/logs.js` | Журнали хоста: перегляд хвоста (сторінка «Події») і рядки для власних правил виявлення. Лише читання. |
 | `server/netops.js` | NDR та утиліти аналітика: активні зʼєднання, мережеві інструменти (dig/whois/ping/…), |
@@ -131,7 +134,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `server/vault.js` | Сховище секретів: AES-256-GCM для паролів, passphrase, токенів інтеграцій у конфігу. |
 | `server/vulns.js` | Аналіз вразливостей: конфігурація, експозиція та стан патчів хоста (у стилі легкого Lynis). Linux, macOS, BSD, Windows. |
 | `src/App.tsx` |  |
-| `src/components/Brand.tsx` | Знак LemonSees (by Altumptic): лимон-«око» на глиняному тлі. |
+| `src/components/Brand.tsx` | Знак Glinko (by Altumptic): глиняна піала, що читається і як око, яке дивиться вниз. |
 | `src/components/CommandPalette.tsx` |  |
 | `src/components/PickFile.tsx` | Кнопка, що відкриває вибір файлу й віддає його текст. Завеликий файл не читається. |
 | `src/components/PrivacyMask.tsx` | Вмикає режим приватності: поки він увімкнений, маскує на екрані імена, адреси й користувачів хостів та IP-адреси. |

@@ -127,7 +127,7 @@ export default function IntegrationsPage() {
       <PageHeader
         eyebrow={t("Система · Екосистема")}
         title={t("Інтеграції")}
-        lede={t("LemonSees повністю працює автономно. Інтеграції — за бажанням: надсилай тривоги в Datadog, Slack чи SIEM, або підтягуй агентів і тривоги з наявного Wazuh.")}
+        lede={t("Glinko повністю працює автономно. Інтеграції — за бажанням: надсилай тривоги в Datadog, Slack чи SIEM, або підтягуй агентів і тривоги з наявного Wazuh.")}
         action={
           <PrimaryButton onClick={() => setEdit({ type: "slack" })}>
             <Plus className="h-4 w-4" /> {t("Додати інтеграцію")}

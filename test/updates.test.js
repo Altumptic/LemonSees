@@ -35,3 +35,12 @@ test("nothing newer means no offer; drafts, bad tags and foreign links are ignor
   assert.equal(pickUpdate(junk, "3.6.0", "stable").latest, null);
   assert.equal(pickUpdate("not a list", "3.6.0", "stable").latest, null);
 });
+
+test("after the 2026-12-21 rename GitHub returns release links under Altumptic/Glinko: they are accepted, other repositories are not", () => {
+  const glinko = (tag, extra = {}) => rel(tag, true, { html_url: `https://github.com/Altumptic/Glinko/releases/tag/${tag}`, ...extra });
+  assert.equal(pickUpdate([glinko("v3.9.0-rc.3")], "3.9.0-rc.2", "rc").latest.version, "3.9.0-rc.3");
+  assert.equal(pickUpdate([glinko("v3.9.0-rc.3")], "3.9.0-rc.2", "rc").newer, true);
+  for (const bad of ["https://github.com/Altumptic/Glinko-evil/releases/tag/v9.9.9", "https://github.com/Other/Glinko/releases/tag/v9.9.9", "http://github.com/Altumptic/Glinko/releases/tag/v9.9.9"]) {
+    assert.equal(pickUpdate([glinko("v9.9.9", { html_url: bad })], "3.9.0", "rc").latest, null, bad);
+  }
+});

@@ -255,7 +255,7 @@ function useAlerts() {
           if (prev && notify.current && typeof Notification !== "undefined" && Notification.permission === "granted") {
             for (const i of list) {
               if (!prev.has(i.id) && i.status === "open" && (i.severity === "critical" || i.severity === "high")) {
-                const n = new Notification(`LemonSees · ${i.severity.toUpperCase()}`, { body: i.title, icon: "/logo.svg", tag: i.id });
+                const n = new Notification(`Glinko · ${i.severity.toUpperCase()}`, { body: i.title, icon: "/logo.svg", tag: i.id });
                 n.onclick = () => {
                   window.focus();
                   go("soar/incidents");
@@ -416,7 +416,7 @@ function AppMenu({ onShortcuts, authEnabled }: { onShortcuts: () => void; authEn
             </MenuItem>
           ))}
           <MenuSep />
-          <MenuItem icon={Info} onClick={() => (close(), go("system/settings?about"))}>{t("Про LemonSees")}</MenuItem>
+          <MenuItem icon={Info} onClick={() => (close(), go("system/settings?about"))}>{t("Про Glinko")}</MenuItem>
           {authEnabled && (
             <MenuItem icon={LogOut} onClick={() => api.logout().finally(() => store.setAuth(false))}>
               {t("Вийти")}

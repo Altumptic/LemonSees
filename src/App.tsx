@@ -206,7 +206,7 @@ function Brand({ compact }: { compact: boolean }) {
       <BrandMark className="h-8 w-8 shrink-0" />
       {!compact && (
         <div className="min-w-0 leading-tight">
-          <div className="brand-word text-[19px] text-[var(--fg-display)]">LemonSees</div>
+          <div className="brand-word text-[19px] text-[var(--fg-display)]">Glinko</div>
           <div className="text-[12px] text-muted-foreground">by Altumptic</div>
         </div>
       )}
@@ -377,7 +377,7 @@ function Login() {
     <div className="app-bg grid min-h-app place-items-center px-4">
       <div className="glass relative z-10 w-full max-w-[420px] rounded-3xl p-8">
         <BrandMark className="mb-6 h-12 w-12" />
-        <h1 className="serif text-[30px] font-medium leading-tight">{t("Вхід до LemonSees")}</h1>
+        <h1 className="serif text-[30px] font-medium leading-tight">{t("Вхід до Glinko")}</h1>
         <p className="mt-2 text-[15px] text-muted-foreground">{t("Цей сервер захищено токеном доступу. Його задає адміністратор у LEMONSEES_TOKEN.")}</p>
         <form
           className="mt-6 space-y-4"
@@ -401,7 +401,7 @@ function Login() {
         <button onClick={() => set({ demo: true })} className="mt-6 text-[14px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
           {t("Або переглянути демо без входу")}
         </button>
-        <div className="mt-8 text-[12.5px] text-muted-foreground">LemonSees · by Altumptic</div>
+        <div className="mt-8 text-[12.5px] text-muted-foreground">Glinko · by Altumptic</div>
       </div>
     </div>
   );

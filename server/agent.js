@@ -1,4 +1,4 @@
-// Опційний агент LemonSees: легкий POSIX-sh колектор (лише читання, без root, без демонів).
+// Опційний агент Glinko: легкий POSIX-sh колектор (лише читання, без root, без демонів).
 // Режими: pull — двигун забирає state.jsonl по SSH; push — агент сам шле JSON на двигун (HTTPS + токен).
 // Агентлес-режим лишається основним: агент потрібен для безперервної історії, коли двигун офлайн,
 // або для хостів, до яких двигун не має постійного SSH.
@@ -8,7 +8,7 @@ export const AGENT_VERSION = "1.0.0";
 const DIR = "$HOME/.lemonsees-agent";
 
 const SCRIPT = String.raw`#!/bin/sh
-# LemonSees agent — by Altumptic (https://altumptic.com). Read-only telemetry collector.
+# Glinko agent — by Altumptic (https://altumptic.com). Read-only telemetry collector.
 DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$DIR/agent.conf"
 OUT="$DIR/state.jsonl"

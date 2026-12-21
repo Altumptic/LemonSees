@@ -1,4 +1,4 @@
-# Deploying LemonSees in web mode
+# Deploying Glinko in web mode
 
 How to run the engine as a long-lived service (Docker or systemd) and reach it from a browser safely.
 Everything below was checked against the code in this repository (`server/guard.js`, `server/auth.js`, `server/tls.js`,
@@ -6,7 +6,7 @@ Everything below was checked against the code in this repository (`server/guard.
 
 ## Read this first
 
-- **LemonSees holds the keys to your servers.** The engine stores SSH credentials (in the encrypted vault) and can open a
+- **Glinko holds the keys to your servers.** The engine stores SSH credentials (in the encrypted vault) and can open a
   terminal on every monitored host. Whoever gets past the token gets all of that. Treat the web UI like an SSH bastion.
 - **Never expose port 5199 directly to the internet.** Not with a port mapping to `0.0.0.0`, not with a cloud firewall rule.
   Put a TLS reverse proxy in front, bind the engine to loopback, and prefer a VPN, Tor onion service or SSH tunnel for access.
@@ -19,7 +19,7 @@ Everything below was checked against the code in this repository (`server/guard.
 ## Quick start: Docker Compose
 
 ```bash
-git clone https://github.com/Altumptic/LemonSees.git && cd LemonSees
+git clone https://github.com/Altumptic/Glinko.git && cd Glinko
 git checkout v<version>                       # a tag, not a moving branch
 umask 077
 cat > .env <<EOF
@@ -83,7 +83,7 @@ This proves that the release workflow of this repository built the image. Other 
 | Port | `5199`, binds `0.0.0.0` **inside** the container; publish it on loopback only |
 | Data | `/data` (`SHOK_CONFIG_DIR`), declared as a volume, owned by `1000:1000` |
 | Root filesystem | works read-only; the only writable places are `/data` and `/tmp` (tmpfs) |
-| Health | `HEALTHCHECK` runs `node server/cli.js health`: `GET /api/info` on loopback, healthy when LemonSees answers. No curl in the image. Uses HTTPS automatically when `LEMONSEES_TLS`/`LEMONSEES_TLS_CERT` is set |
+| Health | `HEALTHCHECK` runs `node server/cli.js health`: `GET /api/info` on loopback, healthy when Glinko answers. No curl in the image. Uses HTTPS automatically when `LEMONSEES_TLS`/`LEMONSEES_TLS_CERT` is set |
 | Core | the Rust → WebAssembly core is compiled into the image (`/api/info` → `core`); without it the engine falls back to slower paths |
 | Secrets | none baked in; the token and master key come from the environment at run time |
 
@@ -207,7 +207,7 @@ A proxy in front is the simpler path for public names.
 
 ## Keys and backups
 
-Everything LemonSees persists lives in `/data` (`SHOK_CONFIG_DIR`): `hosts.json`, `incidents.json`, `audit.jsonl`,
+Everything Glinko persists lives in `/data` (`SHOK_CONFIG_DIR`): `hosts.json`, `incidents.json`, `audit.jsonl`,
 `fim-baseline.json`, `ssh-hygiene.json`, `soc.json`, `monitors.json`, `rules.json`, `integrations.json`, `agents.json`,
 `network.json`, `dbs.json`, `attestations.json`, `tls/` and the vault key.
 
@@ -266,7 +266,7 @@ changelog states it when they do.
 Pre-release images (`-rc.N`) are for testing. Do not run them on the installation you rely on without a backup.
 
 Unattended upgrades (Watchtower and similar) are not recommended: an update is a change to the tool that holds your SSH
-credentials. LemonSees itself never updates itself and only checks for a newer version when you press the button.
+credentials. Glinko itself never updates itself and only checks for a newer version when you press the button.
 
 ## Bare metal with systemd
 
@@ -289,7 +289,7 @@ LEMONSEES_SECURE_COOKIE=1
 
 ```ini
 [Unit]
-Description=LemonSees (web mode)
+Description=Glinko (web mode)
 After=network-online.target
 Wants=network-online.target
 
@@ -342,7 +342,7 @@ WantedBy=multi-user.target
 ```bash
 sudo install -d -m 0700 /etc/lemonsees
 sudo systemctl daemon-reload && sudo systemctl enable --now lemonsees
-journalctl -u lemonsees -n 20                  # expect: LemonSees <version> by Altumptic → http://127.0.0.2:5199
+journalctl -u lemonsees -n 20                  # expect: Glinko <version> by Altumptic → http://127.0.0.2:5199
 systemd-analyze security lemonsees             # review the exposure score
 node /opt/lemonsees/server/cli.js health --url http://127.0.0.2:5199   # needs 127.0.0.2 in LEMONSEES_ALLOWED_HOSTS
 ```
@@ -365,7 +365,7 @@ Exit codes and options: `node server/cli.js --help`. It reads the token only fro
 
 ## Using Tor
 
-`docker compose -f docker-compose.yml -f docker-compose.tor.yml up -d --build` adds an onion service and routes the traffic of LemonSees through Tor; see
+`docker compose -f docker-compose.yml -f docker-compose.tor.yml up -d --build` adds an onion service and routes the traffic of Glinko through Tor; see
 [../security/TOR.md](../security/TOR.md). An onion service is a good way to reach the UI without opening any port.
 
 ## What not to do
@@ -376,7 +376,7 @@ Exit codes and options: `node server/cli.js --help`. It reads the token only fro
 - Do not run as root, `--privileged`, with the Docker socket mounted, or with `--network host`.
 - Do not store the volume on a share, a bucket or a service you do not control, and do not host the instance on someone
   else's managed platform: it concentrates SSH access to your fleet.
-- Do not expose the Docker daemon or the proxy admin interface that fronts LemonSees.
+- Do not expose the Docker daemon or the proxy admin interface that fronts Glinko.
 - Do not use `latest` in production; pin the exact version or digest and verify it.
 - Do not skip the backup before an upgrade; the data format cannot be downgraded in place.
 - Do not treat this as audited: `AUDIT:NONE`.

@@ -46,8 +46,8 @@ export default function AgentsPage() {
     <>
       <PageHeader
         eyebrow={t("EDR · Агенти")}
-        title={t("Агенти LemonSees")}
-        lede={t("За замовчуванням агенти не потрібні — збирачем є SSH-сесія. Легкий агент (POSIX sh, без root, лише читання) дає безперервну історію, коли двигун офлайн, і може сам надсилати дані на сервер LemonSees.")}
+        title={t("Агенти Glinko")}
+        lede={t("За замовчуванням агенти не потрібні — збирачем є SSH-сесія. Легкий агент (POSIX sh, без root, лише читання) дає безперервну історію, коли двигун офлайн, і може сам надсилати дані на сервер Glinko.")}
       />
       {err && <div className="mb-4 rounded-xl bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] px-4 py-3 text-[14px] text-[var(--danger)]">{err}</div>}
 

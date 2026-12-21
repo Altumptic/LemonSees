@@ -1,6 +1,6 @@
 # Code of Conduct
 
-LemonSees is a security tool built by people who care about getting things right. We want the community around it to be
+Glinko is a security tool built by people who care about getting things right. We want the community around it to be
 respectful, constructive and welcoming to everyone, whatever their background, experience or role.
 
 ## Our standards
@@ -15,12 +15,12 @@ Security research is welcome when it is responsible. Do not test systems you do 
 
 ## Scope
 
-These standards apply in the repository, issues, discussions, pull requests and any official LemonSees channel.
+These standards apply in the repository, issues, discussions, pull requests and any official Glinko channel.
 
 ## Reporting
 
 Report conduct concerns privately through the repository's
-[private vulnerability reporting](https://github.com/Altumptic/LemonSees/security/advisories/new) form, selecting
+[private vulnerability reporting](https://github.com/Altumptic/Glinko/security/advisories/new) form, selecting
 "Other" and writing "Code of Conduct" in the title. Maintainers review every report and will respond as soon as possible.
 Reports are kept confidential.
 

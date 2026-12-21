@@ -1,4 +1,4 @@
-// Дані й налаштування LemonSees у каталозі конфігурації: усі файли зашифровані й записуються атомарно (server/store.js).
+// Дані й налаштування Glinko у каталозі конфігурації: усі файли зашифровані й записуються атомарно (server/store.js).
 import { cleanList as cleanAllowList } from "./allowlist.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -581,13 +581,13 @@ export function expireIncidents(list, days, now = Date.now()) {
 
 /* ---------------- Стерти всі дані (CRA Annex I 2(m), GDPR ст. 17) ---------------- */
 
-/** Файли й теки, які створює LemonSees у каталозі конфігурації. Чужих файлів у теці не чіпаємо. */
+/** Файли й теки, які створює Glinko у каталозі конфігурації. Чужих файлів у теці не чіпаємо. */
 const OWN_FILES = ["hosts.json", "dbs.json", "incidents.json", "attestations.json", "audit.jsonl", "soc.json", "monitors.json", "fim-baseline.json", "ssh-hygiene.json", "network.json", "integrations.json", "rules.json", "agents.json", "metrics-history.json"];
 const OWN_PATTERN = /^(hosts|dbs|incidents|attestations|audit|soc|monitors|fim-baseline|ssh-hygiene|network|integrations|rules|agents|metrics-history)\.(json|jsonl)(\.bak)?(\.(locked|tmp)-[0-9]+)?$/;
 const KEY_FILES = [".vault.key", ".vault.salt", "vault.key.os"];
 
 /**
- * Видаляє всі дані й налаштування LemonSees: файли даних, згенерований TLS-сертифікат і, ОСТАННІМ, ключ сховища.
+ * Видаляє всі дані й налаштування Glinko: файли даних, згенерований TLS-сертифікат і, ОСТАННІМ, ключ сховища.
  * Зашифровані файли, яких не вдалося видалити з диска фізично, без ключа не прочитати. Повертає імена видаленого.
  */
 export function eraseAllData(dir = CONFIG_DIR) {

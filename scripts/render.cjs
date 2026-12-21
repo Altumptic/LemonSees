@@ -1,4 +1,4 @@
-// LemonSees by Altumptic — генератор графіки через офскрін-рендер Electron.
+// Glinko by Altumptic — генератор графіки через офскрін-рендер Electron.
 //   npx electron scripts/render.cjs icons                 — PNG-іконки з public/logo.svg
 //   npx electron scripts/render.cjs shots [url]           — скриншоти демо (2x) у .github/assets/screens
 //   npx electron scripts/render.cjs gallery               — маркетингові зображення 1270×760 (Product Hunt)
@@ -49,6 +49,10 @@ async function icons() {
     [512, ".github/assets/logo.png"],
     [180, "public/apple-touch-icon.png"],
     [64, "public/favicon.png"],
+    [32, "public/favicon-32.png"],
+    [16, "public/favicon-16.png"],
+    [192, "public/icon-192.png"],
+    [512, "public/icon-512.png"],
     [240, ".github/assets/producthunt/thumbnail.png"],
   ];
   // Рендеримо один раз у 1024 px, решту — якісним даунскейлом
@@ -101,7 +105,9 @@ async function shots() {
   const w = await win(W, H, Z);
   await w.loadURL(base);
   let n = 0;
+  const only = process.env.SHOTS_ONLY ? process.env.SHOTS_ONLY.split(",") : null; // напр. SHOTS_ONLY=privacy,rules — лише ці кадри
   for (const [name, hash, theme, scrollY, hostId = "h_web01"] of SHOTS) {
+    if (only && !only.includes(name)) continue;
     await w.webContents.executeJavaScript(
       `localStorage.setItem("shok.settings", JSON.stringify({ v: 4, demo: true, theme: ${JSON.stringify(theme)}, scale: 100, lang: "en", sidebar: true, effects: true, geoip: true, refreshSec: 0, notify: false, clock24: true, hostId: ${JSON.stringify(hostId)} })); true`,
     );
@@ -154,12 +160,12 @@ function galleryHtml(g, img) {
   .shot img{display:block;width:100%}
   </style></head><body><div class="glow"></div>
   <div class="copy">
-    <div class="brand"><img src="${path.join(ROOT, "public/logo.png").replace(/\\/g, "/")}">LemonSees <span style="font-weight:400;opacity:.6">by Altumptic</span></div>
+    <div class="brand"><img src="${path.join(ROOT, "public/logo.png").replace(/\\/g, "/")}">Glinko <span style="font-weight:400;opacity:.6">by Altumptic</span></div>
     <div class="kicker">${g.kicker}</div>
     <h1>${g.title}</h1>
     <p>${g.sub}</p>
   </div>
-  <div class="foot">github.com/Altumptic/LemonSees</div>
+  <div class="foot">github.com/Altumptic/Glinko</div>
   <div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="${img.replace(/\\/g, "/")}"></div>
   </body></html>`;
 }

@@ -2,7 +2,7 @@
 
 `TOR-CAPABLE` and `FAIL-CLOSED` in Strata terms. What it does, and what it does not.
 
-## Route LemonSees through Tor (outbound)
+## Route Glinko through Tor (outbound)
 
 *Settings → Privacy → Network*: proxy type SOCKS5, host `127.0.0.1`, port `9050` (Tor daemon) or `9150` (Tor Browser).
 Leave the kill switch **on** (default). Then:
@@ -14,7 +14,7 @@ Leave the kill switch **on** (default). Then:
 
 ### Stream isolation
 
-For every target host LemonSees sends its own SOCKS5 username (`lsiso-` plus 16 hex characters of an HMAC of the host name
+For every target host Glinko sends its own SOCKS5 username (`lsiso-` plus 16 hex characters of an HMAC of the host name
 under a random key that lives only in the process memory) and a constant password. Tor's `IsolateSOCKSAuth` (on by default)
 puts streams with different SOCKS credentials on different circuits, so two of your servers are not carried by one
 circuit, and the identifiers change on every restart. If you set a proxy login yourself, it is used as given and there is no
@@ -95,7 +95,7 @@ outside the audited files, so a new path cannot be added silently.
 | DB adapters (`db.js`) | Listen on `127.0.0.1` and reach the database through an SSH tunnel; the only HTTP request goes to `127.0.0.1` | inventory test |
 | Agents (`agent.js`) | Pull mode runs over SSH. Push mode is the monitored host calling the engine: inbound, not an engine connection (the host must be able to reach the engine; with Tor that means the onion address, which the host cannot resolve without Tor) | n/a |
 | Headless check (`cli.js`) | Talks to the local engine only | inventory test |
-| Electron shell | Loads `127.0.0.1` only. A link the analyst clicks opens in the system browser, outside LemonSees and outside its proxy | n/a |
+| Electron shell | Loads `127.0.0.1` only. A link the analyst clicks opens in the system browser, outside Glinko and outside its proxy | n/a |
 | "SSH/outbound through proxy" switched off | Direct by design when the analyst turns it off. With `LEMONSEES_SOCKS5` these switches are locked on | `env-locked network…`, `engine: LEMONSEES_SOCKS5 seeds Tor routing…` |
 | Proxy host name itself | If the proxy is configured by name (for example `tor`), this machine resolves that one name. It is the proxy's address, not a target | n/a |
 | DNS for targets | Never resolved here while a proxy is active: there is no `dns.lookup` in the engine; names go to the proxy | `SOCKS5: a hostname reaches the proxy…` (`.invalid` names would fail locally) |
@@ -122,7 +122,7 @@ addresses by pattern and your configured host names, addresses and users by valu
 
 ## What Tor does and does not hide
 
-Hides: the analyst's IP address from the monitored servers and from the third-party services LemonSees calls; the engine's
+Hides: the analyst's IP address from the monitored servers and from the third-party services Glinko calls; the engine's
 location from someone who only sees the onion address.
 
 Does not hide:

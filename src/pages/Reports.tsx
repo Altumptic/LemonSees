@@ -233,7 +233,7 @@ function buildHtml(b: Bundle, cov: ReturnType<typeof coverage>, posture: number,
 
   return `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>LemonSees · ${esc(b.host)}</title>
+<title>Glinko · ${esc(b.host)}</title>
 <style>
 *{box-sizing:border-box}
 body{font:15px/1.55 Outfit,ui-sans-serif,system-ui,"Segoe UI",sans-serif;color:#191c1a;margin:0;background:#f2eee6}
@@ -257,13 +257,13 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid #cdc5b5;color:#565a
 @media(max-width:640px){.kpis,.cov{grid-template-columns:1fr 1fr}}
 @media print{body{background:#fff}.wrap{padding:0;max-width:none}tr,.kpi,.note{break-inside:avoid}h2{break-after:avoid}}
 </style></head><body><div class="wrap">
-<header><div class="brand">LemonSees by Altumptic</div>
+<header><div class="brand">Glinko by Altumptic</div>
 <h1>${T("Звіт про безпеку й відповідність")}</h1>
 <div class="m">${esc(b.host)}${b.security.osName ? ` · ${esc(b.security.osName)}` : ""} · ${esc(new Date(b.at).toLocaleString(lang))}</div></header>
 
 <div class="kpis">${kpi("Постура", `${posture}%`, col(posture))}${kpi("Захищеність", `${b.vulns.secScore}%`, col(b.vulns.secScore))}${kpi("Вразливостей", String(b.vulns.vulnCount))}${kpi("Невдалих входів за 48 год", denied ? t("невідомо") : b.threats.total.toLocaleString(lang))}</div>
 
-<div class="note">${T("Звіт показує стан налаштувань, які LemonSees прочитав із хоста. Посилання на CIS, NIST, ISO 27001 і GDPR служать орієнтиром: це не сертифікація і не висновок аудитора.")}${unknown.length ? ` <b>${T("Не вдалося перевірити")}: ${unknown.length}.</b> ${unknown.map((u) => T(u.title)).join("; ")}.` : ""}${denied ? ` <b>${T("Журнал входів недоступний")}.</b>` : ""}</div>
+<div class="note">${T("Звіт показує стан налаштувань, які Glinko прочитав із хоста. Посилання на CIS, NIST, ISO 27001 і GDPR служать орієнтиром: це не сертифікація і не висновок аудитора.")}${unknown.length ? ` <b>${T("Не вдалося перевірити")}: ${unknown.length}.</b> ${unknown.map((u) => T(u.title)).join("; ")}.` : ""}${denied ? ` <b>${T("Журнал входів недоступний")}.</b>` : ""}</div>
 
 <h2>${T("Покриття стандартів")}</h2>
 <div class="cov">${cov.map((f) => `<div><div class="r"><span>${esc(f.label)}</span><span>${f.passed}/${f.total} · ${f.pct}%</span></div>${bar(f.pct)}</div>`).join("") || `<span class="m">${T("Немає даних")}</span>`}</div>
@@ -280,6 +280,6 @@ ${table(["IP", "Спроб", "Країна", "Провайдер"], b.threats.at
 <h2>${T("Відкриті інциденти")} (${open.length})</h2>
 ${table(["Серйозність", "Назва", "Статус"], open.map((i) => [sev(i.severity), esc(i.title), T(STATUS_UA[i.status] ?? i.status)]), "Відкритих інцидентів немає.")}
 
-<footer>LemonSees ${esc(b.version)} · AUDIT:NONE · altumptic.com</footer>
+<footer>Glinko ${esc(b.version)} · AUDIT:NONE · altumptic.com</footer>
 </div></body></html>`;
 }

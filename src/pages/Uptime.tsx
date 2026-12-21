@@ -70,7 +70,7 @@ export default function UptimePage() {
       </div>
 
       {monitors.length === 0 ? (
-        <EmptyState icon={Globe} title={t("Немає моніторів")} hint={t("Додай URL сайту чи API — і LemonSees почне перевіряти його доступність.")} action={<PrimaryButton onClick={() => { setEditId(null); setForm(EMPTY); }}>{t("Додати монітор")}</PrimaryButton>} />
+        <EmptyState icon={Globe} title={t("Немає моніторів")} hint={t("Додай URL сайту чи API — і Glinko почне перевіряти його доступність.")} action={<PrimaryButton onClick={() => { setEditId(null); setForm(EMPTY); }}>{t("Додати монітор")}</PrimaryButton>} />
       ) : (
         <div className="space-y-3">
           {monitors.map((m) => {

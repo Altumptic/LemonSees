@@ -1,4 +1,4 @@
-// Оверлей «режисера» для промо-ролику LemonSees by Altumptic.
+// Оверлей «режисера» для промо-ролику Glinko by Altumptic.
 // Інжектиться в живий застосунок: заставки, підписи, курсор, кліки й набір тексту поверх справжнього UI.
 (() => {
   if (window.__promo) return;
@@ -31,8 +31,6 @@
   #pr-ring.go{animation:prRing calc(650ms * var(--pr-s)) ease-out}
   @keyframes prRing{from{opacity:.9;transform:scale(.3)}to{opacity:0;transform:scale(1.6)}}
   .pr-mark{width:150px;height:150px;margin:0 auto 34px}
-  .pr-mark .lid{transform-origin:32px 32px;animation:prBlink calc(4.2s * var(--pr-s)) infinite}
-  .pr-mark .pupil{animation:prLook calc(4.2s * var(--pr-s)) infinite cubic-bezier(.45,.05,.2,1)}
   @keyframes prBlink{0%,46%,54%,100%{transform:rotate(-24deg) scaleY(1)}50%{transform:rotate(-24deg) scaleY(.08)}}
   @keyframes prLook{0%,20%{transform:translate(0,0)}30%,45%{transform:translate(3.2px,-1.2px)}60%,75%{transform:translate(-3px,1px)}90%,100%{transform:translate(0,0)}}
   .pr-mark.pop{animation:prPop calc(1200ms * var(--pr-s)) cubic-bezier(.2,.9,.2,1.15) both}
@@ -49,10 +47,7 @@
   cur.innerHTML = `<svg viewBox="0 0 24 24" width="30" height="30"><path d="M4 2.5l15 8.4-6.6 1.7-3 6.2z" fill="#1f1e1d" stroke="#fffefb" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
   document.body.append(card, cap, ring, cur);
 
-  const MARK = `<svg class="pr-mark pop" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#C15F3C"/>
-    <g class="lid" style="transform:rotate(-24deg)"><path d="M8 32c1.6-.9 3.2-2 4.6-3.2C15 21.4 22.8 17 32 17s17 4.4 19.4 11.8c1.4 1.2 3 2.3 4.6 3.2-1.6.9-3.2 2-4.6 3.2C49 42.6 41.2 47 32 47s-17-4.4-19.4-11.8C11.2 34 9.6 32.9 8 32Z" fill="#FAF9F5"/>
-    <g class="pupil"><circle cx="32" cy="32" r="9" fill="#1F1E1D"/><circle cx="32" cy="32" r="4.2" fill="#C15F3C"/><circle cx="35.2" cy="28.8" r="2.1" fill="#FAF9F5"/></g></g>
-    <path d="M46 13.5c3.6-1.6 7.4-1 9.5.6-1.5 3-5.3 5-9.7 4.4-.6-1.9-.5-3.6.2-5Z" fill="#FAF9F5" opacity=".92"/></svg>`;
+  const MARK = `<svg class="pr-mark pop" viewBox="0 0 512 512"><defs><linearGradient id="pr-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B2D25"/><stop offset="1" stop-color="#1A1310"/></linearGradient><clipPath id="pr-clip"><rect width="512" height="512" rx="116"/></clipPath></defs><g clip-path="url(#pr-clip)"><rect width="512" height="512" fill="url(#pr-bg)"/><rect x="181.0" y="134" width="150" height="20" rx="10" fill="#FBF3EA"/><rect x="202.0" y="162" width="108" height="20" rx="10" fill="#F6C6A4"/><rect x="195.0" y="190" width="122" height="20" rx="10" fill="#FBF3EA"/><rect x="163.0" y="218" width="186" height="20" rx="10" fill="#F6C6A4"/><rect x="138.0" y="246" width="236" height="20" rx="10" fill="#FBF3EA"/><rect x="125.0" y="274" width="262" height="20" rx="10" fill="#F6C6A4"/><rect x="130.0" y="302" width="252" height="20" rx="10" fill="#FBF3EA"/><rect x="149.0" y="330" width="214" height="20" rx="10" fill="#F6C6A4"/><rect x="181.0" y="358" width="150" height="20" rx="10" fill="#FBF3EA"/></g></svg>`;
 
   const SLOW = window.__SLOW || 1; // CSS-анімації сповільнені через CDP; JS-паузи — тут
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));

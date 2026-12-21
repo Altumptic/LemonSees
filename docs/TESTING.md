@@ -1,11 +1,11 @@
-# Help us test LemonSees (beta)
+# Help us test Glinko (beta)
 
-LemonSees has been tested on synthetic logs and a fake SSH host. What we need most is a run on **real** servers (Linux, Windows, macOS, BSD),
+Glinko has been tested on synthetic logs and a fake SSH host. What we need most is a run on **real** servers (Linux, Windows, macOS, BSD),
 because real logs look different from ours: different distributions, syslog setups and time formats.
 
 ## What a useful test looks like
 
-1. Run LemonSees on your own machine (portable build, AppImage, `.dmg`, or `npm start`).
+1. Run Glinko on your own machine (portable build, AppImage, `.dmg`, or `npm start`).
 2. Add one or two of your servers over SSH with a read-only account. Nothing is installed on them.
 3. Let it run for a day. Check: are the attacker list, the failed/successful logins and the file-integrity list correct?
 4. Report what you saw, even if it was "nothing happened" — that is a result too.
@@ -35,7 +35,7 @@ addresses. A security problem goes to [SECURITY.md](../SECURITY.md), not to a pu
 
 - System and version (`cat /etc/os-release`, `winver`, `sw_vers`, `uname -a`), OpenSSH version (`ssh -V`).
 - Whether logs come from journald, `/var/log/auth.log`, `/var/log/secure`, or elsewhere.
-- Expected vs. actual, e.g. "10 failed logins in auth.log, LemonSees shows 7".
+- Expected vs. actual, e.g. "10 failed logins in auth.log, Glinko shows 7".
 - The timestamp format of a few lines, with IPs and usernames replaced by `X`.
 - Screenshots of the relevant screen, with real data blurred.
 

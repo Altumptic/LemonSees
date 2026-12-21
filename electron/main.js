@@ -1,4 +1,4 @@
-// LemonSees by Altumptic — десктопна SOC-оболонка для Windows і Linux.
+// Glinko by Altumptic — десктопна SOC-оболонка для Windows і Linux.
 // Двигун (Express + SSH) живе в цьому ж процесі: закрив вікно — все зупинилось.
 // Портативний режим: дані лежать поруч із LemonSees-*-portable.exe / AppImage у теці LemonSees-data.
 import { app, BrowserWindow, Menu, shell, Notification, safeStorage, dialog } from "electron";
@@ -82,7 +82,7 @@ if (!gotLock) {
     app.exit(0);
   };
 
-  // Міграція конфігу зі старого імені (ШОК → LemonSees), щоб не втратити хости
+  // Міграція конфігу зі старого імені (ШОК), щоб не втратити хости
   try {
     if (!fs.existsSync(path.join(configDir, "hosts.json"))) {
       const roaming = app.getPath("appData");
@@ -125,7 +125,7 @@ if (!gotLock) {
       useOsVault();
       await import("../server/index.js");
     } catch (e) {
-      dialog.showErrorBox("LemonSees", `LemonSees could not open its encrypted data and stopped so that nothing is overwritten.\n\n${e?.message || e}\n\nData folder: ${configDir}\nHelp: altumptic@gmail.com (never send keys or passwords).`);
+      dialog.showErrorBox("Glinko", `Glinko could not open its encrypted data and stopped so that nothing is overwritten.\n\n${e?.message || e}\n\nData folder: ${configDir}\nHelp: altumptic@gmail.com (never send keys or passwords).`);
       app.exit(1);
       return;
     }
@@ -142,7 +142,7 @@ if (!gotLock) {
       // Поки в застосунку не ввімкнено скляний режим, тіло непрозоре й вікно виглядає звично.
       backgroundColor: process.platform === "win32" ? "#00000000" : "#faf9f5",
       ...(process.platform === "win32" ? { backgroundMaterial: "acrylic" } : {}),
-      title: "LemonSees — by Altumptic",
+      title: "Glinko — by Altumptic",
       icon: path.join(__dirname, "..", "buildResources", "icon.png"),
       autoHideMenuBar: true,
       // Ховаємо системний заголовок — нейтральні кнопки вікна читаються на обох темах

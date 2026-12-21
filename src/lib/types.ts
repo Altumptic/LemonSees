@@ -93,7 +93,7 @@ export type HostInput = {
   health?: HealthLimits;
 };
 
-/** Хост із ~/.ssh/config машини, де працює LemonSees (імпорт; див. server/sshconfig.js). */
+/** Хост із ~/.ssh/config машини, де працює Glinko (імпорт; див. server/sshconfig.js). */
 export type SshConfigEntry = {
   alias: string;
   host: string;

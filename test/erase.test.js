@@ -14,7 +14,7 @@ delete process.env.LEMONSEES_VAULT_KEY;
 delete process.env.LEMONSEES_MASTER_KEY;
 const cfg = await import("../server/config.js");
 
-test("erase removes every file LemonSees made, the key last, and leaves other files alone", () => {
+test("erase removes every file Glinko made, the key last, and leaves other files alone", () => {
   cfg.saveIncidents([{ id: "i1", title: "x", severity: "low", status: "open", createdAt: 1 }]);
   cfg.appendAudit({ actor: "t", action: "a" });
   cfg.saveHygiene({ expected: [] });
@@ -31,7 +31,7 @@ test("erase removes every file LemonSees made, the key last, and leaves other fi
   for (const f of ["incidents.json", "audit.jsonl", "ssh-hygiene.json", "soc.json", "incidents.json.locked-123", "tls", ".vault.key", "vault.key.os"]) {
     assert.ok(!fs.existsSync(path.join(dir, f)), `${f} removed`);
   }
-  assert.ok(fs.existsSync(path.join(dir, "my-notes.txt")), "a file LemonSees did not make is kept");
+  assert.ok(fs.existsSync(path.join(dir, "my-notes.txt")), "a file Glinko did not make is kept");
   assert.ok(r.removed.indexOf(".vault.key") > r.removed.indexOf("incidents.json"), "the key goes after the data");
 });
 

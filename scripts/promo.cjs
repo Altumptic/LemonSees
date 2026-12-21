@@ -1,4 +1,4 @@
-// LemonSees by Altumptic — промо-ролик із ЖИВОГО застосунку (демо-режим), без монтажу картинок.
+// Glinko by Altumptic — промо-ролик із ЖИВОГО застосунку (демо-режим), без монтажу картинок.
 //   1) npm run build && npm start            (двигун на :5199 роздає зібраний UI)
 //   2) npx electron scripts/promo.cjs <out-dir> [url]
 // Офскрін-вікно 1920×1080, сценарій керує справжнім UI, кадри йдуть у ffmpeg (H.264, 30 fps).
@@ -99,11 +99,11 @@ async function main() {
   /* ---------------- Сценарій ---------------- */
   // 1. Відкриття: знак, назва
   mark("open");
-  await P(`await p.card([p.MARK, '<div class="serif" style="font-size:92px">LemonSees</div>', '<div class="sans" style="font-size:28px;margin-top:14px">by <span class="clay" style="font-weight:600">Altumptic</span></div>'], { hold: 2200 })`);
+  await P(`await p.card([p.MARK, '<div class="serif" style="font-size:92px">Glinko</div>', '<div class="sans" style="font-size:28px;margin-top:14px">by <span class="clay" style="font-weight:600">Altumptic</span></div>'], { hold: 2200 })`);
   await P(`await p.hideCard()`);
   await P(`await p.card(['<div class="serif" style="font-size:76px">Your servers are talking.</div>', '<div class="sans" style="font-size:32px;margin-top:22px">Most security tools ask you to install something before they listen.</div>'], { hold: 2600 })`);
   await P(`await p.hideCard()`);
-  await P(`await p.card(['<div class="serif" style="font-size:84px">LemonSees just <span class="clay">sees</span>.</div>', '<div class="sans" style="font-size:32px;margin-top:22px">Agentless security operations over plain SSH.</div>'], { hold: 2400 })`);
+  await P(`await p.card(['<div class="serif" style="font-size:84px">Glinko just <span class="clay">sees</span>.</div>', '<div class="sans" style="font-size:32px;margin-top:22px">Agentless security operations over plain SSH.</div>'], { hold: 2400 })`);
   await P(`await p.hideCard()`);
 
   // 2. Огляд — живий дашборд
@@ -171,9 +171,9 @@ async function main() {
 
   // 7. Фінал
   mark("end");
-  await P(`await p.card([p.MARK, '<div class="serif" style="font-size:96px">LemonSees</div>', '<div class="sans" style="font-size:34px;margin-top:18px">The calm, agentless SOC.</div>'], { hold: 600 })`);
+  await P(`await p.card([p.MARK, '<div class="serif" style="font-size:96px">Glinko</div>', '<div class="sans" style="font-size:34px;margin-top:18px">The calm, agentless SOC.</div>'], { hold: 600 })`);
   await P(`await p.addLine('<div class="sans" style="font-size:24px;margin-top:40px">Web · Windows portable · Linux AppImage &nbsp;·&nbsp; Signed, attested releases</div>', 500)`);
-  await P(`await p.addLine('<div class="sans" style="font-size:24px;margin-top:16px">by <span class="clay" style="font-weight:600">Altumptic</span> &nbsp;·&nbsp; github.com/Altumptic/LemonSees</div>', 700)`);
+  await P(`await p.addLine('<div class="sans" style="font-size:24px;margin-top:16px">by <span class="clay" style="font-weight:600">Altumptic</span> &nbsp;·&nbsp; github.com/Altumptic/Glinko</div>', 700)`);
   await sleep(4200);
 
   } catch (e) {

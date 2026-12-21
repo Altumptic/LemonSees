@@ -1,6 +1,6 @@
 # Validation on real servers
 
-This page records how LemonSees behaves on real systems. It is the evidence behind the claims in the README.
+This page records how Glinko behaves on real systems. It is the evidence behind the claims in the README.
 
 **Status:** two real hosts run by hand (Kali Linux, Windows 11) and, in CI, throw-away machines with Windows Server 2022
 and 2025, macOS, Ubuntu, FreeBSD and OpenBSD, plus nine more Linux distributions and busybox in containers. **No production fleet yet.**
@@ -44,7 +44,7 @@ macOS keeps Info messages only for a limited time, so older logins there can be 
 own `sshd` and its own log, connects to it over the network and makes 12 wrong logins for two accounts, then a right one. On every
 pull request it checks that:
 
-- LemonSees counts exactly 12 failures, with the right number per account, and the system's own log has the same 12;
+- Glinko counts exactly 12 failures, with the right number per account, and the system's own log has the same 12;
 - the login after the failures is marked as suspicious;
 - the SSH hygiene scan gives the effective settings, finds a `Match` block that allows a password for one account, reads a key from a
   custom `AuthorizedKeysFile` (same fingerprint as `ssh-keygen`), lists the certificate authority and knows when the key was used;
@@ -56,7 +56,7 @@ pull request it checks that:
 | Debian 12 and 13, Ubuntu 24.04, Rocky 9, Fedora, Arch, openSUSE Leap 15.6 | nothing |
 
 On Debian 13, Rocky 9, Fedora, Alpine and Arch the newer OpenSSH refuses an address after a few failures, before the next attempt is
-logged. Such attempts are in no log, so they cannot be counted. The test turns this off to be able to count; LemonSees and the system's log
+logged. Such attempts are in no log, so they cannot be counted. The test turns this off to be able to count; Glinko and the system's log
 also agreed while it was on.
 
 **Time to the first useful screen.** The first metrics arrived 0.8 to 0.9 seconds after a host was added (over a local network). The desktop program
@@ -85,7 +85,7 @@ For each host:
    (journald, `auth.log`, `secure`), and timezone.
 2. Count events in the raw logs for a fixed window (for example, the last 48 hours): failed logins, invalid users,
    successful logins, and PAM failures.
-3. Count the same events in LemonSees for the same window.
+3. Count the same events in Glinko for the same window.
 4. Compare. Differences are issues. A difference is either a parsing bug, a window or timezone bug, or an intentional
    rule. Write down which.
 5. Check file-integrity results for the critical paths listed in the README: is each change real?
@@ -94,8 +94,8 @@ Counts are compared exactly where the log is complete. Where the log rotated dur
 
 ## Protocol for the alerts (about 30 minutes, one server you own)
 
-Use a test server or a VM you control, a second machine to log in from, and a read-only SSH account for LemonSees.
-Every step below is something **you** do on your own server; LemonSees itself only reads.
+Use a test server or a VM you control, a second machine to log in from, and a read-only SSH account for Glinko.
+Every step below is something **you** do on your own server; Glinko itself only reads.
 
 **A. Suspicious login** (success after many failures from one address)
 
@@ -129,9 +129,9 @@ number, distribution, OpenSSH version and what you saw (no raw logs, no real add
 
 ## Results
 
-| Date | Distribution and version | OpenSSH | Log source | Window | Events in logs | Events in LemonSees | Difference and cause |
+| Date | Distribution and version | OpenSSH | Log source | Window | Events in logs | Events in Glinko | Difference and cause |
 |---|---|---|---|---|---|---|---|
-| 2026-12-02 | Kali Rolling 2026.2 (WSL2, systemd 260) | 10.3p1 | journald only (no `auth.log`) | 3 h | 12 failed passwords from one address (6 + 6, each also logged by PAM), 2 accepted passwords, key logins | **before the fix: 0 events**; after: 6 then 12 failed, 2 suspicious logins | Bug: OpenSSH 9.8+ logs from `sshd-session`, LemonSees queried `_COMM=sshd` only. Fixed in 3.6.0-rc.1 |
+| 2026-12-02 | Kali Rolling 2026.2 (WSL2, systemd 260) | 10.3p1 | journald only (no `auth.log`) | 3 h | 12 failed passwords from one address (6 + 6, each also logged by PAM), 2 accepted passwords, key logins | **before the fix: 0 events**; after: 6 then 12 failed, 2 suspicious logins | Bug: OpenSSH 9.8+ logs from `sshd-session`, Glinko queried `_COMM=sshd` only. Fixed in 3.6.0-rc.1 |
 
 ### Protocol run, 2026-12-02 (Kali, OpenSSH 10.3, scanning account without sudo)
 

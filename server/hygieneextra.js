@@ -94,7 +94,7 @@ function findingsFor(h) {
   if (x.match === "unevaluated")
     add("MATCH_UNEVALUATED", "info", null, null, {}, "Match blocks could not be evaluated", `The sshd configuration on ${h.name} has Match blocks, but their effect per account is unknown.`, "Run the scan with an account that may run 'sshd -T' (root or sudo without a password), or accept the gap.");
   if (x.keysCommand)
-    add("AUTHKEYS_COMMAND", "info", null, null, { value: x.keysCommand }, "Keys also come from a command", `sshd on ${h.name} asks ${x.keysCommand} for keys. LemonSees does not run it, so the key list is incomplete.`, "Review the keys in the system that the command reads (for example a directory service).");
+    add("AUTHKEYS_COMMAND", "info", null, null, { value: x.keysCommand }, "Keys also come from a command", `sshd on ${h.name} asks ${x.keysCommand} for keys. Glinko does not run it, so the key list is incomplete.`, "Review the keys in the system that the command reads (for example a directory service).");
   for (const c of x.ca ?? [])
     add("CA_TRUSTED", "info", c.user || null, c.fingerprint, { file: c.path, comment: c.comment }, "A certificate authority is trusted for logins", `Every certificate signed by this authority can log in ${c.user ? `as ${c.user} ` : ""}on ${h.name}.`, "Confirm who holds the authority key and that certificates are short-lived.");
   for (const path of x.caUnreadable ?? [])

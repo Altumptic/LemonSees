@@ -1,4 +1,4 @@
-# LemonSees by Altumptic — Design Spec
+# Glinko by Altumptic — Design Spec
 
 Single source of truth for the UI. Reference feel: **Anthropic / Claude** — warm ivory paper,
 editorial serif headings, calm clay accent, generous spacing. Breadth of modules like **Wazuh**,
@@ -58,7 +58,7 @@ series from `--c1…--c6` (theme-aware). Rendered at real pixel width for crisp 
 ## 7. Brand
 
 Mark: lemon-eye on clay (`public/logo.svg` — single source; `npm run assets` regenerates PNGs).
-Wordmark: “LemonSees” in serif + “by Altumptic”. Never recolour the mark outside the clay/ivory pair.
+Wordmark: “Glinko” in serif + “by Altumptic”. Never recolour the mark outside the clay/ivory pair.
 
 ## 8. Performance
 

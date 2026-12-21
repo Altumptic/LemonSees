@@ -178,7 +178,7 @@ jobs:
           # Pre-release (tag with -rc.N, -beta.N) is never "Latest" (PSB versioning 2)
           PRE=""; case "$GITHUB_REF_NAME" in *-*) PRE="--prerelease --latest=false";; esac
           gh release create "$GITHUB_REF_NAME" artifacts/* \
-            --title "LemonSees $GITHUB_REF_NAME" $PRE \
+            --title "Glinko $GITHUB_REF_NAME" $PRE \
             --notes-file notes.md --verify-tag || \
           gh release upload "$GITHUB_REF_NAME" artifacts/* --clobber
 

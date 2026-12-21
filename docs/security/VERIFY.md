@@ -1,4 +1,12 @@
-# Verify a LemonSees release
+# Verify a Glinko release (formerly LemonSees)
+
+> **Name of the product and of the repository.** On 21 December 2026 LemonSees was renamed **Glinko** and the repository
+> `Altumptic/LemonSees` became `Altumptic/Glinko` (old URLs redirect). Build provenance and the Sigstore certificate record
+> the repository name **at build time**. For every release built up to 21 December 2026, keep the old name in the commands
+> below: `--repo Altumptic/LemonSees` and the identity pattern `^https://github\.com/Altumptic/LemonSees/\.github/workflows/release\.yml@refs/tags/v`.
+> The maintainers checked this on 3.9.0-rc.3: `gh attestation verify … --repo Altumptic/LemonSees` passes and
+> `--repo Altumptic/Glinko` fails. For a release built after the rename, the name to use is documented here only after
+> such a release has been built and verified; until then do not assume it. Release file names keep the `LemonSees-` prefix.
 
 Every release from **v3.1.0** ships with:
 
@@ -55,7 +63,7 @@ Feed the SBOM to your scanner (e.g. `grype sbom:LemonSees-3.1.0-sbom.cdx.json`).
 ## 5. From source
 
 ```bash
-git clone https://github.com/Altumptic/LemonSees.git && cd LemonSees
+git clone https://github.com/Altumptic/Glinko.git && cd Glinko
 git checkout v3.1.0
 npm ci && npm test && npm run build
 ```

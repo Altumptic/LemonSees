@@ -68,7 +68,7 @@ export function checkHealth(baseUrl, timeoutMs = 4000) {
         try {
           const j = JSON.parse(body);
           // до входу двигун свідомо не називає версію, лише чи потрібен вхід
-          resolve(typeof j.auth === "boolean" ? { ok: true, detail: j.version ? `LemonSees ${j.version}` : "LemonSees" } : { ok: false, detail: "not a LemonSees engine" });
+          resolve(typeof j.auth === "boolean" ? { ok: true, detail: j.version ? `Glinko ${j.version}` : "Glinko" } : { ok: false, detail: "not a Glinko engine" });
         } catch {
           resolve({ ok: false, detail: "not JSON" });
         }
@@ -160,7 +160,7 @@ export async function run(argv, out = console) {
   if (o.json) out.log(JSON.stringify({ scannedAt: view.scannedAt, engine: view.engine, report: view.report, exit: code }));
   else {
     const r = view.report;
-    out.log(`LemonSees check: ${r?.hosts_scanned ?? 0}/${r?.hosts_total ?? 0} hosts, ${r?.keys_total ?? 0} keys. ${SEV.map((s) => `${s}:${r?.by_severity?.[s] ?? 0}`).join(" ")}`);
+    out.log(`Glinko check: ${r?.hosts_scanned ?? 0}/${r?.hosts_total ?? 0} hosts, ${r?.keys_total ?? 0} keys. ${SEV.map((s) => `${s}:${r?.by_severity?.[s] ?? 0}`).join(" ")}`);
     for (const f of (r?.findings ?? []).slice(0, 200)) out.log(plain(`[${f.severity}] ${f.host_name ?? ""} ${f.code}: ${f.title}`));
   }
   return code;
@@ -204,7 +204,7 @@ export async function main(argv, out = console) {
     const count = (s) => state.hosts.filter((h) => h.status === s).length;
     const open = inc.filter(OPEN);
     const data = { version: info.version, core: info.core?.backend ?? null, hosts: state.hosts.length, online: count("online"), openIncidents: open.length, urgent: open.filter((i) => ["critical", "high"].includes(i.severity)).length };
-    show(data, [`LemonSees ${data.version} (core: ${data.core ?? "off"})`, `Hosts: ${data.online}/${data.hosts} online`, `Open incidents: ${data.openIncidents}, critical or high: ${data.urgent}`]);
+    show(data, [`Glinko ${data.version} (core: ${data.core ?? "off"})`, `Hosts: ${data.online}/${data.hosts} online`, `Open incidents: ${data.openIncidents}, critical or high: ${data.urgent}`]);
     return 0;
   }
   if (cmd === "hosts") {

@@ -15,4 +15,4 @@ Run `npm run build:core && npm run bench`. Numbers below: Node 22.14, Intel i5-1
 - What the core *does* buy: **50 rules cost the same as 1** (single-pass `RegexSet`), **linear-time regex** (a `^(a+)+$` pattern cannot stall the engine — covered by a test), hard caps against memory blow-up, identical semantics on every platform, and no regex execution on the monitored host.
 - The remaining time is dominated by per-line timestamp parsing and hashing (SipHash is kept on purpose for HashDoS resistance). Known next steps are in [ROADMAP.md](ROADMAP.md).
 - Real-world latency of a threat sweep is dominated by SSH transfer of the log text, not by parsing.
-- This is **not** a comparison with Wazuh. Wazuh is a distributed agent/manager/indexer platform; LemonSees is an agentless single-operator tool. No claim of equal capacity is made.
+- This is **not** a comparison with Wazuh. Wazuh is a distributed agent/manager/indexer platform; Glinko is an agentless single-operator tool. No claim of equal capacity is made.

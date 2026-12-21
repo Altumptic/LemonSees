@@ -1,4 +1,4 @@
-// Розширення двигуна LemonSees 3.1: мережа/приватність, інтеграції (у т.ч. Wazuh), агенти, власні правила.
+// Розширення двигуна Glinko 3.1: мережа/приватність, інтеграції (у т.ч. Wazuh), агенти, власні правила.
 import crypto from "node:crypto";
 import { core } from "./core/index.js";
 import {
@@ -199,7 +199,7 @@ export function mountExtensions(app, ctx) {
       const { settings, passphrase } = req.body || {};
       const full = req.body?.full === true;
       const data = ctx.backupData();
-      const common = { app: "LemonSees", vendor: "Altumptic", full, exportedAt: new Date().toISOString(), settings: settings && typeof settings === "object" ? settings : {} };
+      const common = { app: "Glinko", vendor: "Altumptic", full, exportedAt: new Date().toISOString(), settings: settings && typeof settings === "object" ? settings : {} };
       const payload = full
         ? { ...common, ...data, rules, integrations, network, agents }
         : { ...common, soc: data.soc, incidents: data.incidents, monitors: data.monitors, rules, integrations: integrations.map(publicIntegration), network: publicNetwork(network) };
@@ -247,7 +247,7 @@ export function mountExtensions(app, ctx) {
         { id: "ssh", target: "your servers (SSH)", purpose: "telemetry, scans, terminal", when: "always, for configured hosts", enabled: ctx.hosts().length > 0 },
         { id: "geoip", target: GEO_PROVIDER, purpose: "country/ISP of attacker IPs", when: "opt-in (Settings → SOC)", enabled: null },
         { id: "egress", target: "https://api.ipify.org", purpose: "show which IP servers see", when: "only when you press the button", enabled: false },
-        { id: "updates", target: "https://api.github.com", purpose: "check for a newer LemonSees release", when: "only when you press the button (Settings → About)", enabled: false },
+        { id: "updates", target: "https://api.github.com", purpose: "check for a newer Glinko release", when: "only when you press the button (Settings → About)", enabled: false },
         { id: "uptime", target: "your monitored URLs", purpose: "uptime checks", when: "for configured monitors", enabled: (ctx.monitorCount?.() ?? 0) > 0 },
         ...integrations.filter((i) => i.enabled).map((i) => ({ id: i.id, target: `${i.name} → ${integrationDestinations(i).join(", ") || "?"}`, purpose: CATALOG[i.type].dir === "in" ? "import agents/alerts (read-only)" : "forward alerts", when: CATALOG[i.type].dir === "in" ? "every 5 min + on Test (configured integration)" : "on matching events (configured integration)", enabled: true })),
       ],
@@ -298,7 +298,7 @@ export function mountExtensions(app, ctx) {
         setStatus(i.id, { ok: true, info: `${r.agents.length} agents · ${r.alerts.length} alerts${r.truncated ? " (truncated)" : ""}` });
         return res.json({ ok: true, agents: r.agents.length, alerts: r.alerts.length });
       }
-      const [r] = await dispatch([i], { kind: "test", severity: "info", title: "LemonSees test", text: say("Тестова подія від LemonSees by Altumptic — інтеграція працює.", "Test event from LemonSees by Altumptic: the integration works.") }, { force: true, onStatus: setStatus });
+      const [r] = await dispatch([i], { kind: "test", severity: "info", title: "Glinko test", text: say("Тестова подія від Glinko by Altumptic — інтеграція працює.", "Test event from Glinko by Altumptic: the integration works.") }, { force: true, onStatus: setStatus });
       if (!r.ok) throw new Error(r.error);
       res.json(r);
     } catch (e) {
@@ -372,7 +372,7 @@ export function mountExtensions(app, ctx) {
     res.setHeader("Content-Disposition", 'attachment; filename="lemonsees-rules.yml"');
     res.type("text/yaml").send(exportRules(rules));
   });
-  // Імпорт файлу (YAML LemonSees або Sigma) чи вбудованого набору. Без `apply` лише показує, що буде додано. Наявні правила не змінюються
+  // Імпорт файлу (YAML Glinko або Sigma) чи вбудованого набору. Без `apply` лише показує, що буде додано. Наявні правила не змінюються
   app.post("/api/rules/import", (req, res) => {
     try {
       const pack = req.body?.pack ? rulePacks().find((p) => p.id === req.body.pack) : null;

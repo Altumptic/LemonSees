@@ -36,7 +36,7 @@ test("incidentFor builds a stable, host-scoped rule and a useful text", () => {
   assert.equal(i.hostId, "h1");
   assert.match(i.title, /web-01.*root.*203\.0\.113\.9/);
   assert.match(i.detail, /12 невдалих спроб/);
-  assert.match(i.detail, /нічого не змінює/, "says clearly that LemonSees changes nothing");
+  assert.match(i.detail, /нічого не змінює/, "says clearly that Glinko changes nothing");
   assert.equal(ruleKey("h2", S()), "ssh-suspect:h2:203.0.113.9:root", "the same attacker on another host is a different incident");
 });
 

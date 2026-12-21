@@ -122,7 +122,7 @@ const engine = (status, body) =>
     res.end(body);
   });
 
-test("health: a LemonSees engine is healthy; errors, other servers and junk are not", async () => {
+test("health: a Glinko engine is healthy; errors, other servers and junk are not", async () => {
   const cases = [
     [200, '{"auth":true,"authed":false}', true],
     [200, '{"version":"3.7.0","auth":false}', true],
@@ -178,7 +178,7 @@ test("health: exit codes are 0 or 1 only (Docker rejects others), also on bad co
   const out = { log: (s) => lines.push(s), error: (s) => lines.push(s) };
   assert.equal(await run(["health", "--url", `http://127.0.0.1:${srv.address().port}`], out), 0);
   srv.close();
-  assert.match(lines[0], /^healthy: LemonSees 3\.7\.0$/);
+  assert.match(lines[0], /^healthy: Glinko 3\.7\.0$/);
   assert.equal(await run(["health", "--url", "http://127.0.0.1:1"], out), 1);
   const bad = spawnSync(process.execPath, ["server/cli.js", "health"], { encoding: "utf8", timeout: 15_000, env: { ...process.env, LEMONSEES_PORT: "nope" } });
   assert.equal(bad.status, 1);

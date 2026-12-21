@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased — 2026-12-21 (rename)
+
+On 21 December 2026 Altumptic renamed LemonSees to **Glinko** (from the Ukrainian *глина*, clay). The repository is now
+`Altumptic/Glinko`; old addresses redirect. Older entries below keep the name the product shipped under. No release has been
+built under the new name yet.
+
+### Changed
+- New name and new mark (a clay vessel built from nine rounded bars) in the web interface, the login page, the favicon and
+  web-app manifest (16, 32, 64, 180, 192 and 512 px), the desktop window title and error dialog, the command-line banner and
+  help, exported files (backups, hygiene reports, rule files), the Docker image label, the README, the social preview and
+  the documentation. The README mentions the old name once.
+- The Glinko mark replaces the old mark in `public/`, `buildResources/` (the installer icon), `.github/assets/` and
+  `brand/glinko.svg`. The embedded provenance metadata of the supplied SVG was removed; the drawing is unchanged.
+- Links to the repository, issues, discussions and advisories use `Altumptic/Glinko`. Links to the site:
+  <https://altumptic.com/products/glinko> and <https://altumptic.com/docs/glinko-quickstart>.
+- The release workflow titles new GitHub releases "Glinko <tag>".
+
+### Fixed
+- **The manual update check no longer ignores every release.** After the repository was renamed, GitHub returns release links
+  under `Altumptic/Glinko`, and the check accepted only `Altumptic/LemonSees` links, so it always reported "no newer version".
+  It now accepts both names (and no other repository). Releases that already shipped still have the old pattern: with 3.9.0-rc.3
+  or earlier, *Check for updates* shows nothing new; download from the releases page. [Details](docs/rename/GLINKO.md).
+
+### Not changed on purpose (needs a decision first; nothing breaks for existing users)
+- Environment variables (`LEMONSEES_*`, `SHOK_CONFIG_DIR`), command names (`lemonsees`, `lemonsees-check`), the data folders
+  (`LemonSees-data/`, `~/.config/lemonsees`), the app id, the installer and app name (`productName`, which also decides where
+  desktop data is stored), release file names (`LemonSees-<v>-*`), the Docker image `ghcr.io/altumptic/lemonsees`, the Homebrew
+  cask `lemonsees@beta`, the Scoop, AUR and winget package ids, the update-check address and the syslog/CEF product field.
+  [Details and proposed migrations](docs/rename/GLINKO.md).
+- **Verification keeps the old repository name for releases built up to 21 December 2026.** Provenance records the repository
+  name at build time; see [docs/security/VERIFY.md](docs/security/VERIFY.md).
+- The screenshots of the application in `.github/assets/screens/` and `.github/assets/producthunt/` were taken under the old
+  name. They are regenerated in the same change when the tooling allows; otherwise they are listed in docs/rename/GLINKO.md.
+
 ## v3.9.0-rc.3 — 2026-12-20 (release candidate)
 
 Pre-release: it becomes 3.9.0 after at least 7 days in public if no problem is found. The stable version is 3.7.0.

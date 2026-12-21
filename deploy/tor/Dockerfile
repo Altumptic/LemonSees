@@ -1,4 +1,4 @@
-# Tor sidecar for LemonSees: publishes the web UI as an onion service (v3) and offers a SOCKS5 port to LemonSees itself.
+# Tor sidecar for Glinko: publishes the web UI as an onion service (v3) and offers a SOCKS5 port to Glinko itself.
 # Built from Alpine's own `tor` package; no third-party image is trusted.
 FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 RUN apk add --no-cache tor && adduser -D -u 1001 toruser && mkdir -p /var/lib/tor/lemonsees && chown -R toruser /var/lib/tor && chmod 700 /var/lib/tor/lemonsees

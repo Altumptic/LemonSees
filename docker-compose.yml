@@ -1,8 +1,8 @@
-# LemonSees web mode.
+# Glinko web mode.
 #   docker compose up -d
 #       -> http://127.0.0.1:5199 (LEMONSEES_TOKEN required)
 #   docker compose -f docker-compose.yml -f docker-compose.tor.yml up -d --build
-#       -> the same, plus an onion service, and ALL LemonSees traffic (SSH, updates, geo-IP, integrations) through Tor
+#       -> the same, plus an onion service, and ALL Glinko traffic (SSH, updates, geo-IP, integrations) through Tor
 #   docker compose -f docker-compose.yml -f docker-compose.tor.yml -f docker-compose.tor-strict.yml up -d --build
 #       -> as above, and the engine has no network path except Tor (UI only via the onion address)
 # Put the token in .env:  LEMONSEES_TOKEN=<openssl rand -hex 24>

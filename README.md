@@ -1,8 +1,13 @@
 <div align="center">
 
-<img src=".github/assets/banner.svg" alt="LemonSees by Altumptic" width="100%" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg" />
+  <img src=".github/assets/banner.svg" alt="Glinko by Altumptic" width="100%" />
+</picture>
 
-# LemonSees
+# Glinko
+
+*Formerly LemonSees (and, before 2.0.0, SHOK). Renamed on 21 December 2026. Data folders, environment variables (`LEMONSEES_*`), command names and release file names keep their `lemonsees` names for now, so existing installs keep working.*
 
 **A calm, agentless SOC console for Linux, Windows, macOS and BSD servers — by [Altumptic](https://altumptic.com)**
 
@@ -11,11 +16,11 @@ Self-hosted web app, Windows installer/portable `.exe`, Linux AppImage/`.deb`, o
 
 `BETA` · `Strata 1.1 · PSB-B (self-assessed)` · `SIGNED (Sigstore)` · `ATTESTED` · `SBOM` · `NO-TELEMETRY` · `LOCAL-FIRST` · `FAIL-CLOSED` · `TOR-CAPABLE` · `AUDIT:NONE` · `DISCLOSURE:OK`
 
-[Download](https://github.com/Altumptic/LemonSees/releases/latest) · [Try the demo](#-try-it-in-30-seconds) · [Install](#-install) · [Verify a release](docs/security/VERIFY.md) · [Security notes](docs/security/SECURITY-NOTES.md)
+[Product page](https://altumptic.com/products/glinko) · [Quickstart](https://altumptic.com/docs/glinko-quickstart) · [Download](https://github.com/Altumptic/Glinko/releases/latest) · [Try the demo](#-try-it-in-30-seconds) · [Install](#-install) · [Verify a release](docs/security/VERIFY.md) · [Security notes](docs/security/SECURITY-NOTES.md)
 
 <br/>
 
-<img src=".github/assets/screens/overview.png" alt="LemonSees overview dashboard" width="100%" />
+<img src=".github/assets/screens/overview.png" alt="Glinko overview dashboard" width="100%" />
 
 </div>
 
@@ -23,7 +28,7 @@ Self-hosted web app, Windows installer/portable `.exe`, Linux AppImage/`.deb`, o
 
 ## What it is
 
-LemonSees is a self-hosted monitor for a small fleet, roughly **3–30 servers**: Linux, Windows, macOS, FreeBSD and
+Glinko is a self-hosted monitor for a small fleet, roughly **3–30 servers**: Linux, Windows, macOS, FreeBSD and
 OpenBSD. It reads what it needs over SSH —
 failed and successful logins, hashes of critical files, running services, basic metrics — and shows it on one calm
 dashboard with incidents and alerts. Nothing is installed on the servers. Everything runs on your machine or your own
@@ -43,7 +48,7 @@ server; no data is sent to Altumptic.
 ## Who it is not for
 
 - Large SOCs with thousands of endpoints, real-time file monitoring, or active response.
-- Compliance certification: LemonSees helps collect evidence; it does not certify anything.
+- Compliance certification: Glinko helps collect evidence; it does not certify anything.
 
 ## What you can monitor
 
@@ -69,7 +74,7 @@ Nothing is installed on the host. A value the account is not allowed to read is 
 - **SSH hygiene (beta)** — one page for the whole fleet: effective `sshd` settings, every key that can log in with its
   SHA-256 fingerprint, when it was last used, duplicates, weak and unknown keys, weaker settings for single accounts, certificate
   authorities, what changed between scans, and the change to make (shown, never applied). Read-only. [Details and limits](docs/features/ssh-hygiene.md).
-- **Import from `~/.ssh/config`** — add your servers in one step: pick the hosts, and LemonSees takes the address, user, port and
+- **Import from `~/.ssh/config`** — add your servers in one step: pick the hosts, and Glinko takes the address, user, port and
   key from the file you already have, including `Include`, `Match` and a `ProxyJump` bastion. Read-only; key contents are never opened.
 - **File integrity (FIM)** — SHA-256 + mode/owner of the critical files of each system, plus up to 50 paths of your own; checked on every sweep (default 5 min); drift opens an incident.
 - **Detection rules** — your own regex + threshold + time window over the system log, a Windows event log or any log file, with MITRE technique,
@@ -113,12 +118,12 @@ Nothing is installed on the host. A value the account is not allowed to read is 
 </tr>
 </table>
 
-## LemonSees and Wazuh — an honest comparison
+## Glinko and Wazuh — an honest comparison
 
-LemonSees is not a drop-in replacement for Wazuh. It optimises for **nothing installed on targets, privacy and a calm
+Glinko is not a drop-in replacement for Wazuh. It optimises for **nothing installed on targets, privacy and a calm
 UI** for small fleets, and it can sit **next to** an existing Wazuh.
 
-| | LemonSees | Wazuh |
+| | Glinko | Wazuh |
 |---|---|---|
 | On the monitored servers | nothing by default (SSH); optional sh agent | Wazuh agent on every endpoint |
 | Endpoints | Linux, Windows, macOS, FreeBSD, OpenBSD over SSH | Linux, Windows, macOS, more |
@@ -132,7 +137,7 @@ UI** for small fleets, and it can sit **next to** an existing Wazuh.
 
 ## ⚡ Try it in 30 seconds
 
-Open LemonSees and click **Try the demo** (or *Settings → Demo mode*): eight realistic hosts (Linux, Windows Server and macOS), a month of incidents, attacks,
+Open Glinko and click **Try the demo** (or *Settings → Demo mode*): eight realistic hosts (Linux, Windows Server and macOS), a month of incidents, attacks,
 FIM drift, Wazuh data and agents — all generated locally; demo IPs come from documentation ranges (RFC 5737).
 
 ## 📦 Install
@@ -144,7 +149,7 @@ FIM drift, Wazuh data and agents — all generated locally; demo IPs come from d
 | **Linux** | `LemonSees-<v>-x86_64.AppImage`, `.deb` or `.tar.gz` | On Ubuntu 24.04 and later prefer the `.deb`: it sets up the browser sandbox, while the AppImage has to start without it there. AppImage: `chmod +x` and run; create `LemonSees-data/` next to it for fully portable mode. Archive: first `sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox`. |
 | **Web** | `LemonSees-<v>-web.tar.gz` or `git clone` | Node.js 22.12+: `npm ci && npm run build && npm start` → <http://127.0.0.1:5199> |
 | **Docker** | `docker build -t lemonsees .` | See below. Releases also publish `ghcr.io/altumptic/lemonsees:<v>`, which is not open to everyone yet. |
-| **Homebrew** (macOS) | `brew tap altumptic/lemonsees https://github.com/Altumptic/LemonSees` and `brew install --cask lemonsees@beta` | The cask lives in this repository. Pre-releases only, until 3.8.0 is stable. |
+| **Homebrew** (macOS) | `brew tap altumptic/lemonsees https://github.com/Altumptic/Glinko` and `brew install --cask lemonsees@beta` | The cask lives in this repository. Pre-releases only, until 3.8.0 is stable. |
 | **Scoop** (Windows) | `scoop install https://raw.githubusercontent.com/Altumptic/LemonSees/main/packaging/scoop/lemonsees-beta.json` | Pre-releases only, until 3.8.0 is stable. |
 | **Arch Linux** | `makepkg -si` in [`packaging/aur`](packaging/aur) | Not in the AUR yet. |
 
@@ -153,7 +158,7 @@ Every release ships `SHA256SUMS`, a Sigstore signature, GitHub build provenance 
 
 ### Web mode on a network
 
-LemonSees refuses to listen on a public interface without an access token:
+Glinko refuses to listen on a public interface without an access token:
 
 ```bash
 LEMONSEES_HOST=0.0.0.0 \
@@ -209,7 +214,7 @@ and services; it is not a guarantee of anonymity — see the [threat model](docs
 
 ## 🔌 Works with what you already run — optional
 
-LemonSees needs no external API. When you want it: *System → Integrations*.
+Glinko needs no external API. When you want it: *System → Integrations*.
 
 - **Wazuh** — manager API (`https://manager:55000`) and optionally the indexer (`https://indexer:9200`); agents and alerts
   appear under *Console → Wazuh*, level 12+ alerts become incidents.
@@ -266,15 +271,15 @@ Design system: [DESIGN.md](DESIGN.md) · Changes: [CHANGELOG.md](CHANGELOG.md) �
 | See where it is going | [docs/ROADMAP.md](docs/ROADMAP.md) |
 | Check it against Strata, ISO 27001, GDPR, NIS2, the CRA or WCAG | [docs/compliance/README.md](docs/compliance/README.md) (alignment, not certification; every fact dated, sources in [SOURCES.md](docs/compliance/SOURCES.md)) |
 | Contribute code or docs | [CONTRIBUTING.md](CONTRIBUTING.md) · [development guide](docs/DEVELOPMENT.md) |
-| Ask a question or share a setup | [GitHub Discussions](https://github.com/Altumptic/LemonSees/discussions) |
+| Ask a question or share a setup | [GitHub Discussions](https://github.com/Altumptic/Glinko/discussions) |
 | Report a security issue | [SECURITY.md](SECURITY.md): private advisory or altumptic@gmail.com (never a public issue) |
-| Get support or send test results | altumptic@gmail.com · [issues](https://github.com/Altumptic/LemonSees/issues) |
+| Get support or send test results | altumptic@gmail.com · [issues](https://github.com/Altumptic/Glinko/issues) |
 
 Community standards: [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License and legal
 
-[MIT](LICENSE) © 2026 [Altumptic](https://altumptic.com) and LemonSees contributors.
+[MIT](LICENSE) © 2026 [Altumptic](https://altumptic.com) and Glinko contributors.
 
 - Bundled third-party software and its licences: [NOTICE](NOTICE) and [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
   No dependency is under a copyleft licence, and CI enforces that.

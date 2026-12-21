@@ -1,6 +1,6 @@
 # Contributors
 
-LemonSees is developed and maintained by **[Altumptic](https://altumptic.com)** — an independent software & technology company.
+Glinko is developed and maintained by **[Altumptic](https://altumptic.com)** — an independent software & technology company.
 
 | Avatar | GitHub | Role |
 |--------|--------|------|
