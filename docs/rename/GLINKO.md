@@ -34,14 +34,14 @@ Status per item. "Done" means in this change; the old name keeps working in ever
 | 3 | Data folders | Unchanged, as recommended (old folders are read and written; nothing new introduced) |
 | 4 | `productName`, `appId`, `executableName` | Unchanged (option A) |
 | 5 | Release file names | Unchanged |
-| 6 | Docker image `ghcr.io/altumptic/glinko` as a second name | **Not done:** the image is pushed only by `release.yml`, which the brief puts off limits. Docs say the new name arrives with the first release built after the rename. Needs your OK to edit `release.yml` |
+| 6 | Image `ghcr.io/altumptic/glinko` as a second name | Done in `release.yml` (approved): the same build is pushed under both names, the digests are compared, both are attested. Not run yet: it takes effect with the first release built after the rename, and the verification command for the new name must be tested then |
 | 7 | Update feed to `Altumptic/Glinko`, user-agents | Done (page check still accepts both names) |
 | 8 | Signing and verification | Unchanged, as recommended |
 | 9 | New package ids next to the old | Done in the repository: `Casks/glinko@beta.rb`, `packaging/scoop/glinko-beta.json`, `packaging/aur/glinko-bin`, `packaging/winget/Altumptic.Glinko.Beta`, `packages.yml` checks them. winget is still not submitted. The external tap repository is **not** edited (proposal below) |
 | 10 | CEF product name configurable, default `LemonSees` | Done (syslog field `cefProduct`; 1-40 characters of `A-Za-z0-9 ._-`, otherwise the default) |
 | 11 | `glinko_rules` accepted | Done. Exports still write `lemonsees_rules` so older installs can import them |
 | 12 | `lemonsees-mon` and unit names | Nothing in this repository; unchanged |
-| 13 | `LICENSE` copyright line | Still open: legal wording is yours. `Cargo.toml`/Docker source label stay with item 6 |
+| 13 | `LICENSE` copyright line | Still open: legal wording is yours. `Cargo.toml` and the Docker source label stay unchanged |
 
 The text below is the original analysis, kept for the reasoning.
 

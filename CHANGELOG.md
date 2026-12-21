@@ -32,11 +32,13 @@ built under the new name yet.
 - Rule files may use `glinko_rules`; exports still write `lemonsees_rules`.
 - Syslog (CEF): optional product name; the default stays `LemonSees`, so existing SIEM filters keep matching.
 - The update check reads releases from `Altumptic/Glinko`.
+- The release workflow will also publish the Docker image as `ghcr.io/altumptic/glinko` (same digest, own attestation) from the
+  first release built after the rename. Not built or verified yet; `ghcr.io/altumptic/lemonsees` keeps being published.
 
 ### Not changed on purpose (nothing breaks for existing users)
 - The data folders (`LemonSees-data/`, `~/.config/lemonsees`), the app id, the installer and app name (`productName`, which
   also decides where desktop data is stored), release file names (`LemonSees-<v>-*`), and the Docker image
-  `ghcr.io/altumptic/lemonsees` (a second name needs a change to the release workflow).
+  `ghcr.io/altumptic/lemonsees`.
   [Details and proposed migrations](docs/rename/GLINKO.md).
 - **Verification keeps the old repository name for releases built up to 21 December 2026.** Provenance records the repository
   name at build time; see [docs/security/VERIFY.md](docs/security/VERIFY.md).
