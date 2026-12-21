@@ -85,9 +85,10 @@ for (const [theme, t] of Object.entries(THEMES))
   });
 
 for (const [theme, t] of Object.entries(THEMES))
-  test(`${theme}: the main call-to-action fill reaches 4.5:1 with its white text`, () => {
-    // Брендова теракота #C4643A з білим текстом дає лише ~4.0:1, тому --cta трохи темніший (#B65830); наведення ще темніший.
-    for (const bg of ["cta", "cta-hover"]) assert.ok(ratio(t["cta-foreground"], t[bg]) >= 4.5, `${bg} ${ratio(t["cta-foreground"], t[bg]).toFixed(2)}`);
+  test(`${theme}: the call-to-action keeps the brand fill (accepted ~4.0:1 exception) and its hover reaches 4.5:1`, () => {
+    // Accepted exception (DESIGN.md): the brand fill #C4643A with white is ~4.0:1; only the hover state must reach AA.
+    assert.ok(ratio(t["cta-foreground"], t["cta"]) >= 3.9, `cta ${ratio(t["cta-foreground"], t["cta"]).toFixed(2)}`);
+    assert.ok(ratio(t["cta-foreground"], t["cta-hover"]) >= 4.5, `cta-hover ${ratio(t["cta-foreground"], t["cta-hover"]).toFixed(2)}`);
     assert.ok(lum(t["cta-hover"]) < lum(t["cta"]), "hover is darker than the fill");
   });
 

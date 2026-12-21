@@ -36,7 +36,7 @@ built under the new name yet.
   Every number comes from the data layer; unknown stays "—", never zero or "ok". Reaction time counts only human actions.
 - All other pages and routes are unchanged and stay reachable through "Ще в цьому розділі". Settings version 5 resets the saved
   interface scale once (new base size 13.5 px).
-- Known deviation: the white label on the primary button is 4.7:1 (AA), but chart colours such as the suspicious-events bar are
+- Known deviation (owner's decision): the white label on the primary button, brand terracotta #C4643A, is about 4.0:1, below AA for normal text; hover reaches 4.5:1. Chart colours such as the suspicious-events bar are
   below 3:1 on white; values are always printed as numbers next to them. Recorded in DESIGN.md.
 - `npm test` now runs with `--test-concurrency=4`: with unlimited parallelism the engine-start tests time out on a busy machine.
 

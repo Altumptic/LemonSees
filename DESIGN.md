@@ -19,7 +19,7 @@ unredesigned pages keep working and simply pick up the new values.
 | Border | `--hairline` | #E6DFD4 |
 | Inner lines | `--hairline-soft` | #F2ECE3 |
 | Text / secondary | `--foreground` / `--muted-foreground` | #241D18 / #6E655C |
-| Primary action (ONE per screen) | `--cta` | #B65830 (brand #C4643A darkened to reach 4.5:1), white bold text |
+| Primary action (ONE per screen) | `--cta` | #C4643A (the brand terracotta, owner's decision), white bold text; hover #B35832 |
 | Important secondary action | `--dark-action` | #241D18, white text |
 | Links, small accent text, active states | `--primary` = `--link` | #A9502B |
 | Severity | `--sev-critical` (white text), `--sev-high-bg/-fg`, `--sev-med-bg/-fg`, `--sev-low-*`, `--sev-info-*` | #B3402A · #F6DCC8/#7A3A14 · #EDE6DB/#4A3F35 |
@@ -27,7 +27,7 @@ unredesigned pages keep working and simply pick up the new values.
 | Dark log block | `--log-bg` / `--log-fg` | #241D18 / #F3ECE1 |
 | Alert strip, selected row, live | `--alert-crit-*`, `--alert-warn-*`, `--row-selected`, `--live-*` | warm tints |
 
-- White on the brand #C4643A is only about 4:1, so `--cta` is #B65830 (4.7:1; hover #A8522D, 5.4:1). It is still a button/avatar fill, not text on a background.
+- **Accepted exception (owner's decision, 22 Dec 2026):** white bold 13.5 px text on the brand #C4643A is about 4.0:1, below the 4.5:1 AA threshold for normal text (it passes 3:1). It applies to the one primary button per screen and the avatar only; hover is #B35832 (4.6:1). A darker fill (#B65830, 4.7:1) would remove the exception.
 - Chart fills `--chart-suspicious` (#D9884F, about 2.8:1 on white) and `--chart-normal` are below 3:1 as non-text contrast; every bar value is also printed as a number or listed in text, so no information depends on the colour alone. A future change should darken these fills.
   Every text colour on a surface (links, success/warning/danger, muted) is >= 4.5:1. `test/contrast.test.js` computes the pairs for both themes from the tokens.
 - `--success`, `--warning`, `--danger`, `--info` are the text-safe semantic colours; chart fills use `--chart-*` and the categorical `--c1..c6`.
