@@ -1,11 +1,10 @@
 @import "tailwindcss";
 
 /* Self-hosted variable fonts — жодних мережевих запитів, миттєвий старт в Electron */
-/* Шрифти бренду Altumptic (altumptic.com): Outfit — текст, Newsreader — заголовки сторінок, Syne — словесний знак.
-   Локальні файли, жодних мережевих запитів. Ліцензія SIL OFL 1.1. */
-@import "@fontsource-variable/outfit";
-@import "@fontsource-variable/newsreader";
-@import "@fontsource-variable/syne";
+/* Шрифти Glinko (Altumptic): Inter — інтерфейс, Source Serif 4 — заголовки сторінок і назва, JetBrains Mono — IP, хости, ID, журнали.
+   Локальні файли з npm-пакетів @fontsource-variable, жодних мереж. Ліцензія SIL OFL 1.1. */
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/source-serif-4";
 @import "@fontsource-variable/jetbrains-mono";
 
 @theme inline {
@@ -17,93 +16,185 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
-  --font-sans: "Outfit Variable", "Outfit", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
-  --font-serif: "Newsreader Variable", "Newsreader", "Iowan Old Style", Georgia, serif;
-  --font-brand: "Syne Variable", "Outfit Variable", system-ui, sans-serif;
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-serif: "Source Serif 4 Variable", "Source Serif 4", "Iowan Old Style", Georgia, serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Consolas, monospace;
   --font-display: var(--font-serif);
+  /* Радіуси бренду: кнопки 9–10px, картки 14px, теги 6px */
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 10px;
+  --radius-2xl: 14px;
+  --radius-3xl: 18px;
 }
 
-/* ---- Paper — світла тема бренду Altumptic (за замовчуванням) ----
-   Кольори з altumptic.com: canvas #ece7dd, paper #f2eee6, ink #191c1a, clay #c96d42, clay-ink #a4532f.
-   Текст і кнопки використовують clay-ink, трохи темніший за сайтовий #a4532f, щоб контраст лишався ≥ 4.5:1 і на фоні сайдбару (WCAG 2.2 AA); чистий clay лишається для графіки (≥ 3:1). */
+/* ---- Clay — світла тема Altumptic (за замовчуванням) ----
+   Палітра бренду: полотно #F5F1EA, сайдбар #EDE7DD, верхня панель #F8F5EF, картки #FFFFFF,
+   межі #E6DFD4, внутрішні лінії #F2ECE3, текст #241D18 / #6E655C.
+   Дія №1 на екрані — теракота (--cta: #B65830, трохи темніша за брендову #C4643A, щоб білий текст мав ≥ 4.5:1); посилання й дрібний текст — #A9502B (--primary / --link),
+   бо білий на #C4643A дає лише ~4.0:1.
+   Контраст усіх пар перевіряє test/contrast.test.js. */
 :root {
   color-scheme: light;
   --radius: 0.875rem;
   --zoom: 1;
 
-  --ink: #ece7dd; /* фон оболонки / сайдбар (canvas) */
-  --background: #f2eee6; /* полотно сторінки (paper) */
-  --surface: #fffdf9; /* картки */
-  --surface-raised: #ebe6dc; /* підняті / вкладені */
-  --code-bg: #e9e4d9;
+  --ink: #ede7dd; /* сайдбар */
+  --background: #f5f1ea; /* полотно сторінки */
+  --surface: #ffffff; /* картки */
+  --surface-raised: #f8f5ef; /* вкладене / ghost-кнопки / верхня панель */
+  --code-bg: #f2ece3;
+  --log-bg: #241d18; /* темний блок «доказ із журналу» */
+  --log-fg: #f3ece1;
+  --log-muted: #b8ab9b;
 
-  --foreground: #191c1a;
-  --fg-display: #111311;
-  --muted-foreground: #565a53;
-  --text-disabled: #5f625b;
+  --foreground: #241d18;
+  --fg-display: #241d18;
+  --muted-foreground: #6e655c;
+  --text-disabled: #6e655c;
 
-  /* Глина бренду: clay-ink для тексту й кнопок */
-  --primary: #984b2a;
-  --primary-hover: #7f3e22;
-  --primary-foreground: #fffdf9;
-  --accent-subtle: color-mix(in oklab, var(--primary) 11%, transparent);
+  /* Теракота. --primary — текстова/акцентна (посилання, активні елементи); --cta — заливка єдиної головної дії */
+  --primary: #a9502b;
+  --primary-hover: #8f4222;
+  --primary-foreground: #ffffff;
+  --link: #a9502b;
+  --cta: #b65830; /* ~4.7:1 з білим: брендова #C4643A дає лише 4.0:1 */
+  --cta-hover: #a8522d;
+  --cta-foreground: #ffffff;
+  --dark-action: #241d18; /* друга за важливістю дія */
+  --dark-action-hover: #3a2f27;
+  --dark-action-foreground: #ffffff;
+  --accent-subtle: color-mix(in oklab, var(--primary) 10%, transparent);
   --interactive: #3e5c9a;
-  --ring: color-mix(in oklab, var(--primary) 40%, transparent);
+  --ring: color-mix(in oklab, var(--primary) 80%, transparent);
 
-  --success: #3d6a2c;
+  --success: #3b7237;
   --warning: #855a10;
-  --danger: #a52e27;
+  --on-warning: #ffffff;
+  --danger: #b3402a;
   --info: #4b5d80;
-  --sev-high: #a8521f;
 
-  /* Категоріальна палітра графіків (тепла, розрізнювана); перший колір — clay бренду */
-  --c1: #c96d42;
+  /* Важливість: однакова на всіх екранах */
+  --sev-critical: #b3402a;
+  --sev-critical-fg: #ffffff;
+  --sev-high-bg: #f6dcc8;
+  --sev-high-fg: #7a3a14;
+  --sev-med-bg: #ede6db;
+  --sev-med-fg: #4a3f35;
+  --sev-low-bg: #e3ecdc;
+  --sev-low-fg: #335a2f;
+  --sev-info-bg: #e8ecf3;
+  --sev-info-fg: #3f4f73;
+  --sev-high: #a04a1a; /* лінія/точка «високої» на графіках і смужках (не для тексту) */
+
+  /* Тривожна смуга, вибраний рядок таблиці */
+  --alert-crit-bg: #fbe9e2;
+  --alert-crit-border: #f2cfc3;
+  --alert-warn-bg: #faf0dc;
+  --alert-warn-border: #ecd9b0;
+  --row-selected: #fbf0ea;
+  --live-bg: #eaf3e6;
+  --live-border: #cfe2c8;
+
+  /* Графіки */
+  --chart-normal: #d8cdbf;
+  --chart-suspicious: #d9884f;
+  --chart-blocked: #b3402a;
+  --chart-good: #4e8a49;
+  --chart-good-soft: #9dbe97;
+
+  /* Категоріальна палітра графіків (тепла, розрізнювана) */
+  --c1: #c4643a;
   --c2: #56688c;
-  --c3: #4f7a3a;
+  --c3: #4e8a49;
   --c4: #b8862b;
   --c5: #8a5a83;
   --c6: #3f7f7a;
 
-  --hairline: #e0dacd;
-  --hairline-strong: #cdc5b5;
+  --hairline: #e6dfd4;
+  --hairline-soft: #f2ece3; /* внутрішні лінії всередині карток */
+  --hairline-strong: #d3c9ba;
+  --control-border: #8f8576; /* межа полів, прапорців і кнопок-фільтрів: ≥ 3:1 до поверхні (WCAG 1.4.11) */
 
-  --muted: rgba(25, 28, 26, 0.035);
-  --hover: rgba(31, 30, 29, 0.05);
-  --modal-bg: #fffefb;
-  --topbar-bg: color-mix(in oklab, var(--background) 86%, transparent);
-  --scrim: rgba(31, 30, 29, 0.32);
+  --muted: rgba(36, 29, 24, 0.04);
+  --hover: rgba(36, 29, 24, 0.05);
+  --modal-bg: #ffffff;
+  --topbar-bg: #f8f5ef;
+  --scrim: rgba(36, 29, 24, 0.34);
 
-  --shadow-card: 0 1px 0 rgba(31, 30, 29, 0.03), 0 1px 3px rgba(31, 30, 29, 0.04);
-  --shadow-raised: 0 18px 48px -20px rgba(31, 30, 29, 0.22), 0 4px 12px -6px rgba(31, 30, 29, 0.1);
-  --glow: color-mix(in oklab, var(--primary) 6%, transparent);
+  /* Радіуси (kit.tsx і нові екрани) */
+  --r-btn: 9px;
+  --r-card: 14px;
+  --r-tag: 6px;
+
+  /* Шрифти для inline-стилів */
+  --ui-size: 13.5px;
+
+  --shadow-card: 0 1px 0 rgba(36, 29, 24, 0.02), 0 1px 2px rgba(36, 29, 24, 0.04);
+  --shadow-raised: 0 18px 48px -20px rgba(36, 29, 24, 0.22), 0 4px 12px -6px rgba(36, 29, 24, 0.1);
+  --glow: color-mix(in oklab, var(--primary) 5%, transparent);
 }
 
-/* ---- Graphite — тепла темна тема ---- */
+/* ---- Clay Dark — тепла темна тема тих самих ролей ---- */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  /* Ink — темна тема бренду: чорнило Altumptic як полотно, глина світліша для контрасту */
-  --ink: #141614;
-  --background: #191c1a;
-  --surface: #212422;
-  --surface-raised: #2a2d2a;
-  --code-bg: #141614;
+  --ink: #15110e;
+  --background: #1b1713;
+  --surface: #241e19;
+  --surface-raised: #2c251f;
+  --code-bg: #15110e;
+  --log-bg: #120f0c;
+  --log-fg: #f0e9de;
+  --log-muted: #b3a89b;
 
-  --foreground: #ece7dd;
-  --fg-display: #f6f2ea;
-  --muted-foreground: #a8aba2;
-  --text-disabled: #979a93;
+  --foreground: #f0e9de;
+  --fg-display: #f8f2e8;
+  --muted-foreground: #b3a89b;
+  --text-disabled: #a09486;
 
-  --primary: #e0875c;
-  --primary-hover: #eb9a73;
-  --primary-foreground: #141614;
-  --interactive: #8fa7d9;
+  --primary: #e8946a;
+  --primary-hover: #f0a583;
+  --primary-foreground: #1b1713;
+  --link: #eba07a;
+  --cta: #b65830; /* ~4.7:1 з білим: брендова #C4643A дає лише 4.0:1 */
+  --cta-hover: #a8522d;
+  --cta-foreground: #ffffff;
+  --dark-action: #f0e9de;
+  --dark-action-hover: #ffffff;
+  --dark-action-foreground: #1b1713;
+  --interactive: #93aadb;
 
-  --success: #84ad6c;
-  --warning: #d9a441;
-  --danger: #f08a75;
-  --info: #94a2bf;
+  --success: #8bb783;
+  --warning: #dcab4a;
+  --on-warning: #241e19; /* значок на жовтій заливці: 7.8:1 */
+  --danger: #f0907b;
+  --info: #9aa8c4;
+
+  --sev-critical: #c04833;
+  --sev-critical-fg: #ffffff;
+  --sev-high-bg: #4f2f1c;
+  --sev-high-fg: #f7cfae;
+  --sev-med-bg: #3a332c;
+  --sev-med-fg: #e2d8ca;
+  --sev-low-bg: #2b3a28;
+  --sev-low-fg: #bcd8b4;
+  --sev-info-bg: #2a3243;
+  --sev-info-fg: #c1cce3;
   --sev-high: #e08a4f;
+
+  --alert-crit-bg: #3a221b;
+  --alert-crit-border: #5a3328;
+  --alert-warn-bg: #38301a;
+  --alert-warn-border: #574520;
+  --row-selected: #2f211b;
+  --live-bg: #22301f;
+  --live-border: #36502f;
+
+  --chart-normal: #51483f;
+  --chart-suspicious: #e0955f;
+  --chart-blocked: #d9604a;
+  --chart-good: #7fb27a;
+  --chart-good-soft: #4b6b47;
 
   --c1: #e0875c;
   --c2: #8fa3c9;
@@ -112,17 +203,20 @@
   --c5: #b98bb2;
   --c6: #6fb0a8;
 
-  --hairline: #323632;
-  --hairline-strong: #454a45;
+  --hairline: #372f27;
+  --hairline-soft: #2d2620;
+  --hairline-strong: #4a4036;
+  --control-border: #85796b;
 
-  --muted: rgba(250, 249, 245, 0.035);
-  --hover: rgba(250, 249, 245, 0.055);
-  --modal-bg: #262624;
-  --scrim: rgba(10, 10, 9, 0.6);
+  --muted: rgba(250, 244, 234, 0.04);
+  --hover: rgba(250, 244, 234, 0.06);
+  --modal-bg: #2a231d;
+  --topbar-bg: #1f1a16;
+  --scrim: rgba(10, 8, 6, 0.62);
 
   --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.25), 0 1px 3px rgba(0, 0, 0, 0.2);
   --shadow-raised: 0 20px 50px -20px rgba(0, 0, 0, 0.7), 0 4px 12px -6px rgba(0, 0, 0, 0.5);
-  --glow: color-mix(in oklab, var(--primary) 5%, transparent);
+  --glow: color-mix(in oklab, var(--primary) 4%, transparent);
 }
 
 @layer base {
@@ -149,7 +243,7 @@
   }
   html {
     font-family: var(--font-sans);
-    font-size: 16px;
+    font-size: 16px; /* корінь лишається 16px, щоб rem-утиліти Tailwind не зсувалися; інтерфейс — 13.5px нижче */
     letter-spacing: -0.003em;
     background-color: var(--background);
   }
@@ -159,6 +253,7 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     overflow-x: hidden;
+    font-size: var(--ui-size); /* 13.5px Inter при масштабі 100% (масштаб застосовується як CSS zoom на body) */
     line-height: 1.5;
   }
   ::selection {
@@ -169,10 +264,17 @@
     outline-offset: 2px;
     border-radius: 6px;
   }
+  button {
+    cursor: pointer;
+  }
   h1,
   h2,
   h3 {
     color: var(--fg-display);
+  }
+  h1 {
+    font-family: var(--font-serif);
+    font-weight: 600;
   }
   .mono,
   code,
@@ -232,7 +334,7 @@
 /* Дисплейні цифри — серіф із табличними цифрами */
 @utility doto {
   font-family: var(--font-serif);
-  font-weight: 500;
+  font-weight: 600;
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: -0.02em;
 }
@@ -240,13 +342,14 @@
 @utility serif {
   font-family: var(--font-serif);
   font-optical-sizing: auto;
+  font-weight: 600;
 }
 
-/* Словесний знак бренду (Syne), як на altumptic.com */
+/* Словесний знак Glinko — Source Serif 4, 600 */
 @utility brand-word {
-  font-family: var(--font-brand);
-  font-weight: 650;
-  letter-spacing: -0.015em;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 @utility irid-text {

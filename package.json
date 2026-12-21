@@ -65,7 +65,7 @@
     "assets": "electron scripts/render.cjs icons",
     "shots": "electron scripts/render.cjs shots",
     "world-dots": "node scripts/world-dots.mjs",
-    "test": "node --test \"test/**/*.test.js\"",
+    "test": "node --test --test-concurrency=4 \"test/**/*.test.js\"",
     "audit:prod": "npm audit --omit=dev --audit-level=critical",
     "promo": "electron scripts/promo.cjs promo-out",
     "version:check": "node scripts/check-version.mjs",
@@ -167,10 +167,9 @@
     "npmRebuild": false
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
-    "@fontsource-variable/newsreader": "^5.3.1",
-    "@fontsource-variable/outfit": "^5.3.1",
-    "@fontsource-variable/syne": "^5.3.1",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0",
     "express": "^5.3.0",

@@ -218,6 +218,15 @@ export type Incident = {
   createdAt: number;
   updatedAt: number;
   timeline: { at: number; text: string }[];
+  /** Ключ правила, що створило автоінцидент ("ssh-bruteforce", "ssh-suspect:хост:ip:user", "health:cpu"…); порожній у ручних. */
+  rule?: string;
+  auto?: boolean;
+  /** Необовʼязково: двигун поки їх не заповнює (демо так). Без них сторінка бере адреси, число невдалих входів і техніку з тексту. */
+  events?: number;
+  ips?: string[];
+  technique?: string;
+  /** Рядки журналу, що підтверджують інцидент. */
+  evidence?: string[];
 };
 
 export type IncidentInput = {

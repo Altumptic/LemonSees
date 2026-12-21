@@ -109,7 +109,7 @@ async function shots() {
   for (const [name, hash, theme, scrollY, hostId = "h_web01"] of SHOTS) {
     if (only && !only.includes(name)) continue;
     await w.webContents.executeJavaScript(
-      `localStorage.setItem("shok.settings", JSON.stringify({ v: 4, demo: true, theme: ${JSON.stringify(theme)}, scale: 100, lang: "en", sidebar: true, effects: true, geoip: true, refreshSec: 0, notify: false, clock24: true, hostId: ${JSON.stringify(hostId)} })); true`,
+      `localStorage.setItem("shok.settings", JSON.stringify({ v: 5, demo: true, theme: ${JSON.stringify(theme)}, scale: 100, lang: "en", sidebar: true, effects: true, geoip: true, refreshSec: 0, notify: false, clock24: true, hostId: ${JSON.stringify(hostId)} })); true`,
     );
     await w.loadURL(`${base}?r=${n++}${hash}`);
     w.webContents.setZoomFactor(Z);
@@ -140,9 +140,9 @@ const GALLERY = [
 function galleryHtml(g, img) {
   const dark = g.shot.includes("dark");
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-  @font-face{font-family:Serif;src:url("${path.join(ROOT, "node_modules/@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2").replace(/\\/g, "/")}") format("woff2");font-weight:200 800}
-  @font-face{font-family:Sans;src:url("${path.join(ROOT, "node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2").replace(/\\/g, "/")}") format("woff2");font-weight:100 900}
-  @font-face{font-family:Brand;src:url("${path.join(ROOT, "node_modules/@fontsource-variable/syne/files/syne-latin-wght-normal.woff2").replace(/\\/g, "/")}") format("woff2");font-weight:400 800}
+  @font-face{font-family:Serif;src:url("${path.join(ROOT, "node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2").replace(/\\/g, "/")}") format("woff2");font-weight:200 800}
+  @font-face{font-family:Sans;src:url("${path.join(ROOT, "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2").replace(/\\/g, "/")}") format("woff2");font-weight:100 900}
+  @font-face{font-family:Brand;src:url("${path.join(ROOT, "node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2").replace(/\\/g, "/")}") format("woff2");font-weight:400 800}
   *{box-sizing:border-box}html,body{margin:0;width:1270px;height:760px;overflow:hidden}
   body{background:${dark ? "#141614" : "#ece7dd"};font-family:Sans,system-ui;color:${dark ? "#ece7dd" : "#191c1a"};position:relative}
   .glow{position:absolute;inset:0;background:radial-gradient(60% 55% at 85% 10%, ${dark ? "rgba(224,135,92,.16)" : "rgba(201,109,66,.13)"}, transparent 70%)}

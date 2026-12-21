@@ -1,14 +1,17 @@
-import { Suspense, lazy, useEffect, useMemo, useState, type ComponentType, type LazyExoticComponent } from "react";
-import { PanelLeftClose, PanelLeftOpen, X, Sun, Moon, FlaskConical, Plus, Keyboard, KeyRound } from "lucide-react";
-import { api, store, useAppState } from "@/lib/api";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType, type LazyExoticComponent } from "react";
+import { PanelLeftClose, PanelLeftOpen, X, Sun, Moon, FlaskConical, Plus, Keyboard, KeyRound, Search, Crosshair, ScrollText } from "lucide-react";
+import { api, setHostSelection, store, useAppState } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import { isElectron, useSettings } from "@/lib/settings";
-import { Modal, PageSkeleton, PrimaryButton, Tabs } from "@/components/ui";
+import { useSettings } from "@/lib/settings";
+import { useShellPoller } from "@/lib/shell";
+import { Modal, PageSkeleton, PrimaryButton } from "@/components/ui";
 import CommandPalette, { type PaletteItem } from "@/components/CommandPalette";
 import Topbar from "@/components/Topbar";
+import Sidebar from "@/components/Sidebar";
+import { SectionNavProvider } from "@/components/SectionNav";
 import { BrandMark } from "@/components/Brand";
 import PrivacyMask from "@/components/PrivacyMask";
-import { GROUPS, SECTIONS, go, parseHash, type Loader, type PageProps } from "@/nav";
+import { SECTIONS, go, parseHash, type Loader, type PageProps } from "@/nav";
 
 const LAZY = new Map<Loader, LazyExoticComponent<ComponentType<PageProps>>>();
 function pageOf(load: Loader) {
@@ -52,7 +55,8 @@ const typing = (e: KeyboardEvent) => {
 
 export default function App() {
   const [secId, tabId] = usePath();
-  const { hosts, connected, authed, demo } = useAppState();
+  const { hosts, authed, demo } = useAppState();
+  useShellPoller(); // один спільний опит інцидентів/даунтайму для сайдбару й дзвіночка
   const { settings, set } = useSettings();
   const { t } = useI18n();
   const [mobileNav, setMobileNav] = useState(false);
@@ -63,7 +67,6 @@ export default function App() {
   const section = SECTIONS.find((s) => s.id === secId) ?? SECTIONS[0];
   const tab = section.tabs.find((x) => x.id === tabId) ?? section.tabs[0];
   const Active = pageOf(tab.load);
-  const online = hosts.filter((h) => h.status === "online").length;
   const expanded = settings.sidebar;
   const toggleTheme = () => set({ theme: settings.theme === "dark" ? "light" : "dark" });
 
@@ -101,6 +104,31 @@ export default function App() {
   }, [expanded, set]);
 
   useEffect(() => setMobileNav(false), [secId, tabId]);
+
+  // Мобільне меню — модальне вікно: фокус іде всередину, Tab не виходить за його межі, Esc закриває, фокус повертається на «гамбургер»
+  const drawer = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!mobileNav) return;
+    const back = document.activeElement as HTMLElement | null;
+    const items = () => [...(drawer.current?.querySelectorAll<HTMLElement>("button, [href], input, select, [tabindex]:not([tabindex='-1'])") ?? [])].filter((el) => !el.hasAttribute("disabled"));
+    items()[0]?.focus();
+    const on = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return setMobileNav(false);
+      if (e.key !== "Tab") return;
+      const list = items();
+      if (!list.length) return;
+      const first = list[0];
+      const last = list[list.length - 1];
+      if (!drawer.current?.contains(document.activeElement)) (e.preventDefault(), first.focus());
+      else if (e.shiftKey && document.activeElement === first) (e.preventDefault(), last.focus());
+      else if (!e.shiftKey && document.activeElement === last) (e.preventDefault(), first.focus());
+    };
+    document.addEventListener("keydown", on);
+    return () => {
+      document.removeEventListener("keydown", on);
+      back?.focus();
+    };
+  }, [mobileNav]);
 
   // Після старту тихо догружаємо решту сторінок — переходи стають миттєвими
   useEffect(() => {
@@ -141,180 +169,87 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t, settings.theme, settings.demo, expanded, hosts.length]);
 
-  if (!authed && !demo) return <Login />;
+  // Пошук із префіксами: ip:185.220.*  host:web-prod  user:root
+  const queryItems = (q: string): PaletteItem[] | null => {
+    const m = /^\s*(ip|host|user):\s*(.*)$/i.exec(q);
+    if (!m) return null;
+    const kind = m[1].toLowerCase();
+    const v = m[2].trim();
+    const note = (label: string): PaletteItem[] => [{ id: "q/note", label, icon: Search, run: () => {} }];
+    if (!v) return note(t("Введіть значення після двокрапки, наприклад ip:185.220.101.4"));
+    const enc = encodeURIComponent(v);
+    if (kind === "ip") {
+      const out: PaletteItem[] = [];
+      if (!v.includes("*")) out.push({ id: "q/ip-intel", label: `${t("Розвідка IP")}: ${v}`, hint: t("Атаки й загрози"), icon: Crosshair, run: () => go(`cti/investigate?ip=${enc}`) });
+      out.push({ id: "q/ip-events", label: `${t("Шукати в журналі подій")}: ip ${v}`, icon: ScrollText, run: () => go(`siem/events?ip=${enc}`) });
+      return out;
+    }
+    if (kind === "host") {
+      const needle = v.replace(/\*/g, "").toLowerCase();
+      const found = hosts.filter((h) => h.name.toLowerCase().includes(needle) || h.host.toLowerCase().includes(needle));
+      if (!found.length) return note(t("Серверів не знайдено"));
+      return found.map((h) => ({ id: `q/host/${h.id}`, label: h.name, hint: h.host, keywords: "", run: () => (setHostSelection(h.id), go("edr/endpoints")) }));
+    }
+    return [{ id: "q/user", label: `${t("Шукати в журналі подій")}: user ${v}`, icon: ScrollText, run: () => go(`siem/events?user=${enc}`) }];
+  };
 
-  const nav = (compact: boolean) => <SideNav compact={compact} secId={section.id} tabId={tab.id} />;
+  if (!authed && !demo) return <Login />;
 
   return (
     <div className="app-bg relative min-h-app">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-[var(--r-btn)] focus:bg-[var(--surface)] focus:px-3 focus:py-2">
+        {t("Перейти до вмісту")}
+      </a>
       <div className="relative z-10 flex min-h-app">
         <aside
           className={`sticky top-0 hidden h-app shrink-0 flex-col border-r border-[var(--hairline)] bg-[var(--ink)] transition-[width] duration-200 lg:flex ${
-            expanded ? "w-[272px]" : "w-[76px]"
+            expanded ? "w-[232px]" : "w-[76px]"
           }`}
         >
-          <Brand compact={!expanded} />
-          {nav(!expanded)}
-          <SidebarFooter compact={!expanded} connected={connected} demo={demo} online={online} total={hosts.length} onToggle={() => set({ sidebar: !expanded })} />
+          <Sidebar compact={!expanded} secId={section.id} tabId={tab.id} onToggle={() => set({ sidebar: !expanded })} />
         </aside>
 
         {mobileNav && (
           <div className="fixed inset-0 z-40 lg:hidden" style={{ background: "var(--scrim)" }} onClick={() => setMobileNav(false)}>
-            <aside className="fade-in flex h-full w-[300px] max-w-[86vw] flex-col border-r border-[var(--hairline)] bg-[var(--ink)]" onClick={(e) => e.stopPropagation()}>
-              <div className="flex items-center justify-between pr-3">
-                <Brand compact={false} />
-                <button onClick={() => setMobileNav(false)} aria-label="Close menu" className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground hover:bg-[var(--hover)]">
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-              {nav(false)}
-              <SidebarFooter compact={false} connected={connected} demo={demo} online={online} total={hosts.length} />
+            <aside
+              ref={drawer}
+              role="dialog"
+              aria-modal="true"
+              aria-label={t("Головне меню")}
+              className="fade-in flex h-full w-[268px] max-w-[86vw] flex-col border-r border-[var(--hairline)] bg-[var(--ink)]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button onClick={() => setMobileNav(false)} aria-label={t("Закрити меню")} className="absolute right-2 top-2.5 z-10 grid h-10 w-10 place-items-center rounded-[var(--r-btn)] text-muted-foreground hover:bg-[var(--hover)]">
+                <X className="h-5 w-5" aria-hidden />
+              </button>
+              <Sidebar compact={false} secId={section.id} tabId={tab.id} onNavigate={() => setMobileNav(false)} />
             </aside>
           </div>
         )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar section={section} tab={tab} onMenu={() => setMobileNav(true)} onSearch={() => setPalette(true)} onShortcuts={() => setShortcuts(true)} authEnabled={authEnabled} />
+          <Topbar onMenu={() => setMobileNav(true)} onSearch={() => setPalette(true)} onShortcuts={() => setShortcuts(true)} authEnabled={authEnabled} />
 
-          <main className="min-w-0 flex-1 px-4 py-7 sm:px-6 lg:px-10 lg:py-9">
+          <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 outline-none sm:px-6 lg:px-8">
             <div key={`${section.id}/${tab.id}`} className="fade-in mx-auto w-full max-w-[1680px]">
-              {section.tabs.length > 1 && (
-                <div className={expanded ? "lg:hidden" : ""}>
-                  <Tabs items={section.tabs.map((x) => ({ id: x.id, label: t(x.label), icon: x.icon }))} active={tab.id} onChange={(id) => go(`${section.id}/${id}`)} />
-                </div>
-              )}
-              <Suspense fallback={<PageSkeleton />}>
-                <Active go={go} />
-              </Suspense>
+              <SectionNavProvider secId={section.id} tabId={tab.id}>
+                <Suspense fallback={<PageSkeleton />}>
+                  <Active go={go} />
+                </Suspense>
+              </SectionNavProvider>
             </div>
           </main>
         </div>
       </div>
 
       <PrivacyMask />
-      {palette && <CommandPalette items={paletteItems} onClose={() => setPalette(false)} />}
+      {palette && <CommandPalette items={paletteItems} queryItems={queryItems} onClose={() => setPalette(false)} />}
       {shortcuts && <ShortcutsModal onClose={() => setShortcuts(false)} />}
     </div>
   );
 }
 
 /* ---------------- Частини оболонки ---------------- */
-
-function Brand({ compact }: { compact: boolean }) {
-  return (
-    <div className={`flex h-[60px] shrink-0 items-center gap-3 ${compact ? "justify-center px-0" : "px-5"} ${isElectron ? "drag-region" : ""}`}>
-      <BrandMark className="h-8 w-8 shrink-0" />
-      {!compact && (
-        <div className="min-w-0 leading-tight">
-          <div className="brand-word text-[19px] text-[var(--fg-display)]">Glinko</div>
-          <div className="text-[12px] text-muted-foreground">by Altumptic</div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function SideNav({ compact, secId, tabId }: { compact: boolean; secId: string; tabId: string }) {
-  const { t } = useI18n();
-  return (
-    <nav className={`flex-1 overflow-y-auto pb-6 pt-2 ${compact ? "px-3" : "px-3.5"}`}>
-      <div className="space-y-6">
-        {GROUPS.map((grp) => (
-          <div key={grp}>
-            {compact ? <div className="mx-auto mb-2 h-px w-8 bg-[var(--hairline-strong)]" /> : <div className="mb-1.5 px-3 text-[12.5px] font-medium text-muted-foreground">{t(grp)}</div>}
-            <div className="flex flex-col gap-0.5">
-              {SECTIONS.filter((s) => s.group === grp).map((s) => {
-                const on = s.id === secId;
-                const Icon = s.icon;
-                const prefetch = () => s.tabs.forEach((x) => x.load().catch(() => {}));
-                return (
-                  <div key={s.id}>
-                    <button
-                      onClick={() => go(s.id)}
-                      onMouseEnter={prefetch}
-                      onFocus={prefetch}
-                      title={compact ? t(s.label) : undefined}
-                      aria-current={on ? "page" : undefined}
-                      className={`group flex w-full items-center rounded-xl text-left text-[15px] transition-colors ${compact ? "h-11 justify-center" : "gap-3 px-3 py-2.5"} ${
-                        on ? "bg-[var(--surface)] font-medium text-[var(--fg-display)] shadow-[var(--shadow-card)]" : "text-foreground/75 hover:bg-[var(--hover)] hover:text-foreground"
-                      }`}
-                    >
-                      <Icon className="h-[18px] w-[18px] shrink-0" style={on ? { color: "var(--primary)" } : undefined} />
-                      {!compact && <span className="truncate">{t(s.label)}</span>}
-                    </button>
-                    {!compact && on && s.tabs.length > 1 && (
-                      <div className="mb-1 ml-[21px] mt-1 flex flex-col border-l border-[var(--hairline-strong)] pl-2.5">
-                        {s.tabs.map((x) => {
-                          const active = x.id === tabId;
-                          return (
-                            <button
-                              key={x.id}
-                              onClick={() => go(`${s.id}/${x.id}`)}
-                              aria-current={active ? "page" : undefined}
-                              className={`relative rounded-lg px-3 py-2 text-left text-[14px] transition-colors ${
-                                active ? "font-medium text-[var(--primary)]" : "text-muted-foreground hover:bg-[var(--hover)] hover:text-foreground"
-                              }`}
-                            >
-                              {active && <span className="absolute -left-[11.5px] top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-full bg-[var(--primary)]" />}
-                              <span className="truncate">{t(x.label)}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-      </div>
-    </nav>
-  );
-}
-
-function SidebarFooter({
-  compact,
-  connected,
-  demo,
-  online,
-  total,
-  onToggle,
-}: {
-  compact: boolean;
-  connected: boolean;
-  demo: boolean;
-  online: number;
-  total: number;
-  onToggle?: () => void;
-}) {
-  const { t } = useI18n();
-  const label = demo ? t("Демо-режим") : connected ? t("двигун ок") : t("немає зв'язку");
-  const status = <span className={`h-2 w-2 shrink-0 rounded-full ${demo ? "bg-[var(--primary)]" : connected ? "live-dot bg-[var(--success)]" : "bg-[var(--danger)]"}`} title={label} />;
-  return (
-    <div className={`flex shrink-0 items-center border-t border-[var(--hairline)] py-3 ${compact ? "flex-col gap-3 px-2" : "gap-3 px-4"}`}>
-      {compact ? (
-        status
-      ) : (
-        <div className="flex min-w-0 flex-1 items-center gap-2.5 text-[13.5px]">
-          {status}
-          <span className="truncate text-muted-foreground">
-            {label} · <span className="num text-foreground">{online}/{total}</span> {t("хости")}
-          </span>
-        </div>
-      )}
-      {onToggle && (
-        <button
-          onClick={onToggle}
-          title={`${compact ? t("Розгорнути меню") : t("Згорнути меню")} (Ctrl B)`}
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-[var(--hover)] hover:text-foreground"
-        >
-          {compact ? <PanelLeftOpen className="h-[18px] w-[18px]" /> : <PanelLeftClose className="h-[18px] w-[18px]" />}
-        </button>
-      )}
-    </div>
-  );
-}
 
 function ShortcutsModal({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();

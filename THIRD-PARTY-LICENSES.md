@@ -10,12 +10,12 @@ with exact versions,** in `THIRD-PARTY-LICENSES.txt` (inside the installers and 
 
 ## Summary
 
-- npm packages (151): MIT × 125 · ISC × 7 · Apache-2.0 × 6 · BSD-3-Clause × 5 · OFL-1.1 × 4 · PSF-2.0 × 1 · 0BSD × 1 · Unlicense × 1 · BSD-2-Clause × 1
+- npm packages (150): MIT × 125 · ISC × 7 · Apache-2.0 × 6 · BSD-3-Clause × 5 · OFL-1.1 × 3 · PSF-2.0 × 1 · 0BSD × 1 · Unlicense × 1 · BSD-2-Clause × 1
 - Rust crates (25): MIT OR Apache-2.0 × 19 · Unlicense OR MIT × 2 · MIT × 2 · (MIT OR Apache-2.0) AND Unicode-3.0 × 1 · MIT/Apache-2.0 × 1
 
 ## Notes
 
-- **Fonts.** DM Sans, JetBrains Mono and Source Serif 4 are bundled through the `@fontsource-variable/*` packages under the
+- **Fonts.** Inter, JetBrains Mono and Source Serif 4 are bundled through the `@fontsource-variable/*` packages under the
   SIL Open Font License 1.1. Their copyright notices and the licence text are in each package's `LICENSE` file, which is
   included in the full texts. The fonts are used unmodified.
 - **Unicode data.** The `regex-syntax` crate (a dependency of the Rust core) contains Unicode data under the Unicode-3.0
@@ -32,10 +32,9 @@ with exact versions,** in `THIRD-PARTY-LICENSES.txt` (inside the installers and 
 
 | Package | License |
 |---|---|
+| @fontsource-variable/inter | OFL-1.1 |
 | @fontsource-variable/jetbrains-mono | OFL-1.1 |
-| @fontsource-variable/newsreader | OFL-1.1 |
-| @fontsource-variable/outfit | OFL-1.1 |
-| @fontsource-variable/syne | OFL-1.1 |
+| @fontsource-variable/source-serif-4 | OFL-1.1 |
 | @ioredis/commands | MIT |
 | @mongodb-js/saslprep | MIT |
 | @noble/hashes | MIT |

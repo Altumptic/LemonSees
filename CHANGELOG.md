@@ -16,12 +16,29 @@ built under the new name yet.
 - Links to the repository, issues, discussions and advisories use `Altumptic/Glinko`. Links to the site:
   <https://altumptic.com/products/glinko> and <https://altumptic.com/docs/glinko-quickstart>.
 - The release workflow titles new GitHub releases "Glinko <tag>".
+- Interface redesign (clay theme, plain-language menu, Overview, Incidents, Attacks & threats, Servers & agents). "Open
+  incidents" now means the same everywhere (everything except closed, mitigated included). A server is labelled "Під атакою" only
+  for security incidents, never for "no connection" or "disk full". "Response time" counts only human reactions (status change,
+  "picked up"), not entries the engine writes itself. Unknown data stays "—" (no incidents loaded, no login log, no host answered).
+  The primary button terracotta is #B65830 (white text 4.7:1) instead of the brand #C4643A (4.0:1).
 
 ### Fixed
 - **The manual update check no longer ignores every release.** After the repository was renamed, GitHub returns release links
   under `Altumptic/Glinko`, and the check accepted only `Altumptic/LemonSees` links, so it always reported "no newer version".
   It now accepts both names (and no other repository). Releases that already shipped still have the old pattern: with 3.9.0-rc.3
   or earlier, *Check for updates* shows nothing new; download from the releases page. [Details](docs/rename/GLINKO.md).
+
+### Redesign of the interface (same day, separate branch)
+- New look from the Altumptic clay palette and typefaces (Source Serif 4 for page titles, Inter, JetBrains Mono; all bundled, no
+  network). New left menu in plain language with groups Моніторинг, Захист, Відповідність; abbreviations (EDR, NDR, SOAR, GRC)
+  only as small grey text. New top bar: search with `ip:`/`host:`/`user:`, period selector, "Наживо" switch, alerts, avatar.
+- Rebuilt screens: Security overview, Incidents, Attacks and threats (map, MITRE matrix, attack profile), Servers and agents.
+  Every number comes from the data layer; unknown stays "—", never zero or "ok". Reaction time counts only human actions.
+- All other pages and routes are unchanged and stay reachable through "Ще в цьому розділі". Settings version 5 resets the saved
+  interface scale once (new base size 13.5 px).
+- Known deviation: the white label on the primary button is 4.7:1 (AA), but chart colours such as the suspicious-events bar are
+  below 3:1 on white; values are always printed as numbers next to them. Recorded in DESIGN.md.
+- `npm test` now runs with `--test-concurrency=4`: with unlimited parallelism the engine-start tests time out on a busy machine.
 
 ### Added (new names next to the old ones; the old names keep working)
 - Environment variables `GLINKO_*` (token, port, host, TLS, SOCKS5, master/vault key, and the rest). `LEMONSEES_*` still works;

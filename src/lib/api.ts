@@ -247,6 +247,8 @@ class StateStore {
   private listeners = new Set<Listener>();
   private ws: WebSocket | null = null;
   private retry = 1000;
+  private liveOn = true; // «Наживо» вимкнено → нові кадри стану не застосовуються, а чекають тут
+  private pending: HostState[] | null = null;
 
   subscribe(fn: Listener) {
     this.listeners.add(fn);
@@ -263,6 +265,15 @@ class StateStore {
 
   /** Перемикання між живим двигуном і демо-режимом. */
   sync() {
+    const live = settingsStore.value.live !== false;
+    if (live !== this.liveOn) {
+      this.liveOn = live;
+      if (live && this.pending) {
+        this.hosts = this.pending;
+        this.pending = null;
+        this.emit();
+      }
+    }
     const demo = settingsStore.value.demo;
     if (demo && !this.demoOn) {
       this.demoOn = true;
@@ -271,6 +282,7 @@ class StateStore {
       loadDemo().then(({ demoHosts }) => {
         if (!this.demoOn) return;
         const tick = () => {
+          if (!this.liveOn) return;
           this.hosts = demoHosts();
           this.connected = true;
           this.emit();
@@ -311,6 +323,10 @@ class StateStore {
         this.lastRaw = raw;
         const msg = JSON.parse(raw);
         if (msg.type === "state") {
+          if (!this.liveOn) {
+            this.pending = msg.hosts as HostState[];
+            return;
+          }
           this.hosts = msg.hosts as HostState[];
           this.emit();
         }
@@ -352,4 +368,4 @@ export function useHostSelection(): [string | null, (id: string | null) => void]
   const valid = id && hosts.some((h) => h.id === id) ? id : null;
   return [valid, setHostSelection];
 }
-const setHostSelection = (id: string | null) => settingsStore.set({ hostId: id });
+export const setHostSelection = (id: string | null) => settingsStore.set({ hostId: id });

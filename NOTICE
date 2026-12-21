@@ -10,7 +10,7 @@ This product bundles third-party software, each under its own licence:
   * Release builds (installers and the web bundle) contain THIRD-PARTY-LICENSES.txt
     with the full licence texts and copyright notices.
 
-Fonts: DM Sans, JetBrains Mono and Source Serif 4 are bundled unmodified through the
+Fonts: Inter, JetBrains Mono and Source Serif 4 are bundled unmodified through the
 @fontsource-variable packages under the SIL Open Font License, Version 1.1. Their
 copyright notices are in the licence file of each package, reproduced in
 THIRD-PARTY-LICENSES.txt.

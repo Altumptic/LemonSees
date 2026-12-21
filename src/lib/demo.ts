@@ -9,6 +9,7 @@ import type {
   ControlResult,
   HostState,
   Incident,
+  IncidentInput,
   IpIntel,
   MetricSample,
   Monitor,
@@ -234,13 +235,14 @@ function setIncidents(list: Incident[]) {
 function genIncidents(): Incident[] {
   seed = 7;
   const out: Incident[] = [];
-  for (let n = 0; n < 34; n++) {
+  for (let n = 0; n < 24; n++) {
     const [tUk, tEn, sev, cat] = pick(INC_TPL);
     const title = L(tUk, tEn);
     const h = pick(HOSTS);
     const created = NOW() - ri(1, 29 * 24) * H - ri(0, 59) * 60000;
     const age = NOW() - created;
-    const status: Incident["status"] = age > 6 * D ? (rnd() > 0.15 ? "closed" : "mitigated") : pick(["open", "investigating", "mitigated", "closed", "open"] as const);
+    const status: Incident["status"] = "closed"; // історія закрита; відкриті інциденти (як на макеті) задає curatedIncidents()
+    void age;
     const ack = created + ri(4, 90) * 60000;
     const closedAt = created + ri(2, 40) * H;
     out.push({
@@ -261,7 +263,111 @@ function genIncidents(): Incident[] {
       ],
     });
   }
-  return out.sort((a, b) => b.createdAt - a.createdAt);
+  return [...curatedIncidents(), ...out].sort((a, b) => b.createdAt - a.createdAt);
+}
+
+/**
+ * Відкриті інциденти демо, узгоджені з макетом: 10 відкритих, 2 з них прострочили строк реакції, 3 «мої» (o.kovalenko),
+ * 2 без виконавця. Ключі `rule` такі самі, як ставить двигун. Адреси з документаційних діапазонів (RFC 5737), текст вигаданий.
+ */
+function curatedIncidents(): Incident[] {
+  const now = NOW();
+  const MIN = 60000;
+  const hh = (t: number) => new Date(t).toTimeString().slice(0, 8);
+  const mk = (
+    n: number,
+    ageMin: number,
+    o: { sev: Incident["severity"]; status: Incident["status"]; host: string; who?: string; uk: string; en: string; cat: string; rule: string; dUk: string; dEn: string; events?: number; ips?: string[]; technique?: string; evidence?: string[] },
+  ): Incident => {
+    const created = now - ageMin * MIN;
+    return {
+      id: `inc_${n}`,
+      title: L(o.uk, o.en),
+      severity: o.sev,
+      status: o.status,
+      hostId: o.host,
+      assignee: o.who ?? "",
+      detail: L(o.dUk, o.dEn),
+      category: o.cat,
+      createdAt: created,
+      updatedAt: o.who ? created + 5 * MIN : created,
+      timeline: [
+        { at: created, text: `${L("Автостворено", "Created automatically")}: ${o.rule}` },
+        ...(o.who ? [{ at: created + 5 * MIN, text: `${L("Взято в роботу", "Picked up")}: ${o.who}` }] : []),
+        ...(o.status === "mitigated" ? [{ at: created + 40 * MIN, text: `${L("Статус", "Status")} → mitigated` }] : []),
+      ],
+      rule: o.rule,
+      auto: true,
+      events: o.events,
+      ips: o.ips,
+      technique: o.technique,
+      evidence: o.evidence,
+    };
+  };
+  const t0 = now - 14 * MIN;
+  return [
+    mk(1042, 62, {
+      sev: "critical", status: "open", host: "h_web01", uk: "Підбір пароля SSH", en: "SSH password guessing", cat: "brute-force", rule: "ssh-bruteforce",
+      dUk: "Автоматично виявлено: 1204 невдалих входів за 24 год (поріг 300). Рекомендація: увімкнути захист від перебору (fail2ban, блокування облікових записів) і вимкнути вхід паролем.",
+      dEn: "Detected automatically: 1204 failed sign-ins in 24 h (threshold 300). Recommendation: turn on brute-force protection (fail2ban, account lockout) and turn off password sign-in.",
+      events: 1204, ips: ["203.0.113.41", "198.51.100.23", "192.0.2.77"], technique: "T1110",
+      evidence: [
+        `${hh(t0)} sshd[2211]: Failed password for root from 203.0.113.41 port 51122`,
+        `${hh(t0 + 1000)} sshd[2213]: Failed password for admin from 198.51.100.23 port 40210`,
+        `${hh(t0 + 1000)} sshd[2214]: Failed password for root from 203.0.113.41 port 51130`,
+        `${hh(t0 + 2000)} sshd[2216]: Invalid user test from 192.0.2.77 port 33841`,
+      ],
+    }),
+    mk(1041, 54, {
+      sev: "critical", status: "investigating", host: "h_db01", who: "o.kovalenko", uk: "Невідомий процес слухає порт 4444", en: "Unknown process listening on port 4444", cat: "malware", rule: "custom:r_listen:h_db01",
+      dUk: "Власне правило «Новий порт, що слухає»: процес nc слухає TCP 4444 на всіх інтерфейсах. MITRE T1059.",
+      dEn: "Custom rule “New listening port”: process nc listens on TCP 4444 on all interfaces. MITRE T1059.",
+      events: 3,
+      evidence: ['ss -ltnp: LISTEN 0 128 0.0.0.0:4444 users:(("nc",pid=18211,fd=3))', 'auditd: exe="/tmp/.x/nc" a0="-lvp" a1="4444" uid=33'],
+    }),
+    mk(1040, 120, {
+      sev: "high", status: "investigating", host: "h_edge", who: "m.nowak", uk: "Підозрілий вхід на edge-gateway: admin з 203.0.113.88", en: "Suspicious sign-in on edge-gateway: admin from 203.0.113.88", cat: "credential access", rule: "ssh-suspect:h_edge:203.0.113.88:admin",
+      dUk: "Успішний вхід (password) користувача admin з 203.0.113.88 після 12 невдалих спроб з цієї ж адреси за останні години.",
+      dEn: "A successful sign-in (password) by admin from 203.0.113.88 after 12 failed attempts from the same address in the last hours.",
+      events: 1, ips: ["203.0.113.88"], evidence: [`${hh(now - 118 * MIN)} sshd[3120]: Accepted password for admin from 203.0.113.88 port 51804 ssh2`],
+    }),
+    mk(1038, 300, {
+      sev: "high", status: "open", host: "h_web02", uk: "Змінено файл /etc/sudoers", en: "File /etc/sudoers changed", cat: "privilege-escalation", rule: "fim-change",
+      dUk: "FIM: змінилася контрольна сума /etc/sudoers.", dEn: "FIM: the checksum of /etc/sudoers changed.",
+      events: 2, evidence: ["fim: /etc/sudoers sha256 9f2c1be4 -> c41a07bd", 'auditd: type=PATH name="/etc/sudoers" nametype=NORMAL'],
+    }),
+    mk(1037, 100, {
+      sev: "high", status: "investigating", host: "h_db01", who: "o.kovalenko", uk: "Новий SSH-ключ на db-primary: акаунт root", en: "New SSH key on db-primary: account root", cat: "persistence", rule: "ssh-newkey:h_db01:root:SHA256:Zk3bQ7",
+      dUk: "Новий ключ в authorized_keys акаунта root (/root/.ssh/authorized_keys): ssh-ed25519 256, відбиток SHA256:Zk3bQ7.",
+      dEn: "New key in authorized_keys of root (/root/.ssh/authorized_keys): ssh-ed25519 256, fingerprint SHA256:Zk3bQ7.",
+    }),
+    mk(1036, 4320, {
+      sev: "medium", status: "mitigated", host: "h_edge", who: "a.lin", uk: "Сканування портів ззовні", en: "Port scan from outside", cat: "recon / scan", rule: "custom:r_scan:h_edge",
+      dUk: "Власне правило «Сплеск блокувань UFW»: 1102 збіги за 10 хв (поріг 500). MITRE T1595.",
+      dEn: "Custom rule “UFW block burst”: 1102 matches in 10 min (threshold 500). MITRE T1595.",
+      events: 1102, ips: ["198.51.100.23"],
+      evidence: ["kernel: [UFW BLOCK] IN=eth0 SRC=198.51.100.23 DST=10.20.0.2 PROTO=TCP DPT=22", "kernel: [UFW BLOCK] IN=eth0 SRC=198.51.100.23 DST=10.20.0.2 PROTO=TCP DPT=3389"],
+    }),
+    mk(1034, 200, {
+      sev: "medium", status: "open", host: "h_k8s1", who: "o.kovalenko", uk: "Висока завантаженість CPU на k8s-worker-a", en: "High CPU load on k8s-worker-a", cat: "performance", rule: "health:cpu",
+      dUk: "CPU 97% протягом 10 хв (поріг 95%).", dEn: "CPU at 97% for 10 min (limit 95%).",
+    }),
+    mk(1033, 1500, {
+      sev: "medium", status: "open", host: "h_mail", who: "d.shevchenko", uk: "Дозволено вхід root по SSH на mail-relay", en: "Root SSH login allowed on mail-relay", cat: "misconfiguration", rule: "ssh-setting:h_mail:PermitRootLogin",
+      dUk: "Налаштування PermitRootLogin змінилося на yes.", dEn: "The PermitRootLogin setting changed to yes.",
+      events: 1, evidence: ["sshd_config: PermitRootLogin yes"],
+    }),
+    mk(1031, 2880, {
+      sev: "medium", status: "investigating", host: "h_db01", who: "a.lin", uk: "OpenSSL 3.0.2 має відому вразливість", en: "OpenSSL 3.0.2 has a known vulnerability", cat: "vulnerability", rule: "custom:r_vuln:h_db01",
+      dUk: "CVE-2024-5535: пакет openssl 3.0.2 на db-primary, доступне оновлення безпеки.", dEn: "CVE-2024-5535: package openssl 3.0.2 on db-primary, a security update is available.",
+      events: 1, evidence: ["dpkg: openssl 3.0.2-0ubuntu1.15 (installed)"],
+    }),
+    mk(1030, 400, {
+      sev: "low", status: "open", host: "h_mail", who: "d.shevchenko", uk: "Повторні невдалі входи sudo", en: "Repeated failed sudo attempts", cat: "credential access", rule: "custom:r_sudo:h_mail",
+      dUk: "Власне правило «Невдалі sudo»: 4 збіги за 15 хв (поріг 3). MITRE T1548.", dEn: "Custom rule “Failed sudo”: 4 matches in 15 min (threshold 3). MITRE T1548.",
+      events: 4,
+    }),
+  ];
 }
 
 const ACTIONS = ["host.connect", "scan.security", "scan.vulns", "incident.update", "incident.create", "compliance.run", "terminal.open", "monitor.check", "container.restart", "playbook.run", "fim.baseline", "ioc.lookup"];
@@ -296,12 +402,20 @@ const GEO = [
   { cc: "ZA", country: "South Africa", city: "Johannesburg", isp: "Example ZA", lat: -26.2, lon: 28.0 },
 ];
 
-function threats(): ThreatReport {
+/** Частка атак, що припадає на сервер (одні й ті самі адреси бʼють по кількох серверах, але з різною силою). */
+const THREAT_SHARE: Record<string, number> = { h_web01: 1, h_edge: 0.42, h_web02: 0.27, h_mail: 0.12, h_db01: 0.03 };
+
+function threats(hostId = "h_web01"): ThreatReport {
   seed = 23;
+  const f = THREAT_SHARE[hostId] ?? 0.01;
   const attackers = Array.from({ length: 26 }, (_, n) => {
     const g = GEO[n % GEO.length];
     return { ip: ip(n), count: Math.round(2400 / (n + 1.4) + ri(4, 60)), geo: { country: g.country, countryCode: g.cc, city: g.city, isp: g.isp, lat: g.lat + (rnd() - 0.5) * 3, lon: g.lon + (rnd() - 0.5) * 3 } };
-  }).sort((a, b) => b.count - a.count);
+  })
+    .sort((a, b) => b.count - a.count)
+    // перша й остання спроба та кількість логінів — детерміновано від позиції, без зсуву послідовності rnd()
+    .map((a, n) => ({ ...a, count: Math.round(a.count * f), lastMs: NOW() - ((n * 37) % 540 + 2) * 60_000, firstMs: NOW() - (6 + ((n * 11) % 40)) * 3_600_000, users: 1 + ((n * 5) % 7) }))
+    .filter((a) => a.count > 0);
   const countries = new Map<string, { cc: string; country: string; count: number }>();
   for (const a of attackers) {
     const c = countries.get(a.geo.countryCode) ?? { cc: a.geo.countryCode, country: a.geo.country, count: 0 };
@@ -310,14 +424,14 @@ function threats(): ThreatReport {
   }
   return {
     attackers,
-    users: [["root", 4120], ["admin", 1630], ["ubuntu", 980], ["test", 640], ["postgres", 512], ["oracle", 288], ["git", 214], ["deploy", 162]].map(([user, count]) => ({ user: String(user), count: Number(count) })),
-    accepted: [{ ip: "10.20.9.4", count: 42 }, { ip: "10.20.9.7", count: 17 }],
+    users: [["root", 4120], ["admin", 1630], ["ubuntu", 980], ["test", 640], ["postgres", 512], ["oracle", 288], ["git", 214], ["deploy", 162]].map(([user, count]) => ({ user: String(user), count: Math.round(Number(count) * f) })).filter((u) => u.count > 0),
+    accepted: f >= 0.1 ? [{ ip: "10.20.9.4", count: Math.max(1, Math.round(42 * f)) }, { ip: "10.20.9.7", count: Math.max(1, Math.round(17 * f)) }] : [],
     countries: [...countries.values()].sort((a, b) => b.count - a.count),
     total: attackers.reduce((s, a) => s + a.count, 0),
     uniqueIps: attackers.length,
     at: NOW(),
-    suspects: [{ ip: attackers[3].ip, user: "deploy", method: "password", accepted_ms: NOW() - 3 * 3600_000, failures_before: 37 }],
-    hourly: Array.from({ length: 48 }, (_, h) => Math.round(40 + 30 * Math.sin(h / 4) + ri(0, 25) + (h > 40 ? 60 : 0))),
+    suspects: f === 1 && attackers[3] ? [{ ip: attackers[3].ip, user: "deploy", method: "password", accepted_ms: NOW() - 3 * 3600_000, failures_before: 37 }] : [],
+    hourly: Array.from({ length: 48 }, (_, h) => Math.round((40 + 30 * Math.sin(h / 4) + ri(0, 25) + (h > 40 ? 60 : 0) + (h === 42 ? 240 : 0)) * f)),
     engine: "rust-wasm",
     source: "ok",
   };
@@ -727,7 +841,17 @@ export async function demoRequest(method: string, url: string, body?: unknown): 
       setIncidents(incidents.filter((i) => i.id !== r![1]));
       return { ok: true };
     }
-    setIncidents(incidents.map((i) => (i.id === r![1] ? { ...i, ...(body as object), updatedAt: NOW() } : i)));
+    setIncidents(
+      incidents.map((i) => {
+        if (i.id !== r![1]) return i;
+        const b = body as IncidentInput;
+        const tl = i.timeline.slice();
+        if (b.note) tl.push({ at: NOW(), text: String(b.note).trim() });
+        if (b.status && b.status !== i.status) tl.push({ at: NOW(), text: `${L("Статус", "Status")} → ${b.status}` });
+        const { note: _note, ...rest } = b;
+        return { ...i, ...rest, timeline: tl, updatedAt: NOW() };
+      }),
+    );
     return getIncidents().find((i) => i.id === r![1]);
   }
   if (p === "/api/audit") return { events: audit.slice(0, parseInt(u.searchParams.get("limit") || "500", 10)) };
@@ -778,7 +902,7 @@ export async function demoRequest(method: string, url: string, body?: unknown): 
         return { range, history: history(id, range in RANGE_MS ? range : "15m") };
       }
       case "security": return posture(id);
-      case "threats": return threats();
+      case "threats": return threats(id);
       case "vulns": return vulns(id);
       case "peers": return { peers: threats().attackers.slice(0, 12).map((a) => ({ ip: a.ip, count: a.count, geo: a.geo })) };
       case "processes": return processes(id);

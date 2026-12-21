@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Search, Globe, ShieldAlert, ShieldCheck, Server } from "lucide-react";
 import { api, useAppState , useHostSelection } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 import type { IpIntel } from "@/lib/types";
+import { hashParam } from "@/nav";
 import { PageHeader, HostBar, Panel, PrimaryButton, Kpi, Pill, SectionHeader, EmptyState } from "@/components/ui";
 
 function flag(cc: string): string {
@@ -16,7 +17,16 @@ export default function InvestigatePage() {
   const { t } = useI18n();
   const { settings } = useSettings();
   const [hostId, setHostId] = useHostSelection();
-  const [ip, setIp] = useState("");
+  const [ip, setIp] = useState(() => hashParam("ip")); // прийшли з пошуку ip:…
+  useEffect(() => {
+    // новий пошук ip:… з панелі, коли ця сторінка вже відкрита, лише змінює хеш
+    const on = () => {
+      const v = hashParam("ip");
+      if (v) setIp(v);
+    };
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
   const [data, setData] = useState<IpIntel | null>(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");

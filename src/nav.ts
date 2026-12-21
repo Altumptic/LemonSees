@@ -147,3 +147,89 @@ export function parseHash(): [string, string] {
   const t = section.tabs.find((x) => x.id === tab) ?? section.tabs[0];
   return [section.id, t.id];
 }
+
+/* ---------------- Меню (232px сайдбар) ----------------
+   SECTIONS вище — це таблиця маршрутів (шляхи #/siem/overview тощо не змінюються: їх використовують render.cjs, тести й посилання).
+   MENU — те, що бачить людина: 11 пунктів простою мовою в трьох групах. Кожна сторінка з SECTIONS належить РІВНО одному пункту
+   (`owns`): пункт підсвічується на всіх «своїх» сторінках, а під заголовком сторінки показується стисла кнопка «Ще в цьому розділі · N»
+   зі списком усіх сторінок пункту, тож другорядні екрани (процеси, FIM, гігієна, контейнери, аптайм, термінал…) не губляться.
+   test/nav.test.js перевіряє, що жодна сторінка не осиротіла і жодна не належить двом пунктам. */
+export type MenuBadge = "incidents" | "servers" | "rules" | "events";
+export type MenuItem = {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  /** Куди веде пункт: "секція/вкладка". */
+  path: string;
+  /** Усі сторінки пункту ("секція/вкладка"), першою — path. */
+  owns: string[];
+  /** Малий сірий підпис праворуч (скорочення), якщо немає лічильника. */
+  abbr?: string;
+  /** Лічильник праворуч: джерело даних (null, якщо невідомо, — тоді нічого не показуємо). */
+  badge?: MenuBadge;
+};
+export type MenuGroup = { id: string; label: string; items: MenuItem[] };
+
+export const MENU: MenuGroup[] = [
+  {
+    id: "monitor", label: "Моніторинг",
+    items: [
+      { id: "overview", label: "Огляд", icon: LayoutDashboard, path: "siem/overview", owns: ["siem/overview", "siem/analytics"] },
+      { id: "incidents", label: "Інциденти", icon: Siren, path: "soar/incidents", owns: ["soar/incidents"], badge: "incidents" },
+      { id: "events", label: "Журнал подій", icon: ScrollText, path: "siem/events", owns: ["siem/events", "siem/wazuh", "grc/audit"], badge: "events" },
+      { id: "threats", label: "Атаки й загрози", icon: Crosshair, path: "cti/threats", owns: ["cti/threats", "cti/mitre", "cti/investigate"] },
+    ],
+  },
+  {
+    id: "protect", label: "Захист",
+    items: [
+      {
+        id: "servers", label: "Сервери й агенти", icon: Server, path: "edr/endpoints", abbr: "EDR", badge: "servers",
+        owns: [
+          "edr/endpoints", "infra/hosts", "edr/agents", "edr/processes", "edr/persistence", "edr/fim", "edr/hygiene",
+          "infra/metrics", "infra/containers", "infra/networks", "infra/volumes", "tools/terminal", "tools/databases",
+        ],
+      },
+      { id: "network", label: "Мережа", icon: Waypoints, path: "ndr/traffic", abbr: "NDR", owns: ["ndr/traffic", "ndr/connections", "tools/toolkit", "uptime/monitors", "uptime/status"] },
+      { id: "rules", label: "Правила виявлення", icon: ListChecks, path: "soar/rules", owns: ["soar/rules"], badge: "rules" },
+      { id: "automation", label: "Автоматичні дії", icon: Workflow, path: "soar/playbooks", abbr: "SOAR", owns: ["soar/playbooks", "system/integrations"] },
+    ],
+  },
+  {
+    id: "compliance", label: "Відповідність",
+    items: [
+      { id: "vulns", label: "Вразливості", icon: Bug, path: "edr/vulns", owns: ["edr/vulns", "edr/posture"] },
+      { id: "standards", label: "Стандарти", icon: ShieldCheck, path: "grc/compliance", abbr: "GRC", owns: ["grc/compliance", "grc/reports"] },
+      { id: "settings", label: "Налаштування", icon: SettingsIcon, path: "system/settings", owns: ["system/settings", "system/privacy"] },
+    ],
+  },
+];
+
+export const MENU_ITEMS: MenuItem[] = MENU.flatMap((g) => g.items);
+
+/** Пункт меню, якому належить сторінка секція/вкладка. */
+export function menuFor(secId: string, tabId: string): MenuItem | undefined {
+  const p = `${secId}/${tabId}`;
+  return MENU_ITEMS.find((m) => m.owns.includes(p));
+}
+
+/** Підписи сторінок, що збігаються із заголовком на самій сторінці (а не зі старою назвою вкладки). Решта беруть назву пункту меню або вкладки. */
+const PAGE_LABEL: Record<string, string> = { "siem/overview": "Огляд безпеки", "cti/mitre": "Матриця атак" };
+
+/** Сторінки пункту меню (для списку «Ще в цьому розділі») у порядку owns; label — простими словами, як у меню й заголовку сторінки. */
+export function menuTabs(item: MenuItem): { path: string; label: string; section: Section; tab: Tab }[] {
+  const out: { path: string; label: string; section: Section; tab: Tab }[] = [];
+  for (const p of item.owns) {
+    const [s, t] = p.split("/");
+    const section = SECTIONS.find((x) => x.id === s);
+    const tab = section?.tabs.find((x) => x.id === t);
+    if (section && tab) out.push({ path: p, label: PAGE_LABEL[p] ?? (p === item.path ? item.label : tab.label), section, tab });
+  }
+  return out;
+}
+
+/** Параметр із хвоста хеша: #/cti/investigate?ip=1.2.3.4 → hashParam("ip"). */
+export function hashParam(name: string): string {
+  const q = location.hash.split("?")[1] ?? "";
+  return new URLSearchParams(q).get(name) ?? "";
+}

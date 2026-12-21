@@ -141,7 +141,7 @@ if (!gotLock) {
       show: false,
       // Прозорий фон вікна + акриловий матеріал Windows 11 — «скляний» блюр робочого столу.
       // Поки в застосунку не ввімкнено скляний режим, тіло непрозоре й вікно виглядає звично.
-      backgroundColor: process.platform === "win32" ? "#00000000" : "#faf9f5",
+      backgroundColor: process.platform === "win32" ? "#00000000" : "#F5F1EA",
       ...(process.platform === "win32" ? { backgroundMaterial: "acrylic" } : {}),
       title: "Glinko — by Altumptic",
       icon: path.join(__dirname, "..", "buildResources", "icon.png"),

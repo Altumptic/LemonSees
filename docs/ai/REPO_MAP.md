@@ -138,12 +138,42 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/components/Brand.tsx` | Знак Glinko (by Altumptic): глиняна піала, що читається і як око, яке дивиться вниз. |
 | `src/components/CommandPalette.tsx` |  |
 | `src/components/PickFile.tsx` | Кнопка, що відкриває вибір файлу й віддає його текст. Завеликий файл не читається. |
+| `src/components/Popover.tsx` | Випадаючі панелі оболонки (верхня панель, сайдбар): role="dialog" з назвою, фокус переходить на перший елемент панелі, |
 | `src/components/PrivacyMask.tsx` | Вмикає режим приватності: поки він увімкнений, маскує на екрані імена, адреси й користувачів хостів та IP-адреси. |
 | `src/components/RuleImport.tsx` | Вбудовані набори локалізовано тут; невідомий набір показує англійський текст із файлу. |
+| `src/components/SectionNav.tsx` | «Ще в цьому розділі»: під заголовком сторінки одна стисла кнопка зі списком усіх сторінок пункту меню, щоб другорядні екрани |
+| `src/components/Sidebar.tsx` | Лівий сайдбар Glinko (232px): знак і «by Altumptic», перемикач середовища, меню простою мовою у трьох групах, |
 | `src/components/SshConfigImport.tsx` | Причини й попередження приходять із сервера англійською: тут вони відповідають локалізованим рядкам. |
-| `src/components/Topbar.tsx` | Верхня панель: клікабельні хлібні крихти з меню, перемикач хоста, тривоги, |
+| `src/components/Topbar.tsx` | Верхня панель: пошук із підказкою синтаксису (ip:, host:, user:) і гарячою клавішею «/», період (15 хв … 7 днів), |
 | `src/components/charts.tsx` | Легка SVG-бібліотека графіків без залежностей: лінійні, стовпчикові з накопиченням, |
 | `src/components/charts2.tsx` | Розширені графіки аналітики: Sankey, Treemap, воронка, календарна теплова карта, шкала. |
+| `src/components/incidents/ExtraFilters.tsx` | «+ Фільтр»: невеликий поповер із додатковими умовами (пошук, стан, походження, лише прострочені). |
+| `src/components/incidents/IncidentDetail.tsx` | Картка вибраного інциденту: хто/що/де простими словами, доказ, план дій, дії аналітика, статус, таймлайн. |
+| `src/components/incidents/IncidentForm.tsx` | Форма створення / редагування інциденту (ті самі поля, що й раніше: назва, важливість, стан, сервер, категорія, виконавець, опис). |
+| `src/components/incidents/IncidentTable.tsx` | Таблиця інцидентів: важливість, що сталося, сервер, хто, строк реакції, стан. Клавіатура: ↑ ↓ Home End — вибір, Enter — до картки. |
+| `src/components/incidents/logic.d.ts` |  |
+| `src/components/incidents/logic.js` | Чиста логіка сторінки «Інциденти»: строк реакції, вкладки, висновок-підзаголовок, пояснення простими словами, |
+| `src/components/incidents/shared.tsx` | Спільне для частин сторінки «Інциденти»: підписи станів, строк реакції (з перекладом), форма імені аналітика. |
+| `src/components/kit.tsx` | ============================================================================ |
+| `src/components/overview/EventsChart.tsx` | Великий графік «Події безпеки» по годинах: три шари (дії в системі, підозрілі входи, інциденти), позначка піку, підказка при наведенні й з к |
+| `src/components/overview/LiveFeed.tsx` | «Події наживо»: останні записи з усіх серверів із кольоровою смужкою важливості, сервером і часом. |
+| `src/components/overview/MetricRow.tsx` | П'ять показників угорі «Огляду»: число, зміна проти попереднього періоду, міні-графік і пояснення людською мовою. |
+| `src/components/overview/ServerCards.tsx` | «Сервери»: картка на кожен хост зі станом простими словами (під атакою / розслідуємо / усе добре) і навантаженням CPU. |
+| `src/components/overview/TopLists.tsx` | Три топ-списки: «Звідки атакують», «Найактивніші IP», «Що намагаються зламати». |
+| `src/components/overview/model.ts` | Модель екрана «Огляд безпеки»: з сирих даних двигуна (хости, інциденти, журнал дій, звіти про загрози) |
+| `src/components/overview/useOverviewData.ts` | Завантаження даних для «Огляду безпеки». Усе читається з двигуна (або з демо-двигуна), нічого не вигадується. |
+| `src/components/servers/HostDialogs.tsx` | Спільні діалоги керування серверами для екранів «Сервери й агенти» та «Хости»: |
+| `src/components/servers/HostForm.tsx` | Форма «Додати сервер / Редагувати сервер» (SSH-хост). Усі поля й можливості попередньої форми збережено: |
+| `src/components/servers/ServerDetail.tsx` | Картка вибраного сервера праворуч: стан простими словами, ключові факти, навантаження, спроби входу, |
+| `src/components/servers/ServerTable.tsx` | Таблиця серверів: назва (mono) + ОС, стан простими словами, CPU/RAM/диск, відкриті інциденти, останні дані й спосіб збору. |
+| `src/components/servers/logic.d.ts` |  |
+| `src/components/servers/logic.js` | Чиста логіка екранів «Сервери й агенти» (без React): фільтри, лічильники, навантаження, події, агенти. |
+| `src/components/servers/parts.tsx` | Дрібні спільні частини екранів «Сервери й агенти». |
+| `src/components/servers/useAgents.ts` | Список агентів (необовʼязкових): null — ще не завантажено або двигун не відповів (невідомо, а не «жодного»). |
+| `src/components/servers/useHostThreats.ts` | Спроби входу на конкретний сервер (аналіз журналу входів по SSH, лише читання). Результат кешується на 90 с, |
+| `src/components/threats/AttackMap.tsx` | Карта джерел атак: крапковий світ (src/lib/worldDots.ts), одна кружка на країну, клік обирає країну. |
+| `src/components/threats/MitreMatrix.tsx` | Матриця MITRE ATT&CK: тактики — стовпці, техніки — клітинки. Назва простими словами першою, код — дрібний моноширинний. |
+| `src/components/threats/useThreats.ts` | Збір звітів про атаки з одного чи кількох серверів і їхнє злиття. Опитування поважає перемикач «Наживо». |
 | `src/components/ui.tsx` | -------- Каркас -------- |
 | `src/lib/analytics.ts` | SOC-аналітика поверх інцидентів і аудиту: тренди, розподіли, MITRE ATT&CK, MTTR. |
 | `src/lib/api.ts` |  |
@@ -152,34 +182,42 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/lib/demoExt.ts` | Демо-дані для модулів 3.1: мережа/приватність, інтеграції, Wazuh, правила, агенти. |
 | `src/lib/engines.ts` | Клієнтський реєстр рушіїв БД (дзеркало server/engines.js). |
 | `src/lib/health.ts` | Назва активної тривоги про стан хоста: "disk:/data" → «Диск /data». |
+| `src/lib/hostStatus.d.ts` | Ключ i18n (українською). |
+| `src/lib/hostStatus.js` | Стан сервера простими словами — ОДНА функція для всіх екранів (Огляд, Сервери й агенти, Інциденти). |
 | `src/lib/i18n.ts` | Легка i18n: ключ — український рядок, словники — переклади. |
 | `src/lib/intent.ts` | Наміри через хеш: #/infra/hosts?new — сторінка відкриває форму створення. |
+| `src/lib/numfmt.ts` | Числа з одиницями мовою інтерфейсу (інваріант 8): «1,2 млн» / «1.2M» / «1,2 Mio.» без вбудованих українських слів. |
+| `src/lib/overviewCore.d.ts` |  |
+| `src/lib/overviewCore.js` | Огляд безпеки: чиста логіка (без DOM і React), щоб її можна було перевірити в Node (test/overview.test.js). |
+| `src/lib/period.ts` | Період і режим «Наживо» верхньої панелі — спільні для всіх екранів. |
 | `src/lib/redact.ts` | Режим приватності: приховує IP, імена хостів і користувачів на екрані (display-only). DOM не змінюється: |
 | `src/lib/redactCore.d.ts` |  |
 | `src/lib/redactCore.js` | Режим приватності для скриншотів: чиста логіка пошуку чутливих фрагментів у тексті (без DOM, тестується в Node). |
 | `src/lib/settings.ts` |  |
+| `src/lib/shell.ts` | Спільний стан оболонки: середовище, швидкість подій, відкриті інциденти. |
+| `src/lib/threatsUi.ts` | Чиста логіка екрана «Атаки й загрози» і матриці MITRE: злиття звітів кількох серверів, підсумки по країнах, |
 | `src/lib/types.ts` | Пороги сповіщень про стан; 0 — перевірку вимкнено. У хоста — лише поля, що відрізняються від загальних. |
 | `src/lib/worldDots.ts` | Згенеровано scripts/world-dots.mjs — не редагувати вручну. |
 | `src/main.tsx` |  |
 | `src/nav.ts` |  |
-| `src/pages/Agents.tsx` |  |
+| `src/pages/Agents.tsx` | «Агенти» (#/edr/agents): необовʼязковий легкий агент (POSIX sh, без root, лише читання). За замовчуванням агенти не потрібні — |
 | `src/pages/Analytics.tsx` |  |
 | `src/pages/Audit.tsx` |  |
 | `src/pages/Compliance.tsx` |  |
 | `src/pages/Connections.tsx` |  |
 | `src/pages/Containers.tsx` |  |
-| `src/pages/Dashboard.tsx` |  |
+| `src/pages/Dashboard.tsx` | Огляд безпеки: за 5 секунд зрозуміло, чи все гаразд, що горить і куди натиснути. |
 | `src/pages/Database.tsx` |  |
-| `src/pages/Endpoints.tsx` |  |
+| `src/pages/Endpoints.tsx` | «Сервери й агенти» (#/edr/endpoints): усі сервери одним поглядом — що горить, що розслідуємо, де немає звʼязку. |
 | `src/pages/Events.tsx` | Типові журнали кожної ОС. `journal` — системний журнал (journald або unified log), `eventlog:` — журнал подій Windows. |
 | `src/pages/Fim.tsx` |  |
-| `src/pages/Hosts.tsx` |  |
+| `src/pages/Hosts.tsx` | «Хости» (#/infra/hosts): керування списком серверів — адреса, спосіб входу, маршрут, теги; додати, імпортувати, редагувати, прибрати. |
 | `src/pages/Hygiene.tsx` | Локалізовані назви й поради за кодом знахідки. Невідомий код показує англійський текст з ядра. |
-| `src/pages/Incidents.tsx` |  |
+| `src/pages/Incidents.tsx` | Інциденти: висновок у підзаголовку, вкладки з лічильниками, фільтри, таблиця і картка вибраного інциденту. |
 | `src/pages/Integrations.tsx` |  |
 | `src/pages/Investigate.tsx` |  |
 | `src/pages/Metrics.tsx` | Невідоме значення показується прочерком, а не нулем |
-| `src/pages/Mitre.tsx` |  |
+| `src/pages/Mitre.tsx` | «Матриця атак» (MITRE ATT&CK): інциденти зіставлені з техніками за ключовими словами (src/lib/analytics.ts). |
 | `src/pages/Networks.tsx` |  |
 | `src/pages/Persistence.tsx` |  |
 | `src/pages/Playbooks.tsx` |  |
@@ -191,7 +229,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/pages/Settings.tsx` |  |
 | `src/pages/Status.tsx` |  |
 | `src/pages/Terminal.tsx` |  |
-| `src/pages/Threats.tsx` |  |
+| `src/pages/Threats.tsx` | «Атаки й загрози»: карта джерел, профіль атак (що підбирають, коли, кого) і таблиця атакуючих. |
 | `src/pages/Toolkit.tsx` |  |
 | `src/pages/Traffic.tsx` | Історія throughput на клієнті для спарклайнів |
 | `src/pages/Uptime.tsx` |  |
@@ -206,6 +244,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/authfallback.test.js` | JS-відповідник пошуку підозрілих входів (server/authfallback.js) мусить поводитись так само, як Rust-ядро. |
 | `test/bins.test.js` | Command names: the new Glinko names exist next to the old LemonSees ones; every bin target and launcher exists. |
 | `test/cli.test.js` |  |
+| `test/contrast.test.js` | WCAG 2.2 AA: контраст пар «текст на поверхні» у світлій (Clay) і темній темі, прямо з токенів src/styles.css. |
 | `test/core.test.js` | Тести Rust-ядра (WASM) та його інтеграції. Якщо .wasm не зібрано (npm run build:core) — тести ядра пропускаються, |
 | `test/csp.test.js` | CSP (PSB §5.1): жодного 'unsafe-inline' ні для скриптів, ні для стилів; nonce для стилів випадковий на кожну відповідь. |
 | `test/deploy.test.js` | Web deployment: invariants of the Dockerfile, docker-compose.yml, the release workflow and docs/deploy/WEB.md, |
@@ -218,7 +257,10 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/hygienealerts.test.js` | Сповіщення про зміни SSH-гігієни: що вважається зміною, яка серйозність, і головне: коли порівнювати НЕ можна. |
 | `test/hygieneextra.test.js` | SSH-гігієна: блоки Match, центри сертифікації, власні файли ключів, історія та імпорт списку очікуваних ключів. |
 | `test/i18n.test.js` | Повні мови не мають пропусків, а технічні назви, шляхи й числа лишаються такими самими в кожному перекладі. |
+| `test/incidents-ui.test.js` | Сторінка «Інциденти»: строк реакції, вкладки, висновок, пояснення простими словами, блокування, експорт. |
 | `test/integrations.test.js` | Інтеграції: Wazuh (вхідна, лише читання), ntfy і Matrix (вихідні). Усе проти локального mock-сервера (node:http/https). |
+| `test/nav.test.js` | Меню (MENU) і таблиця маршрутів (SECTIONS): жодна сторінка не губиться, шляхи #/секція/вкладка не змінилися. |
+| `test/overview.test.js` | «Огляд безпеки»: чиста логіка чисел (src/lib/overviewCore.js). Головне правило: невідоме — null, ніколи не 0. |
 | `test/packages.test.js` | Package-manager files (scripts/gen-packages.mjs): the Glinko identifiers sit next to the LemonSees ones, share the release files and checksu |
 | `test/platform.test.js` | Різні ОС: гарантія «лише читання» для ВСІХ скриптів, розбір виводу, чесне «невідомо». Справжні системи перевіряє scripts/validate-host.mjs. |
 | `test/redact.test.js` | Режим приватності: чиста логіка пошуку чутливих фрагментів (src/lib/redactCore.js). |
@@ -226,11 +268,13 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/rulefile.test.js` | Правила у файлах: експорт і повторний імпорт, вбудовані набори, підмножина Sigma та нові формати часу. |
 | `test/rules-api.test.js` | Правила через справжній двигун: набір, імпорт файлу, повтор, експорт; і командний рядок поверх того самого API. |
 | `test/security.test.js` | Негативні тести безпеки (PSB §7): fail-closed, цілісність шифрування, Host/Origin, розбір недовіреного вводу. |
+| `test/servers-ui.test.js` | «Сервери й агенти»: спільний стан сервера (hostStatus), фільтри, навантаження, події, агенти — чиста логіка без React, |
 | `test/sshconfig.test.js` | Імпорт з ~/.ssh/config: семантика OpenSSH, безпека читання, стійкість до сміття. |
 | `test/sshdjournal.test.js` | Регресія, знайдена на справжньому хості (Kali, OpenSSH 10.3, лише journald): з OpenSSH 9.8 події входу пише процес |
 | `test/sshfallback.test.js` | SSH-гігієна без ядра: JS-дзеркало (server/sshfallback.js) має давати ТОЙ САМИЙ результат, що й Rust (core/.../ssh.rs). |
 | `test/suspects.test.js` | Підозрілі входи: серйозність, дедуплікація, збір журналу (одне джерело), наскрізно через ядро. |
 | `test/terminal.test.js` | Термінал (/ws/term): завеликий кадр чи порушення протоколу не повинні зупиняти двигун. |
+| `test/threats-ui.test.js` | Екран «Атаки й загрози» і матриця MITRE: чиста логіка (src/lib/threatsUi.ts) і читабельність теплової шкали в обох темах. |
 | `test/tls.test.js` | HTTPS-режим: самопідписаний сертифікат має бути SHA-256 / RSA-2048, з SAN і чесним терміном дії (PSB §2.1). |
 | `test/tor-deploy.test.js` | Статична перевірка Tor-розгортання: torrc, compose-файли, entrypoint. Контейнерів тут не запускаємо. |
 | `test/tor-privacy.test.js` | Tor / проксі: ніщо не йде напряму, ім'я резолвить проксі, окреме коло на ціль, відбиток двигуна. |

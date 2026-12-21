@@ -17,7 +17,6 @@ import { Activity,
   Trash2,
   RefreshCw,
   Mail,
-  Scale,
 } from "lucide-react";
 import { PageHeader, Panel, GhostButton, PrimaryButton } from "@/components/ui";
 import { BrandMark } from "@/components/Brand";
@@ -43,10 +42,10 @@ const THEMES: ReadonlyArray<{ id: ThemeId; label: string; swatch: string; bg: st
 ];
 
 const SCALES: ReadonlyArray<readonly [number, string]> = [
-  [95, "Компактний"],
-  [110, "Комфортний"],
-  [125, "Великий"],
-  [140, "Дуже великий"],
+  [90, "Компактний"],
+  [100, "Комфортний"],
+  [115, "Великий"],
+  [130, "Дуже великий"],
 ];
 
 const REFRESH: ReadonlyArray<readonly [number, string]> = [

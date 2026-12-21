@@ -236,12 +236,12 @@ function buildHtml(b: Bundle, cov: ReturnType<typeof coverage>, posture: number,
 <title>Glinko · ${esc(b.host)}</title>
 <style>
 *{box-sizing:border-box}
-body{font:15px/1.55 Outfit,ui-sans-serif,system-ui,"Segoe UI",sans-serif;color:#191c1a;margin:0;background:#f2eee6}
+body{font:15px/1.55 Inter,ui-sans-serif,system-ui,"Segoe UI",sans-serif;color:#191c1a;margin:0;background:#f2eee6}
 .wrap{max-width:960px;margin:0 auto;padding:48px 28px}
 header{border-bottom:2px solid #984b2a;padding-bottom:20px;margin-bottom:28px}
-.brand{font:600 15px Syne,Outfit,system-ui,sans-serif;color:#984b2a}
-h1{font:500 34px/1.15 Newsreader,"Iowan Old Style",Georgia,serif;margin:8px 0 6px;color:#111311}
-h2{font:500 22px/1.25 Newsreader,"Iowan Old Style",Georgia,serif;margin:36px 0 12px;color:#111311}
+.brand{font:600 15px "Source Serif 4",Inter,system-ui,sans-serif;color:#984b2a}
+h1{font:600 34px/1.15 "Source Serif 4","Iowan Old Style",Georgia,serif;margin:8px 0 6px;color:#111311}
+h2{font:600 22px/1.25 "Source Serif 4","Iowan Old Style",Georgia,serif;margin:36px 0 12px;color:#111311}
 .m{color:#565a53}small{font-size:13px}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .kpi{background:#fffdf9;border:1px solid #e0dacd;border-radius:14px;padding:16px}
