@@ -378,7 +378,7 @@ function Login() {
       <div className="glass relative z-10 w-full max-w-[420px] rounded-3xl p-8">
         <BrandMark className="mb-6 h-12 w-12" />
         <h1 className="serif text-[30px] font-medium leading-tight">{t("Вхід до Glinko")}</h1>
-        <p className="mt-2 text-[15px] text-muted-foreground">{t("Цей сервер захищено токеном доступу. Його задає адміністратор у LEMONSEES_TOKEN.")}</p>
+        <p className="mt-2 text-[15px] text-muted-foreground">{t("Цей сервер захищено токеном доступу. Його задає адміністратор у GLINKO_TOKEN (LEMONSEES_TOKEN).")}</p>
         <form
           className="mt-6 space-y-4"
           onSubmit={(e) => {

@@ -6,6 +6,7 @@ import crypto from "node:crypto";
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
+import { envVar, setEnvVar } from "../server/env.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = 5199;
@@ -53,13 +54,13 @@ if (!gotLock) {
   // Ключ сховища секретів, захищений ОС (DPAPI / Keychain / libsecret).
   // Портативний режим лишає файл-ключ поруч із даними, щоб теку можна було перенести на інший ПК.
   function useOsVault() {
-    if (portable || process.env.LEMONSEES_MASTER_KEY) return;
+    if (portable || envVar("MASTER_KEY")) return;
     const sealed = path.join(configDir, "vault.key.os");
     const legacy = path.join(configDir, ".vault.key");
     if (fs.existsSync(sealed)) {
       // Ключ є, але ОС його не віддає (інший користувач, скинутий профіль, немає keyring). Запуск із НОВИМ ключем зробив би всі
       // дані недоступними, тому зупиняємось і нічого не змінюємо.
-      process.env.LEMONSEES_VAULT_KEY = safeStorage.decryptString(fs.readFileSync(sealed));
+      setEnvVar("VAULT_KEY", safeStorage.decryptString(fs.readFileSync(sealed)));
       return;
     }
     if (!safeStorage.isEncryptionAvailable()) return; // без сховища ОС — ключ у файлі поруч із даними
@@ -73,7 +74,7 @@ if (!gotLock) {
       return;
     }
     if (fs.existsSync(legacy)) fs.rmSync(legacy);
-    process.env.LEMONSEES_VAULT_KEY = hex;
+    setEnvVar("VAULT_KEY", hex);
   }
   process.env.SHOK_CONFIG_DIR = configDir;
   // Після «Стерти всі дані» двигун просить перезапуск: новий запуск починається з чистого стану й нового ключа

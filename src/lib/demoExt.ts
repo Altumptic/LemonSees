@@ -30,7 +30,7 @@ const CATALOG = {
   webhook: { label: "Webhook (HMAC)", dir: "out", fields: ["url", "secret"] },
   splunk: { label: "Splunk HEC", dir: "out", fields: ["url", "token", "index", "insecure"] },
   elastic: { label: "Elastic / OpenSearch", dir: "out", fields: ["url", "index", "apiKey", "insecure"] },
-  syslog: { label: "Syslog (CEF)", dir: "out", fields: ["host", "port", "protocol"] },
+  syslog: { label: "Syslog (CEF)", dir: "out", fields: ["host", "port", "protocol", "cefProduct"] },
   pagerduty: { label: "PagerDuty", dir: "out", fields: ["routingKey"] },
   ntfy: { label: "ntfy", dir: "out", fields: ["url", "token", "insecure"] },
   matrix: { label: "Matrix", dir: "out", fields: ["homeserver", "roomId", "token", "insecure"] },

@@ -1,8 +1,9 @@
-// Доступ у веб-режимі. Якщо задано LEMONSEES_TOKEN — усі /api та /ws вимагають сесії.
+// Доступ у веб-режимі. Якщо задано GLINKO_TOKEN (або старе LEMONSEES_TOKEN) — усі /api та /ws вимагають сесії.
 // Без токена сервер дозволено слухати лише на loopback (127.0.0.1).
 import crypto from "node:crypto";
+import { envVar } from "./env.js";
 
-export const TOKEN = process.env.LEMONSEES_TOKEN || "";
+export const TOKEN = envVar("TOKEN") || "";
 const COOKIE = "lemonsees_session";
 const sessions = new Map(); // sid -> expiresAt
 const TTL = 12 * 3600 * 1000;

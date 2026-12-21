@@ -34,6 +34,7 @@ export function exportRules(rules) {
     ...(r.technique ? { technique: r.technique } : {}),
     ...(r.category ? { category: r.category } : {}),
   }));
+  // Експорт навмисно пише СТАРИЙ ключ `lemonsees_rules`: старіші версії програми імпортують лише його. Імпорт приймає обидва ключі.
   return `# Glinko detection rules. Import: Rules page, or "lemonsees rules import <file>".\n${yaml.dump({ lemonsees_rules: FORMAT, rules: list }, { lineWidth: -1 })}`;
 }
 
@@ -68,8 +69,9 @@ export function parseRuleFile(text) {
   const rules = [];
   const skipped = [];
   for (const doc of docs.slice(0, MAX_RULES)) {
-    if (isMap(doc) && doc.lemonsees_rules !== undefined) {
-      if (doc.lemonsees_rules !== FORMAT) throw new Error("Файл створено новішою версією Glinko: онови програму");
+    const marker = isMap(doc) ? (doc.lemonsees_rules !== undefined ? doc.lemonsees_rules : doc.glinko_rules) : undefined;
+    if (isMap(doc) && marker !== undefined) {
+      if (marker !== FORMAT) throw new Error("Файл створено новішою версією Glinko: онови програму");
       for (const r of Array.isArray(doc.rules) ? doc.rules : []) {
         if (isMap(r)) rules.push(fromNative(r));
         else skipped.push({ name: "?", reason: "not a rule" });

@@ -23,11 +23,20 @@ built under the new name yet.
   It now accepts both names (and no other repository). Releases that already shipped still have the old pattern: with 3.9.0-rc.3
   or earlier, *Check for updates* shows nothing new; download from the releases page. [Details](docs/rename/GLINKO.md).
 
-### Not changed on purpose (needs a decision first; nothing breaks for existing users)
-- Environment variables (`LEMONSEES_*`, `SHOK_CONFIG_DIR`), command names (`lemonsees`, `lemonsees-check`), the data folders
-  (`LemonSees-data/`, `~/.config/lemonsees`), the app id, the installer and app name (`productName`, which also decides where
-  desktop data is stored), release file names (`LemonSees-<v>-*`), the Docker image `ghcr.io/altumptic/lemonsees`, the Homebrew
-  cask `lemonsees@beta`, the Scoop, AUR and winget package ids, the update-check address and the syslog/CEF product field.
+### Added (new names next to the old ones; the old names keep working)
+- Environment variables `GLINKO_*` (token, port, host, TLS, SOCKS5, master/vault key, and the rest). `LEMONSEES_*` still works;
+  when both are set, `GLINKO_*` wins.
+- Commands `glinko` and `glinko-check`, launchers `glinko.sh` and `Glinko.bat`.
+- Package files for `glinko@beta` (Homebrew), `glinko-beta` (Scoop), `glinko-bin` (AUR) and `Altumptic.Glinko.Beta` (winget,
+  not submitted). They install the same release files; nothing is published to a package manager by this change.
+- Rule files may use `glinko_rules`; exports still write `lemonsees_rules`.
+- Syslog (CEF): optional product name; the default stays `LemonSees`, so existing SIEM filters keep matching.
+- The update check reads releases from `Altumptic/Glinko`.
+
+### Not changed on purpose (nothing breaks for existing users)
+- The data folders (`LemonSees-data/`, `~/.config/lemonsees`), the app id, the installer and app name (`productName`, which
+  also decides where desktop data is stored), release file names (`LemonSees-<v>-*`), and the Docker image
+  `ghcr.io/altumptic/lemonsees` (a second name needs a change to the release workflow).
   [Details and proposed migrations](docs/rename/GLINKO.md).
 - **Verification keeps the old repository name for releases built up to 21 December 2026.** Provenance records the repository
   name at build time; see [docs/security/VERIFY.md](docs/security/VERIFY.md).

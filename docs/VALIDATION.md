@@ -106,7 +106,7 @@ Every step below is something **you** do on your own server; Glinko itself only 
    public address with a password, **medium** for an internal one. Exactly one, not two (on Debian/Ubuntu journald and
    `auth.log` both hold the event; it must be counted once).
 4. Put the second machine's address on the allow-list (*Settings → SOC*), repeat step 2 with another account: no new incident.
-5. Repeat step 2 with `LEMONSEES_CORE=off` set for the engine: the same incident appears (JavaScript path).
+5. Repeat step 2 with `GLINKO_CORE=off` set for the engine: the same incident appears (JavaScript path).
 
 **B. SSH hygiene change**
 
@@ -116,7 +116,7 @@ Every step below is something **you** do on your own server; Glinko itself only 
    missing from your expected list). Scan a third time: no duplicate.
 4. Set `PasswordAuthentication yes` in `sshd_config`, reload sshd, scan: one incident *Погіршення налаштувань SSH на <host>* (settings got worse), **high**.
    Undo the change afterwards.
-5. Repeat step 3 with `LEMONSEES_CORE=off`: same results.
+5. Repeat step 3 with `GLINKO_CORE=off`: same results.
 
 **C. Data at rest**
 
@@ -145,7 +145,7 @@ number, distribution, OpenSSH version and what you saw (no raw logs, no real add
 | A1–A3 6 failed passwords, then success | **failed before the fix** (nothing seen). After the fix: one incident, medium (internal address), counted once although PAM logs each failure too |
 | Own logins of the engine | **false alarm found**: the engine's own key login from the same address was reported. Fixed: the monitoring account's key logins are not suspicious; its password logins still are |
 | A4 allow-list `127.0.0.0/8` | login shown on the Threats page, no incident |
-| A5, B5 with `LEMONSEES_CORE=off` | same incidents (JavaScript path); a weak 1024-bit RSA key was rated high |
+| A5, B5 with `GLINKO_CORE=off` | same incidents (JavaScript path); a weak 1024-bit RSA key was rated high |
 | Key usage (last use, count) | **0 before the fix** (same `sshd-session` cause); 6 after |
 | C data files | `LSENC2:` only, no host name, address or fingerprint readable; audit chain 8/8 |
 

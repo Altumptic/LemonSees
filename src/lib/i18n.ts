@@ -1054,7 +1054,7 @@ const EN: Record<string, string> = {
   "Файли під наглядом": "Monitored files",
   "Формат часу в журналах і таблицях.": "Time format in logs and tables.",
   "Хостів уражено": "Hosts affected",
-  "Цей сервер захищено токеном доступу. Його задає адміністратор у LEMONSEES_TOKEN.": "This server is protected by an access token, set by the administrator in LEMONSEES_TOKEN.",
+  "Цей сервер захищено токеном доступу. Його задає адміністратор у GLINKO_TOKEN (LEMONSEES_TOKEN).": "This server is protected by an access token, set by the administrator in GLINKO_TOKEN (LEMONSEES_TOKEN).",
   "Цілісність файлів": "File integrity",
   "Частка пройдених контролів у кожному фреймворку": "Share of passing controls in each framework",
   "Частка пройдених перевірок по категоріях": "Share of passing checks per category",
@@ -1100,7 +1100,7 @@ const EN: Record<string, string> = {
   "CEF-повідомлення на SIEM-колектор.": "CEF messages to a SIEM collector.",
   "DNS через проксі": "DNS via proxy",
   "EDR · Агенти": "EDR · Agents",
-  "HTTPS через LEMONSEES_TLS=self або власний сертифікат, вхід за токеном, HttpOnly-сесії, HSTS.": "HTTPS via LEMONSEES_TLS=self or your own certificate, token sign-in, HttpOnly sessions, HSTS.",
+  "HTTPS через GLINKO_TLS=self або власний сертифікат, вхід за токеном, HttpOnly-сесії, HSTS.": "HTTPS via GLINKO_TLS=self or your own certificate, token sign-in, HttpOnly sessions, HSTS.",
   "IP ПК видно серверам": "servers see your PC's IP",
   "JSON POST із підписом HMAC-SHA256.": "JSON POST signed with HMAC-SHA256.",
   "Glinko повністю працює автономно. Інтеграції — за бажанням: надсилай тривоги в Datadog, Slack чи SIEM, або підтягуй агентів і тривоги з наявного Wazuh.": "Glinko is fully self-contained. Integrations are optional: forward alerts to Datadog, Slack or your SIEM, or pull agents and alerts from an existing Wazuh.",
@@ -1601,7 +1601,8 @@ const EN: Record<string, string> = {
   "Ховає IP, імена хостів і користувачів на екрані та розмиває термінал: для скриншотів. Лише відображення: текст лишається на сторінці й у копіюванні.": "Hides IP addresses, host names and user names on screen and blurs the terminal: for screenshots. Display only: the text stays on the page and in copy and paste.",
   "Окреме коло на кожен сервер": "Separate circuit per host",
   "Для кожної цілі свій SOCKS5-логін: Tor веде різні сервери різними колами. Вимкни, якщо не-Tor проксі відхиляє невідомі логіни.": "A different SOCKS5 login for every target: Tor carries different servers on different circuits. Turn it off if a non-Tor proxy rejects unknown logins.",
-  "Маршрут задано змінною середовища LEMONSEES_SOCKS5: проксі, kill switch і маршрут SSH та запитів заблоковані.": "The route is set by the LEMONSEES_SOCKS5 environment variable: the proxy, the kill switch and the SSH and request routing are locked.",
+  "Маршрут задано змінною середовища GLINKO_SOCKS5: проксі, kill switch і маршрут SSH та запитів заблоковані.": "The route is set by the GLINKO_SOCKS5 environment variable: the proxy, the kill switch and the SSH and request routing are locked.",
+  "Назва продукту в CEF (необовʼязково, типово LemonSees)": "CEF product name (optional, default LemonSees)",
 };
 
 const RU: Record<string, string> = {
@@ -2624,7 +2625,7 @@ const PL: Record<string, string> = {
   "Закрити вікно": "Zamknij okno",
   "Невірний токен доступу.": "Nieprawidłowy token dostępu.",
   "Вхід до Glinko": "Logowanie do Glinko",
-  "Цей сервер захищено токеном доступу. Його задає адміністратор у LEMONSEES_TOKEN.": "Ten serwer jest chroniony tokenem dostępu ustawionym przez administratora w LEMONSEES_TOKEN.",
+  "Цей сервер захищено токеном доступу. Його задає адміністратор у GLINKO_TOKEN (LEMONSEES_TOKEN).": "Ten serwer jest chroniony tokenem dostępu ustawionym przez administratora w GLINKO_TOKEN (LEMONSEES_TOKEN).",
   "Токен доступу": "Token dostępu",
   "Увійти": "Zaloguj się",
   "Або переглянути демо без входу": "Lub obejrzyj demo bez logowania",
@@ -3031,7 +3032,7 @@ const PL: Record<string, string> = {
   "Тунелі до серверів": "Tunele do serwerów",
   "SSH з сучасними алгоритмами; бази даних — лише через SSH-тунель, порти БД назовні не відкриваються.": "SSH z nowoczesnymi algorytmami; bazy danych tylko przez tunele SSH, porty baz nigdy nie są wystawiane.",
   "сумісний режим": "tryb zgodności",
-  "HTTPS через LEMONSEES_TLS=self або власний сертифікат, вхід за токеном, HttpOnly-сесії, HSTS.": "HTTPS przez LEMONSEES_TLS=self lub własny certyfikat, logowanie tokenem, sesje HttpOnly, HSTS.",
+  "HTTPS через GLINKO_TLS=self або власний сертифікат, вхід за токеном, HttpOnly-сесії, HSTS.": "HTTPS przez GLINKO_TLS=self lub własny certyfikat, logowanie tokenem, sesje HttpOnly, HSTS.",
   "локально (HTTP)": "lokalnie (HTTP)",
   "захищено сховищем ОС": "chroniony pękiem kluczy systemu",
   "з майстер-пароля": "z hasła głównego",
@@ -3539,7 +3540,7 @@ const PL: Record<string, string> = {
   "Ховає IP, імена хостів і користувачів на екрані та розмиває термінал: для скриншотів. Лише відображення: текст лишається на сторінці й у копіюванні.": "Ukrywa adresy IP, nazwy hostów i użytkowników na ekranie oraz rozmywa terminal: do zrzutów ekranu. Tylko wyświetlanie: tekst pozostaje na stronie i w kopiowaniu.",
   "Окреме коло на кожен сервер": "Osobny obwód dla każdego serwera",
   "Для кожної цілі свій SOCKS5-логін: Tor веде різні сервери різними колами. Вимкни, якщо не-Tor проксі відхиляє невідомі логіни.": "Dla każdego celu osobny login SOCKS5: Tor prowadzi różne serwery różnymi obwodami. Wyłącz, jeśli serwer proxy inny niż Tor odrzuca nieznane loginy.",
-  "Маршрут задано змінною середовища LEMONSEES_SOCKS5: проксі, kill switch і маршрут SSH та запитів заблоковані.": "Trasa jest ustawiona zmienną środowiskową LEMONSEES_SOCKS5: proxy, kill switch oraz trasa SSH i żądań są zablokowane.",
+  "Маршрут задано змінною середовища GLINKO_SOCKS5: проксі, kill switch і маршрут SSH та запитів заблоковані.": "Trasa jest ustawiona zmienną środowiskową GLINKO_SOCKS5: proxy, kill switch oraz trasa SSH i żądań są zablokowane.",
   "Підключи перший сервер — і тут зʼявляться метрики, ризик і статус безпеки.": "Podłącz pierwszy serwer, a pojawią się tu metryki, ryzyko i stan bezpieczeństwa.",
   "безпека": "bezpieczeństwo",
   "до комплаєнсу": "do zgodności",
@@ -3555,6 +3556,7 @@ const PL: Record<string, string> = {
   "Резервну копію збережено. Паролі та ключі в неї не потрапляють.": "Kopia zapasowa zapisana. Hasła i klucze nigdy do niej nie trafiają.",
   "Сплеск 5xx у nginx": "Skok błędów 5xx w nginx",
   "Імпорт бекапу недоступний у демо-режимі": "Import kopii zapasowej nie jest dostępny w trybie demo",
+  "Назва продукту в CEF (необовʼязково, типово LemonSees)": "Nazwa produktu w CEF (opcjonalnie, domyślnie LemonSees)",
 };
 
 const ZH: Record<string, string> = {
@@ -5024,7 +5026,7 @@ const DE: Record<string, string> = {
   "Файли під наглядом": "Überwachte Dateien",
   "Формат часу в журналах і таблицях.": "Zeitformat in Protokollen und Tabellen.",
   "Хостів уражено": "Betroffene Hosts",
-  "Цей сервер захищено токеном доступу. Його задає адміністратор у LEMONSEES_TOKEN.": "Dieser Server ist durch ein Zugriffstoken geschützt, das der Administrator in LEMONSEES_TOKEN festgelegt hat.",
+  "Цей сервер захищено токеном доступу. Його задає адміністратор у GLINKO_TOKEN (LEMONSEES_TOKEN).": "Dieser Server ist durch ein Zugriffstoken geschützt, das der Administrator in GLINKO_TOKEN (LEMONSEES_TOKEN) festgelegt hat.",
   "Цілісність файлів": "Dateiintegrität",
   "Частка пройдених контролів у кожному фреймворку": "Anteil erfüllter Kontrollen je Rahmenwerk",
   "Частка пройдених перевірок по категоріях": "Anteil bestandener Prüfungen je Kategorie",
@@ -5069,7 +5071,7 @@ const DE: Record<string, string> = {
   "CEF-повідомлення на SIEM-колектор.": "CEF-Nachrichten an einen SIEM-Sammler.",
   "DNS через проксі": "DNS über Proxy",
   "EDR · Агенти": "EDR · Agenten",
-  "HTTPS через LEMONSEES_TLS=self або власний сертифікат, вхід за токеном, HttpOnly-сесії, HSTS.": "HTTPS über LEMONSEES_TLS=self oder ein eigenes Zertifikat, Anmeldung mit Token, HttpOnly-Sitzungen, HSTS.",
+  "HTTPS через GLINKO_TLS=self або власний сертифікат, вхід за токеном, HttpOnly-сесії, HSTS.": "HTTPS über GLINKO_TLS=self oder ein eigenes Zertifikat, Anmeldung mit Token, HttpOnly-Sitzungen, HSTS.",
   "IP ПК видно серверам": "Server sehen die IP Ihres PCs",
   "JSON POST із підписом HMAC-SHA256.": "JSON-POST, signiert mit HMAC-SHA256.",
   "Glinko повністю працює автономно. Інтеграції — за бажанням: надсилай тривоги в Datadog, Slack чи SIEM, або підтягуй агентів і тривоги з наявного Wazuh.": "Glinko ist vollständig eigenständig. Integrationen sind optional: Alarme an Datadog, Slack oder Ihr SIEM weiterleiten oder Agenten und Alarme aus einem vorhandenen Wazuh übernehmen.",
@@ -5567,7 +5569,8 @@ const DE: Record<string, string> = {
   "Ховає IP, імена хостів і користувачів на екрані та розмиває термінал: для скриншотів. Лише відображення: текст лишається на сторінці й у копіюванні.": "Verbirgt IP-Adressen, Hostnamen und Benutzernamen auf dem Bildschirm und macht das Terminal unscharf: für Screenshots. Nur Anzeige: Der Text bleibt auf der Seite und beim Kopieren erhalten.",
   "Окреме коло на кожен сервер": "Eigener Circuit je Host",
   "Для кожної цілі свій SOCKS5-логін: Tor веде різні сервери різними колами. Вимкни, якщо не-Tor проксі відхиляє невідомі логіни.": "Eine andere SOCKS5-Anmeldung für jedes Ziel: Tor leitet verschiedene Server über verschiedene Circuits. Schalten Sie dies aus, wenn ein anderer Proxy als Tor unbekannte Anmeldungen ablehnt.",
-  "Маршрут задано змінною середовища LEMONSEES_SOCKS5: проксі, kill switch і маршрут SSH та запитів заблоковані.": "Die Route wird durch die Umgebungsvariable LEMONSEES_SOCKS5 vorgegeben: Proxy, Kill-Switch und die Leitung von SSH und Anfragen sind gesperrt.",
+  "Маршрут задано змінною середовища GLINKO_SOCKS5: проксі, kill switch і маршрут SSH та запитів заблоковані.": "Die Route wird durch die Umgebungsvariable GLINKO_SOCKS5 vorgegeben: Proxy, Kill-Switch und die Leitung von SSH und Anfragen sind gesperrt.",
+  "Назва продукту в CEF (необовʼязково, типово LemonSees)": "Produktname in CEF (optional, Standard LemonSees)",
 };
 
 // Часткові: решта рядків показується англійською
@@ -6566,7 +6569,7 @@ const FR: Record<string, string> = {
   "Файли під наглядом": "Fichiers surveillés",
   "Формат часу в журналах і таблицях.": "Format de l'heure dans les journaux et les tableaux.",
   "Хостів уражено": "Hôtes touchés",
-  "Цей сервер захищено токеном доступу. Його задає адміністратор у LEMONSEES_TOKEN.": "Ce serveur est protégé par un jeton d'accès, défini par l'administrateur dans LEMONSEES_TOKEN.",
+  "Цей сервер захищено токеном доступу. Його задає адміністратор у GLINKO_TOKEN (LEMONSEES_TOKEN).": "Ce serveur est protégé par un jeton d'accès, défini par l'administrateur dans GLINKO_TOKEN (LEMONSEES_TOKEN).",
   "Цілісність файлів": "Intégrité des fichiers",
   "Частка пройдених контролів у кожному фреймворку": "Part des contrôles réussis par référentiel",
   "Частка пройдених перевірок по категоріях": "Part des contrôles réussis par catégorie",
@@ -6611,7 +6614,7 @@ const FR: Record<string, string> = {
   "CEF-повідомлення на SIEM-колектор.": "Messages CEF vers un collecteur SIEM.",
   "DNS через проксі": "DNS par le proxy",
   "EDR · Агенти": "EDR · Agents",
-  "HTTPS через LEMONSEES_TLS=self або власний сертифікат, вхід за токеном, HttpOnly-сесії, HSTS.": "HTTPS avec LEMONSEES_TLS=self ou votre propre certificat, connexion par jeton, sessions HttpOnly, HSTS.",
+  "HTTPS через GLINKO_TLS=self або власний сертифікат, вхід за токеном, HttpOnly-сесії, HSTS.": "HTTPS avec GLINKO_TLS=self ou votre propre certificat, connexion par jeton, sessions HttpOnly, HSTS.",
   "IP ПК видно серверам": "les serveurs voient l'IP de votre PC",
   "JSON POST із підписом HMAC-SHA256.": "POST JSON signé avec HMAC-SHA256.",
   "Glinko повністю працює автономно. Інтеграції — за бажанням: надсилай тривоги в Datadog, Slack чи SIEM, або підтягуй агентів і тривоги з наявного Wazuh.": "Glinko est entièrement autonome. Les intégrations sont facultatives : transmettez les alertes à Datadog, Slack ou votre SIEM, ou récupérez les agents et les alertes d'un Wazuh existant.",
@@ -7109,7 +7112,8 @@ const FR: Record<string, string> = {
   "Ховає IP, імена хостів і користувачів на екрані та розмиває термінал: для скриншотів. Лише відображення: текст лишається на сторінці й у копіюванні.": "Masque à l'écran les adresses IP, les noms d'hôte et d'utilisateur et floute le terminal : pour les captures d'écran. Affichage seulement : le texte reste dans la page et dans le copier-coller.",
   "Окреме коло на кожен сервер": "Circuit distinct par hôte",
   "Для кожної цілі свій SOCKS5-логін: Tor веде різні сервери різними колами. Вимкни, якщо не-Tor проксі відхиляє невідомі логіни.": "Un identifiant SOCKS5 différent pour chaque cible : Tor fait passer les différents serveurs par des circuits différents. Désactivez-le si un proxy autre que Tor refuse les identifiants inconnus.",
-  "Маршрут задано змінною середовища LEMONSEES_SOCKS5: проксі, kill switch і маршрут SSH та запитів заблоковані.": "La route est fixée par la variable d'environnement LEMONSEES_SOCKS5 : le proxy, le coupe-circuit et l'acheminement de SSH et des requêtes sont verrouillés.",
+  "Маршрут задано змінною середовища GLINKO_SOCKS5: проксі, kill switch і маршрут SSH та запитів заблоковані.": "La route est fixée par la variable d'environnement GLINKO_SOCKS5 : le proxy, le coupe-circuit et l'acheminement de SSH et des requêtes sont verrouillés.",
+  "Назва продукту в CEF (необовʼязково, типово LemonSees)": "Nom du produit dans CEF (facultatif, par défaut LemonSees)",
 };
 
 const DICTS: Partial<Record<Lang, Record<string, string>>> = { en: EN, ru: RU, pl: PL, de: DE, fr: FR, zh: ZH };

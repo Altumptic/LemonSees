@@ -81,9 +81,9 @@ test("compose: lemonsees service is loopback-only, read-only, capability-free", 
 });
 
 test("compose: the token is required and no secret is written in the file", () => {
-  assert.match(svc, /LEMONSEES_TOKEN: \$\{LEMONSEES_TOKEN:\?[^}]+\}/);
-  for (const m of svc.matchAll(/^\s+(LEMONSEES_[A-Z_]*(?:TOKEN|KEY)):\s*(.*)$/gm)) {
-    assert.match(m[2].trim(), /^\$\{[A-Z_]+(:\?[^}]*|:-)?\}/, `${m[1]} must come from the environment, not a literal`);
+  assert.match(svc, /GLINKO_TOKEN: \$\{GLINKO_TOKEN:-\$\{LEMONSEES_TOKEN:\?[^}]+\}\}/);
+  for (const m of svc.matchAll(/^\s+((?:GLINKO|LEMONSEES)_[A-Z_]*(?:TOKEN|KEY)):\s*(.*)$/gm)) {
+    assert.match(m[2].trim(), /^\$\{[A-Z_]+(:\?[^}]*|:-)/, `${m[1]} must come from the environment, not a literal`);
   }
   assert.match(svc, /lemonsees-data:\/data/);
 });
@@ -100,15 +100,15 @@ test("release image: built from the released core, smoke-tested before the push,
 
 /* ---------------- docs/deploy/WEB.md ---------------- */
 
-test("WEB.md is linked from README and docs/README, and every LEMONSEES_ variable it names exists", () => {
+test("WEB.md is linked from README and docs/README, and every GLINKO_ / LEMONSEES_ variable it names exists", () => {
   assert.match(read("README.md"), /docs\/deploy\/WEB\.md/);
   assert.match(read("docs/README.md"), /deploy\/WEB\.md/);
-  const code = ["server/auth.js", "server/guard.js", "server/index.js", "server/tls.js", "server/vault.js", "server/cli.js", "server/core/index.js", "server/netproxy.js", "Dockerfile", "docker-compose.yml"].map(read).join("\n");
-  const names = new Set(web.match(/\bLEMONSEES_[A-Z_]+\b/g));
+  const code = ["server/auth.js", "server/guard.js", "server/index.js", "server/tls.js", "server/vault.js", "server/cli.js", "server/core/index.js", "server/netproxy.js", "Dockerfile", "docker-compose.yml", "docker-compose.tor.yml"].map(read).join("\n");
+  const names = new Set(web.match(/\b(?:GLINKO|LEMONSEES)_[A-Z_]+\b/g));
   assert.ok(names.size >= 8);
   for (const n of names) {
-    if (n === "LEMONSEES_") continue;
-    assert.ok(code.includes(n), `${n} is documented but not used anywhere in the code`);
+    if (n === "LEMONSEES_" || n === "GLINKO_") continue;
+    assert.ok(code.includes(n) || code.includes(`envVar("${n.replace(/^(GLINKO|LEMONSEES)_/, "")}"`), `${n} is documented but not used anywhere in the code`);
   }
 });
 
@@ -207,7 +207,7 @@ test("docs do not claim Dependabot covers Docker unless it is configured", () =>
 });
 
 test("compose passes every variable the guide tells a Docker user to set", () => {
-  for (const v of ["LEMONSEES_TOKEN", "LEMONSEES_ALLOWED_HOSTS", "LEMONSEES_SECURE_COOKIE", "LEMONSEES_MASTER_KEY"]) assert.match(svc, new RegExp(`^ {6}${v}:`, "m"), v);
+  for (const v of ["GLINKO_TOKEN", "GLINKO_ALLOWED_HOSTS", "GLINKO_SECURE_COOKIE", "GLINKO_MASTER_KEY"]) assert.match(svc, new RegExp(`^ {6}${v}:`, "m"), v);
 });
 
 test("README Docker example publishes on loopback, never on all interfaces", () => {

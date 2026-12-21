@@ -55,7 +55,7 @@ request ─► Host/Origin guard ─► security headers + CSP ─► per-IP rat
    every API call **and on WebSocket upgrades**, because browsers do not apply CORS to WebSockets.
 2. **Headers:** a strict CSP (scripts only from self plus the hash of one bootstrap script), `no-store` on API responses.
 3. **Rate limit:** a global per-IP limit, plus a stricter login throttle.
-4. **Auth** (`auth.js`): with `LEMONSEES_TOKEN` every `/api` and `/ws` call needs a session cookie (HttpOnly,
+4. **Auth** (`auth.js`): with `GLINKO_TOKEN` every `/api` and `/ws` call needs a session cookie (HttpOnly,
    SameSite=Strict). Without a token the engine is local-only.
 5. **Routes** read from the SSH pool, call the core, and return JSON. Every state-changing action writes an audit entry.
 
@@ -138,7 +138,7 @@ All in the configuration directory (`config/` next to the program, the user prof
 | `soc.json` | Sweep interval, thresholds, retention, extra files to watch, language of alerts |
 | `metrics-history.json` | Averages and peaks of host load |
 | `*.bak` | The previous version of each file, used if the current one is damaged or missing |
-| `.vault.key`, `vault.key.os` or `.vault.salt` | The vault key, the key sealed by the OS keychain, or the salt for `LEMONSEES_MASTER_KEY` |
+| `.vault.key`, `vault.key.os` or `.vault.salt` | The vault key, the key sealed by the OS keychain, or the salt for `GLINKO_MASTER_KEY` |
 
 All data files are encrypted (`LSENC2`). Writes are atomic: temporary file, `fsync`, rename (`store.js`). A file that
 cannot be read is set aside as `*.locked-<time>` and never overwritten with empty data; the event is shown under

@@ -31,7 +31,7 @@ Principles: agentless first, local-first, no telemetry, calm UI, privacy by defa
 
 - **Rust → WebAssembly core** for the hot paths: SSH auth-log analysis (IPv4 and IPv6, three timestamp formats,
   suspicious logins, hourly histogram), linear-time rules with `group_by`, FIM diff with critical paths.
-- **Fallback** to the previous code paths when the core is unavailable (`LEMONSEES_CORE=off`).
+- **Fallback** to the previous code paths when the core is unavailable (`GLINKO_CORE=off`).
 - **Suspicious logins** and **48-hour activity chart** on the Threats page.
 - **Hardening:** argument-injection fixes, WebSocket payload limits, terminal limit, HTTP timeouts, SSH output cap,
   `no-store` API responses, global per-IP API limit, hash-chained audit log with a verification endpoint.

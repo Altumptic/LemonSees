@@ -107,7 +107,7 @@ const login = (username, auth) =>
     c.connect({ host: ip, username, readyTimeout: 20000, ...auth });
   });
 
-const engine = spawn(process.execPath, ["server/index.js"], { env: { ...process.env, SHOK_CONFIG_DIR: path.join(tmp, "config"), LEMONSEES_PORT: String(PORT), SHOK_NO_OPEN: "1" }, stdio: ["ignore", "inherit", "inherit"] });
+const engine = spawn(process.execPath, ["server/index.js"], { env: { ...process.env, SHOK_CONFIG_DIR: path.join(tmp, "config"), GLINKO_PORT: String(PORT), SHOK_NO_OPEN: "1" }, stdio: ["ignore", "inherit", "inherit"] });
 try {
   const up = await until(async () => (await login("root", { privateKey: keys.private })) === "accepted", 60000);
   check("sshd accepts the key", !!up);

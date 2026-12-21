@@ -1,5 +1,5 @@
 // Glinko by Altumptic — двигун SOC-платформи.
-// За замовчуванням слухає лише 127.0.0.1. Веб-режим (LEMONSEES_HOST=0.0.0.0) вимагає LEMONSEES_TOKEN.
+// За замовчуванням слухає лише 127.0.0.1. Веб-режим (GLINKO_HOST=0.0.0.0) вимагає GLINKO_TOKEN (старі LEMONSEES_* теж діють).
 // На віддалені сервери нічого не встановлюється.
 // Має бути першим імпортом: `--version` відповідає й виходить до запуску двигуна
 import { BUILD } from "./buildinfo.js";
@@ -73,12 +73,13 @@ import { HealthTracker, effective, describe } from "./health.js";
 import { MetricHistory, RANGES } from "./history.js";
 import { storageEvents } from "./store.js";
 import { say } from "./alertlang.js";
+import { envVar } from "./env.js";
 
-const PORT = parseInt(process.env.LEMONSEES_PORT || process.env.SHOK_PORT || "5199", 10);
+const PORT = parseInt(envVar("PORT") || process.env.SHOK_PORT || "5199", 10);
 const LOOPBACK = ["127.0.0.1", "::1", "localhost"];
-let HOST = process.env.LEMONSEES_HOST || "127.0.0.1";
+let HOST = envVar("HOST") || "127.0.0.1";
 if (!LOOPBACK.includes(HOST) && !authEnabled()) {
-  console.error(`\n  ✖ LEMONSEES_HOST=${HOST} без LEMONSEES_TOKEN небезпечно (SSH-доступ і термінал були б відкриті в мережу).\n    Задай LEMONSEES_TOKEN або слухай лише 127.0.0.1. Переходжу на 127.0.0.1.\n`);
+  console.error(`\n  ✖ GLINKO_HOST=${HOST} без GLINKO_TOKEN небезпечно (SSH-доступ і термінал були б відкриті в мережу).\n    Задай GLINKO_TOKEN (або LEMONSEES_TOKEN) або слухай лише 127.0.0.1. Переходжу на 127.0.0.1.\n`);
   HOST = "127.0.0.1";
 }
 const VERSION = BUILD.version;
@@ -390,7 +391,7 @@ app.get("/api/info", (req, res) =>
     : res.json({ auth: authEnabled(), authed: false }),
 );
 const TLS = await loadTls(CONFIG_DIR);
-mountAuth(app, { secure: !!TLS || process.env.LEMONSEES_SECURE_COOKIE === "1", audit });
+mountAuth(app, { secure: !!TLS || envVar("SECURE_COOKIE") === "1", audit });
 app.get("/api/audit/verify", (req, res) => res.json(verifyAudit()));
 
 // Ручна перевірка оновлень: лише за запитом аналітика, через мережеву політику (проксі, kill switch)
@@ -1174,7 +1175,7 @@ wssTerm.on("connection", async (ws, req) => {
 
 server.listen(PORT, HOST, () => {
   const url = `${TLS ? "https" : "http"}://${HOST}:${PORT}`;
-  console.log(`\n  Glinko ${VERSION} by Altumptic → ${url}\n  Хостів у конфігу: ${hosts.length}. Доступ: ${authEnabled() ? "токен (LEMONSEES_TOKEN)" : "лише локально"}. Ctrl+C — зупинити.\n`);
+  console.log(`\n  Glinko ${VERSION} by Altumptic → ${url}\n  Хостів у конфігу: ${hosts.length}. Доступ: ${authEnabled() ? "токен (GLINKO_TOKEN)" : "лише локально"}. Ctrl+C — зупинити.\n`);
   if (!NO_OPEN && process.platform === "win32" && fs.existsSync(DIST) && LOOPBACK.includes(HOST)) {
     cpExec(`start "" "${url}"`, { shell: "cmd.exe" });
   }

@@ -67,7 +67,7 @@ const login = (username, password) =>
   });
 
 const engine = spawn(process.execPath, ["server/index.js"], {
-  env: { ...process.env, SHOK_CONFIG_DIR: dir, LEMONSEES_PORT: String(PORT), SHOK_NO_OPEN: "1", LS_TEST_PASS: "" },
+  env: { ...process.env, SHOK_CONFIG_DIR: dir, GLINKO_PORT: String(PORT), SHOK_NO_OPEN: "1", LS_TEST_PASS: "" },
   stdio: ["ignore", "inherit", "inherit"],
 });
 let crashed = null;

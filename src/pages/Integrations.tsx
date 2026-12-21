@@ -38,6 +38,7 @@ const FIELD_LABEL: Record<string, string> = {
   host: "Хост",
   port: "Порт",
   protocol: "Протокол (udp / tcp / tls)",
+  cefProduct: "Назва продукту в CEF (необовʼязково, типово LemonSees)",
   routingKey: "Routing key (Events v2)",
   apiUrl: "Wazuh API (https://manager:55000)",
   user: "Користувач API",

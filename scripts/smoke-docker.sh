@@ -4,7 +4,7 @@
 set -euo pipefail
 NAME="ls-smoke-$$"; TOKEN="$(openssl rand -hex 24)"
 trap 'docker logs "$NAME" 2>&1 | tail -20; docker rm -f -v "$NAME" >/dev/null' EXIT
-docker run -d --name "$NAME" -p 127.0.0.1:5399:5199 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -e LEMONSEES_TOKEN="$TOKEN" "$1" >/dev/null
+docker run -d --name "$NAME" -p 127.0.0.1:5399:5199 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -e GLINKO_TOKEN="$TOKEN" "$1" >/dev/null
 U=http://127.0.0.1:5399
 for _ in $(seq 1 60); do curl -fs "$U/api/info" >/dev/null && break; sleep 0.5; done
 ! curl -fs "$U/api/info" | grep -q version && echo "ok   no version is shown before sign-in"

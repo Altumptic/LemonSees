@@ -87,7 +87,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `server/agent.js` | Опційний агент Glinko: легкий POSIX-sh колектор (лише читання, без root, без демонів). |
 | `server/alertlang.js` | Мова текстів, які двигун пише сам: інциденти, їхні подробиці й сповіщення в інтеграції (Slack, Telegram, пошта чергового). |
 | `server/allowlist.js` | Білий список адрес для сповіщень про підозрілі входи: окрема адреса або мережа (CIDR), IPv4 чи IPv6. |
-| `server/auth.js` | Доступ у веб-режимі. Якщо задано LEMONSEES_TOKEN — усі /api та /ws вимагають сесії. |
+| `server/auth.js` | Доступ у веб-режимі. Якщо задано GLINKO_TOKEN (або старе LEMONSEES_TOKEN) — усі /api та /ws вимагають сесії. |
 | `server/authfallback.js` | Запасний пошук підозрілих входів на JavaScript — коли Rust-ядро недоступне (немає .wasm, LEMONSEES_CORE=off, збій модуля). |
 | `server/buildinfo.js` | Версія збірки (PSB versioning §1.4–1.5): одна правда для `--version`, `/api/info` і екрана «Про програму». |
 | `server/checks.js` | Єдиний перелік перевірок стану хоста: постура, вразливості й комплаєнс беруть результати звідси, тож не можуть суперечити одне одному. |
@@ -99,6 +99,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `server/db.js` | Робота з базами даних через SSH-тунель (local port forwarding). |
 | `server/edr.js` | EDR: телеметрія кінцевої точки по SSH — процеси та механізми автозапуску (персистентності). Linux, macOS, BSD, Windows. |
 | `server/engines.js` | Реєстр рушіїв БД. family визначає, який адаптер використовує сервер: |
+| `server/env.js` | Змінні середовища: GLINKO_* — основні, LEMONSEES_* — старі імена, що працюють і далі. |
 | `server/extensions.js` | Розширення двигуна Glinko 3.1: мережа/приватність, інтеграції (у т.ч. Wazuh), агенти, власні правила. |
 | `server/facts.js` | Факти про стан безпеки хоста: один збір для постури, вразливостей і комплаєнсу. Лише читання. |
 | `server/fim.js` | FIM — контроль цілісності критичних файлів по SSH (як syscheck у Wazuh, але без агента). Linux, macOS, BSD, Windows. |
@@ -128,7 +129,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `server/suspects.js` | Автоматичні інциденти про «підозрілий вхід»: успішний вхід з адреси, яка перед тим багато разів невдало намагалась. |
 | `server/terminal.js` | Інтерактивний термінал (/ws/term): міст між WebSocket і SSH-shell. |
 | `server/threats.js` | Threat intelligence: невдалі й успішні входи на хост (sshd у journald, auth.log, unified log; RDP, SMB і OpenSSH на Windows). |
-| `server/tls.js` | HTTPS для веб-режиму: власний сертифікат (LEMONSEES_TLS_CERT / LEMONSEES_TLS_KEY) |
+| `server/tls.js` | HTTPS для веб-режиму: власний сертифікат (GLINKO_TLS_CERT / GLINKO_TLS_KEY; старі LEMONSEES_* теж діють) |
 | `server/updates.js` | Ручна перевірка оновлень (CRA Annex I 2(c): користувача можна повідомити про оновлення безпеки). |
 | `server/uptime.js` | Uptime-моніторинг сайтів/ендпоінтів. HTTP-перевірки з двигуна (fetch), |
 | `server/vault.js` | Сховище секретів: AES-256-GCM для паролів, passphrase, токенів інтеграцій у конфігу. |
@@ -203,10 +204,12 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/auth.test.js` | Авторизація веб-режиму: без сесії — 401, неправильний токен — 401, обмеження спроб — 429. |
 | `test/authfallback-nocore.test.js` | Підозрілі входи БЕЗ Rust-ядра: сповіщення не повинні від нього залежати. |
 | `test/authfallback.test.js` | JS-відповідник пошуку підозрілих входів (server/authfallback.js) мусить поводитись так само, як Rust-ядро. |
+| `test/bins.test.js` | Command names: the new Glinko names exist next to the old LemonSees ones; every bin target and launcher exists. |
 | `test/cli.test.js` |  |
 | `test/core.test.js` | Тести Rust-ядра (WASM) та його інтеграції. Якщо .wasm не зібрано (npm run build:core) — тести ядра пропускаються, |
 | `test/csp.test.js` | CSP (PSB §5.1): жодного 'unsafe-inline' ні для скриптів, ні для стилів; nonce для стилів випадковий на кожну відповідь. |
 | `test/deploy.test.js` | Web deployment: invariants of the Dockerfile, docker-compose.yml, the release workflow and docs/deploy/WEB.md, |
+| `test/env.test.js` | GLINKO_* — основні змінні середовища, LEMONSEES_* — старі імена (працюють і далі); GLINKO_* має пріоритет. |
 | `test/erase.test.js` | «Стерти всі дані» (CRA Annex I 2(m), GDPR ст. 17) і видалення старих закритих інцидентів (GDPR ст. 5(1)(e)). |
 | `test/hardening.test.js` | Регресійні тести на виправлення з аналізу CodeQL (chore/security-triage). |
 | `test/hygiene-alerts-e2e.test.js` | Наскрізно: скан → порівняння з попереднім → інциденти, з планувальником. Справжнє Rust-ядро, фейковий SSH-хост, фейковий Express. |
@@ -216,6 +219,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/hygieneextra.test.js` | SSH-гігієна: блоки Match, центри сертифікації, власні файли ключів, історія та імпорт списку очікуваних ключів. |
 | `test/i18n.test.js` | Повні мови не мають пропусків, а технічні назви, шляхи й числа лишаються такими самими в кожному перекладі. |
 | `test/integrations.test.js` | Інтеграції: Wazuh (вхідна, лише читання), ntfy і Matrix (вихідні). Усе проти локального mock-сервера (node:http/https). |
+| `test/packages.test.js` | Package-manager files (scripts/gen-packages.mjs): the Glinko identifiers sit next to the LemonSees ones, share the release files and checksu |
 | `test/platform.test.js` | Різні ОС: гарантія «лише читання» для ВСІХ скриптів, розбір виводу, чесне «невідомо». Справжні системи перевіряє scripts/validate-host.mjs. |
 | `test/redact.test.js` | Режим приватності: чиста логіка пошуку чутливих фрагментів (src/lib/redactCore.js). |
 | `test/reliability.test.js` | Надійність даних аналітика: атомарний запис, відновлення з попередньої копії, ключ сховища, повна копія; сповіщення про стан і історія. |

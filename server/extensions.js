@@ -122,7 +122,7 @@ export async function ruleCount(conn, rule) {
 
 export function mountExtensions(app, ctx) {
   // ctx: { hosts(), conns, addIncident(inc), audit(action,target,meta), saveHosts(), onAuth? }
-  // LEMONSEES_SOCKS5=host:port (Docker/Tor): проксі + kill switch задає середовище, з UI чи API це не послабити.
+  // GLINKO_SOCKS5=host:port (старе ім'я LEMONSEES_SOCKS5 теж діє) (Docker/Tor): проксі + kill switch задає середовище, з UI чи API це не послабити.
   // Некоректне значення кидає виняток: двигун не стартує без захисту, який оператор просив.
   const envProxy = parseEnvProxy();
   let network = loadNetwork();

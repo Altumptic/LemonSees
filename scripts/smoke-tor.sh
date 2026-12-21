@@ -2,7 +2,7 @@
 # Starts the strict Tor setup from the compose files and checks that the engine has no way out except the Tor container.
 # Does not need the Tor network itself: an onion address exists before Tor connects.
 set -euo pipefail
-export LEMONSEES_TOKEN; LEMONSEES_TOKEN="$(openssl rand -hex 24)"
+export GLINKO_TOKEN; GLINKO_TOKEN="$(openssl rand -hex 24)"
 C=(docker compose -p ls-tor -f docker-compose.yml -f docker-compose.tor.yml -f docker-compose.tor-strict.yml)
 trap '"${C[@]}" logs --tail 20; "${C[@]}" down -v >/dev/null 2>&1' EXIT
 "${C[@]}" up -d --build

@@ -1,14 +1,14 @@
 # Override: route Glinko through a Tor sidecar and publish the UI as a v3 onion service.
 #   docker compose -f docker-compose.yml -f docker-compose.tor.yml up -d --build
 #   docker compose -f docker-compose.yml -f docker-compose.tor.yml exec tor cat /var/lib/tor/lemonsees/hostname
-# Then put that hostname in LEMONSEES_ALLOWED_HOSTS (.env) and run the same `up -d` again.
+# Then put that hostname in GLINKO_ALLOWED_HOSTS (.env) and run the same `up -d` again.
 # Optional onion client authorization: put <name>.auth files into deploy/tor/authorized_clients/ (or point
-# LEMONSEES_ONION_CLIENTS at another directory) and restart the tor container.
+# GLINKO_ONION_CLIENTS at another directory) and restart the tor container.
 services:
   lemonsees:
     environment:
       # Seeds the proxy and the kill switch at start and locks them (server/netproxy.js, parseEnvProxy/lockNetwork).
-      LEMONSEES_SOCKS5: tor:9050
+      GLINKO_SOCKS5: tor:9050
     depends_on:
       - tor
   tor:
@@ -16,7 +16,7 @@ services:
     restart: unless-stopped
     volumes:
       - tor-data:/var/lib/tor/lemonsees
-      - ${LEMONSEES_ONION_CLIENTS:-./deploy/tor/authorized_clients}:/etc/tor/authorized_clients:ro
+      - ${GLINKO_ONION_CLIENTS:-${LEMONSEES_ONION_CLIENTS:-./deploy/tor/authorized_clients}}:/etc/tor/authorized_clients:ro
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 volumes:

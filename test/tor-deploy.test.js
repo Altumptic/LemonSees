@@ -26,11 +26,11 @@ test("compose: the Tor override seeds the proxy for the engine; the base file ne
   const base = read("docker-compose.yml");
   const tor = read("docker-compose.tor.yml");
   const strict = read("docker-compose.tor-strict.yml");
-  assert.match(base, /LEMONSEES_SOCKS5: \$\{LEMONSEES_SOCKS5:-\}/);
+  assert.match(base, /GLINKO_SOCKS5: \$\{GLINKO_SOCKS5:-\$\{LEMONSEES_SOCKS5:-\}\}/);
   assert.match(base, /127\.0\.0\.1:5199:5199/);
   assert.ok(!/9050/.test(active(base).join("\n")), "SOCKS port is not mentioned (and so not published) in the base file");
-  assert.match(tor, /LEMONSEES_SOCKS5: tor:9050/);
-  assert.match(tor, /authorized_clients\}:\/etc\/tor\/authorized_clients:ro/);
+  assert.match(tor, /GLINKO_SOCKS5: tor:9050/);
+  assert.match(tor, /authorized_clients\}+:\/etc\/tor\/authorized_clients:ro/);
   assert.ok(!/^\s*ports:/m.test(tor), "the Tor override publishes nothing");
   assert.match(strict, /internal: true/);
   assert.match(strict, /ports: !reset \[\]/);

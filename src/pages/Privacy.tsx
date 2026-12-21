@@ -168,7 +168,7 @@ export default function PrivacyPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               {net.lockedByEnv && (
                 <p className="rounded-2xl border border-[var(--hairline)] p-4 text-[13.5px] leading-snug text-muted-foreground sm:col-span-2">
-                  {t("Маршрут задано змінною середовища LEMONSEES_SOCKS5: проксі, kill switch і маршрут SSH та запитів заблоковані.")}
+                  {t("Маршрут задано змінною середовища GLINKO_SOCKS5: проксі, kill switch і маршрут SSH та запитів заблоковані.")}
                 </p>
               )}
               <Toggle disabled={net.lockedByEnv} on={net.killSwitch} onChange={() => toggle("killSwitch")} label={t("Kill switch")} desc={t("Якщо проксі недоступний — не підключатися напряму.")} />
@@ -271,7 +271,7 @@ export default function PrivacyPage() {
           <div className="grid gap-4 md:grid-cols-3">
             <Info icon={Lock} title={t("Секрети на диску")} text={t("Паролі SSH, passphrase, паролі БД, проксі та токени інтеграцій шифруються AES-256-GCM. Ключ")} strong={sec ? keySourceLabel(sec.vault.keySource, t) : "…"} />
             <Info icon={ServerCog} title={t("Тунелі до серверів")} text={t("SSH з сучасними алгоритмами; бази даних — лише через SSH-тунель, порти БД назовні не відкриваються.")} strong={net?.hardenedCrypto ? "chacha20 / AES-GCM" : t("сумісний режим")} />
-            <Info icon={ShieldCheck} title={t("Веб-доступ")} text={t("HTTPS через LEMONSEES_TLS=self або власний сертифікат, вхід за токеном, HttpOnly-сесії, HSTS.")} strong={sec?.tls ? "HTTPS" : t("локально (HTTP)")} />
+            <Info icon={ShieldCheck} title={t("Веб-доступ")} text={t("HTTPS через GLINKO_TLS=self або власний сертифікат, вхід за токеном, HttpOnly-сесії, HSTS.")} strong={sec?.tls ? "HTTPS" : t("локально (HTTP)")} />
           </div>
         </Panel>
       </div>

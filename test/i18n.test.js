@@ -9,7 +9,7 @@ function dict(name) {
   return (0, eval)(`(${src.slice(start, src.indexOf("\n};", start) + 2)})`);
 }
 const EN = dict("EN");
-const tokens = (s) => [...new Set((s.match(/https?:\/\/[^\s,)]+|LEMONSEES_\w+|(?<![\w/])~?\/[a-z][\w./*-]+|\b(?:PermitRootLogin|PasswordAuthentication|AuthorizedKeysCommand|ProxyJump|authorized_keys)\b|\b\d{2,}\b/g) || []).map((t) => t.replace(/[.,]$/, "")))];
+const tokens = (s) => [...new Set((s.match(/https?:\/\/[^\s,)]+|(?:GLINKO|LEMONSEES)_\w+|(?<![\w/])~?\/[a-z][\w./*-]+|\b(?:PermitRootLogin|PasswordAuthentication|AuthorizedKeysCommand|ProxyJump|authorized_keys)\b|\b\d{2,}\b/g) || []).map((t) => t.replace(/[.,]$/, "")))];
 
 for (const lang of ["PL", "DE", "FR"])
   test(`${lang}: every English string has a translation, with the same names, paths and numbers`, () => {

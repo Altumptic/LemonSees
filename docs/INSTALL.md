@@ -115,10 +115,10 @@ The files live in this repository and take their checksums from the release. CI 
 
 | Manager | Command |
 |---|---|
-| Homebrew (macOS) | `brew tap altumptic/lemonsees https://github.com/Altumptic/Glinko`, then `brew install --cask lemonsees@beta` |
-| Arch Linux | `makepkg -si` in [`packaging/aur`](../packaging/aur) |
-| Scoop (Windows) | `scoop install https://raw.githubusercontent.com/Altumptic/LemonSees/main/packaging/scoop/lemonsees-beta.json` |
-| winget (Windows) | Not yet in Microsoft's repository. A manifest is in [`packaging/winget`](../packaging/winget); CI validates it and checks the download, not the installation |
+| Homebrew (macOS) | `brew tap altumptic/lemonsees https://github.com/Altumptic/Glinko`, then `brew install --cask glinko@beta` (the old `lemonsees@beta` still works) |
+| Arch Linux | `makepkg -si` in [`packaging/aur/glinko-bin`](../packaging/aur/glinko-bin) (the old `lemonsees-bin` in [`packaging/aur`](../packaging/aur) still works) |
+| Scoop (Windows) | `scoop install https://raw.githubusercontent.com/Altumptic/Glinko/main/packaging/scoop/glinko-beta.json` (the old `lemonsees-beta.json` still works) |
+| winget (Windows) | Not yet in Microsoft's repository. Manifests (`Altumptic.Glinko.Beta`, and the old `Altumptic.LemonSees.Beta`) are in [`packaging/winget`](../packaging/winget); CI validates it and checks the download, not the installation |
 
 They install the same files as above, without an operating-system signature. The checksum shows that the file belongs to the release;
 section 1 shows who built it.
@@ -139,7 +139,7 @@ Web mode and Docker stop the engine instead of restarting.
 |---|---|
 | Windows installer | Settings, Apps, Glinko, Uninstall |
 | Windows portable / zip | Delete the exe or folder, and the `LemonSees-data/` folder next to it |
-| macOS | Drag Glinko from Applications to the Trash (or `brew uninstall --cask lemonsees@beta`) |
+| macOS | Drag Glinko from Applications to the Trash (or `brew uninstall --cask glinko@beta`, or `lemonsees@beta` if you installed that) |
 | Linux AppImage / tar.gz | Delete the file or folder, and `LemonSees-data/` if you created it |
 | Linux deb | `sudo apt remove lemonsees` |
 | Docker | `docker rm -f lemonsees` and, to drop the data, `docker volume rm lemonsees-data` |

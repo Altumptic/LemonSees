@@ -214,6 +214,8 @@
     "node": ">=22.12"
   },
   "bin": {
+    "glinko": "server/lemonsees.js",
+    "glinko-check": "server/cli.js",
     "lemonsees": "server/lemonsees.js",
     "lemonsees-check": "server/cli.js"
   }

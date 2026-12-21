@@ -23,7 +23,29 @@ Visible names, the mark, the icons, the README, the documentation and the verifi
 pull request description. The data, settings, environment variables, command names and release file names are unchanged, so an
 installed copy keeps working and keeps its data.
 
-## Decisions needed (nothing below was changed)
+## Decisions (approved on 2026-12-21: all recommendations)
+
+Status per item. "Done" means in this change; the old name keeps working in every case.
+
+| # | Decision | Status |
+|---|---|---|
+| 1 | `GLINKO_*` primary, `LEMONSEES_*` fallback, `GLINKO_*` wins | Done (`server/env.js`, tests, docs, Compose; Dockerfile `ENV` lines keep the old names so a user's `GLINKO_*` still overrides) |
+| 2 | `glinko`, `glinko-check`, `glinko.sh`, `Glinko.bat` added | Done. The CLI help text still shows only the old command names (not changed) |
+| 3 | Data folders | Unchanged, as recommended (old folders are read and written; nothing new introduced) |
+| 4 | `productName`, `appId`, `executableName` | Unchanged (option A) |
+| 5 | Release file names | Unchanged |
+| 6 | Docker image `ghcr.io/altumptic/glinko` as a second name | **Not done:** the image is pushed only by `release.yml`, which the brief puts off limits. Docs say the new name arrives with the first release built after the rename. Needs your OK to edit `release.yml` |
+| 7 | Update feed to `Altumptic/Glinko`, user-agents | Done (page check still accepts both names) |
+| 8 | Signing and verification | Unchanged, as recommended |
+| 9 | New package ids next to the old | Done in the repository: `Casks/glinko@beta.rb`, `packaging/scoop/glinko-beta.json`, `packaging/aur/glinko-bin`, `packaging/winget/Altumptic.Glinko.Beta`, `packages.yml` checks them. winget is still not submitted. The external tap repository is **not** edited (proposal below) |
+| 10 | CEF product name configurable, default `LemonSees` | Done (syslog field `cefProduct`; 1-40 characters of `A-Za-z0-9 ._-`, otherwise the default) |
+| 11 | `glinko_rules` accepted | Done. Exports still write `lemonsees_rules` so older installs can import them |
+| 12 | `lemonsees-mon` and unit names | Nothing in this repository; unchanged |
+| 13 | `LICENSE` copyright line | Still open: legal wording is yours. `Cargo.toml`/Docker source label stay with item 6 |
+
+The text below is the original analysis, kept for the reasoning.
+
+## Decisions needed (original analysis)
 
 Each item has what it is, what would break, a recommendation and a compatible migration. Reply with the item numbers you approve.
 

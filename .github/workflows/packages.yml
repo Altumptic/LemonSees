@@ -50,6 +50,11 @@ jobs:
             V=$(. ./PKGBUILD; echo "$_version")
             cd /home/u/run && sudo -u u xvfb-run -a dbus-run-session -- node scripts/smoke-desktop.mjs aur "$V" /home/u/.config/lemonsees/config lemonsees
             pacman -R --noconfirm lemonsees-bin
+            # The Glinko package: same release files, new package name; it replaces lemonsees-bin, so the old one is removed first
+            cd /home/u/pkg/glinko-bin && sudo -u u makepkg -si --noconfirm
+            V=$(. ./PKGBUILD; echo "$_version")
+            cd /home/u/run && sudo -u u xvfb-run -a dbus-run-session -- node scripts/smoke-desktop.mjs aur-glinko "$V" /home/u/.config/lemonsees/config lemonsees
+            pacman -R --noconfirm glinko-bin
           '
 
   scoop:

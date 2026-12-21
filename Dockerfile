@@ -2,7 +2,7 @@
 #
 #   docker build -t lemonsees .
 #   docker run -d --init --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
-#     -p 127.0.0.1:5199:5199 -e LEMONSEES_TOKEN="$(openssl rand -hex 24)" -v lemonsees-data:/data lemonsees
+#     -p 127.0.0.1:5199:5199 -e GLINKO_TOKEN="$(openssl rand -hex 24)" -v lemonsees-data:/data lemonsees
 #
 # Full guide (reverse proxy with TLS, backups, upgrade): docs/deploy/WEB.md
 # Base images are pinned by digest; Dependabot proposes new ones.
@@ -39,7 +39,9 @@ LABEL org.opencontainers.image.title="Glinko" \
       org.opencontainers.image.documentation="https://github.com/Altumptic/LemonSees/blob/main/docs/deploy/WEB.md" \
       org.opencontainers.image.licenses="MIT"
 WORKDIR /app
-# No secrets here: LEMONSEES_TOKEN and LEMONSEES_MASTER_KEY are passed at run time.
+# No secrets here: GLINKO_TOKEN and GLINKO_MASTER_KEY (old LEMONSEES_* names still work) are passed at run time.
+# These two stay under the old prefix on purpose: GLINKO_HOST / GLINKO_PORT given by the user win over them,
+# while a user's old LEMONSEES_PORT still overrides the default here.
 ENV NODE_ENV=production \
     LEMONSEES_HOST=0.0.0.0 \
     LEMONSEES_PORT=5199 \

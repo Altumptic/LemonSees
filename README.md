@@ -7,7 +7,7 @@
 
 # Glinko
 
-*Formerly LemonSees (and, before 2.0.0, SHOK). Renamed on 21 December 2026. Data folders, environment variables (`LEMONSEES_*`), command names and release file names keep their `lemonsees` names for now, so existing installs keep working.*
+*Formerly LemonSees (and, before 2.0.0, SHOK). Renamed on 21 December 2026. Data folders, command names and release file names keep their `lemonsees` names for now, so existing installs keep working. Environment variables are now `GLINKO_*`; the old `LEMONSEES_*` names still work.*
 
 **A calm, agentless SOC console for Linux, Windows, macOS and BSD servers — by [Altumptic](https://altumptic.com)**
 
@@ -149,9 +149,9 @@ FIM drift, Wazuh data and agents — all generated locally; demo IPs come from d
 | **Linux** | `LemonSees-<v>-x86_64.AppImage`, `.deb` or `.tar.gz` | On Ubuntu 24.04 and later prefer the `.deb`: it sets up the browser sandbox, while the AppImage has to start without it there. AppImage: `chmod +x` and run; create `LemonSees-data/` next to it for fully portable mode. Archive: first `sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox`. |
 | **Web** | `LemonSees-<v>-web.tar.gz` or `git clone` | Node.js 22.12+: `npm ci && npm run build && npm start` → <http://127.0.0.1:5199> |
 | **Docker** | `docker build -t lemonsees .` | See below. Releases also publish `ghcr.io/altumptic/lemonsees:<v>`, which is not open to everyone yet. |
-| **Homebrew** (macOS) | `brew tap altumptic/lemonsees https://github.com/Altumptic/Glinko` and `brew install --cask lemonsees@beta` | The cask lives in this repository. Pre-releases only, until 3.8.0 is stable. |
-| **Scoop** (Windows) | `scoop install https://raw.githubusercontent.com/Altumptic/LemonSees/main/packaging/scoop/lemonsees-beta.json` | Pre-releases only, until 3.8.0 is stable. |
-| **Arch Linux** | `makepkg -si` in [`packaging/aur`](packaging/aur) | Not in the AUR yet. |
+| **Homebrew** (macOS) | `brew tap altumptic/lemonsees https://github.com/Altumptic/Glinko` and `brew install --cask glinko@beta` | The cask lives in this repository. The old name `lemonsees@beta` still works. Pre-releases only, until 3.8.0 is stable. |
+| **Scoop** (Windows) | `scoop install https://raw.githubusercontent.com/Altumptic/Glinko/main/packaging/scoop/glinko-beta.json` | The old `lemonsees-beta.json` still works. Pre-releases only, until 3.8.0 is stable. |
+| **Arch Linux** | `makepkg -si` in [`packaging/aur/glinko-bin`](packaging/aur/glinko-bin) | Not in the AUR yet. The old `lemonsees-bin` in [`packaging/aur`](packaging/aur) still works; `glinko-bin` replaces it. |
 
 Every release ships `SHA256SUMS`, a Sigstore signature, GitHub build provenance and an SBOM — see
 [docs/security/VERIFY.md](docs/security/VERIFY.md).
@@ -161,10 +161,10 @@ Every release ships `SHA256SUMS`, a Sigstore signature, GitHub build provenance 
 Glinko refuses to listen on a public interface without an access token:
 
 ```bash
-LEMONSEES_HOST=0.0.0.0 \
-LEMONSEES_TOKEN="$(openssl rand -hex 24)" \
-LEMONSEES_MASTER_KEY="a long passphrase for the secret vault" \
-LEMONSEES_TLS=self \
+GLINKO_HOST=0.0.0.0 \
+GLINKO_TOKEN="$(openssl rand -hex 24)" \
+GLINKO_MASTER_KEY="a long passphrase for the secret vault" \
+GLINKO_TLS=self \
 npm start
 ```
 
@@ -173,7 +173,7 @@ npm start
 With Compose (see the comments at the top of `docker-compose.yml`; the port is published on `127.0.0.1` only):
 
 ```bash
-echo "LEMONSEES_TOKEN=$(openssl rand -hex 24)" > .env
+echo "GLINKO_TOKEN=$(openssl rand -hex 24)" > .env
 docker compose up -d                 # http://127.0.0.1:5199
 docker compose -f docker-compose.yml -f docker-compose.tor.yml up -d --build   # through Tor, with an onion service (docs/security/TOR.md)
 ```
@@ -183,22 +183,24 @@ Or with plain Docker:
 ```bash
 docker build -t lemonsees .
 docker run -d --name lemonsees --init -p 127.0.0.1:5199:5199 \
-  -e LEMONSEES_TOKEN="$(openssl rand -hex 24)" \
-  -e LEMONSEES_MASTER_KEY="a long passphrase" \
-  -e LEMONSEES_TLS=self \
+  -e GLINKO_TOKEN="$(openssl rand -hex 24)" \
+  -e GLINKO_MASTER_KEY="a long passphrase" \
+  -e GLINKO_TLS=self \
   -v lemonsees-data:/data lemonsees
 ```
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `LEMONSEES_HOST` | `127.0.0.1` | Bind address. Non-loopback requires a token. |
-| `LEMONSEES_PORT` | `5199` | HTTP(S) / WebSocket port |
-| `LEMONSEES_TOKEN` | — | Access token for the web UI and API |
-| `LEMONSEES_ALLOWED_HOSTS` | — | Comma-separated host names accepted in web mode (DNS-rebinding defence) |
-| `LEMONSEES_TLS` | — | `self` → HTTPS with an auto-generated self-signed certificate |
-| `LEMONSEES_TLS_CERT` / `LEMONSEES_TLS_KEY` | — | Your own certificate and key |
-| `LEMONSEES_MASTER_KEY` | — | Passphrase for the secret vault (recommended on servers) |
-| `LEMONSEES_SECURE_COOKIE` | — | `1` behind a TLS-terminating reverse proxy |
+| `GLINKO_HOST` | `127.0.0.1` | Bind address. Non-loopback requires a token. |
+| `GLINKO_PORT` | `5199` | HTTP(S) / WebSocket port |
+| `GLINKO_TOKEN` | — | Access token for the web UI and API |
+| `GLINKO_ALLOWED_HOSTS` | — | Comma-separated host names accepted in web mode (DNS-rebinding defence) |
+| `GLINKO_TLS` | — | `self` → HTTPS with an auto-generated self-signed certificate |
+| `GLINKO_TLS_CERT` / `GLINKO_TLS_KEY` | — | Your own certificate and key |
+| `GLINKO_MASTER_KEY` | — | Passphrase for the secret vault (recommended on servers) |
+| `GLINKO_SECURE_COOKIE` | — | `1` behind a TLS-terminating reverse proxy |
+
+The old `LEMONSEES_*` names still work as aliases (for example `LEMONSEES_TOKEN`); when both are set, `GLINKO_*` wins. An empty value counts as unset.
 | `SHOK_CONFIG_DIR` | `./config` | Data directory |
 
 Production setup (reverse proxy with TLS, backups, upgrade and rollback, systemd): [docs/deploy/WEB.md](docs/deploy/WEB.md). Never publish port 5199 to the internet directly.
@@ -253,7 +255,7 @@ npm run server      # engine on :5199
 npm run dev         # UI on :5198 (proxies /api and /ws)
 npm test            # security tests: fail-closed, crypto, authZ, input parsing
 npm run typecheck
-npm run check -- all --fail-on high   # headless SSH-hygiene check of a running engine for cron/CI (LEMONSEES_TOKEN from the environment)
+npm run check -- all --fail-on high   # headless SSH-hygiene check of a running engine for cron/CI (GLINKO_TOKEN from the environment)
 npm run dist:win    # installer + portable .exe + zip
 npm run dist:linux  # AppImage + deb + tar.gz
 npm run dist:mac    # dmg + zip (x64 + arm64; run on macOS)

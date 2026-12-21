@@ -44,3 +44,12 @@ test("after the 2026-12-21 rename GitHub returns release links under Altumptic/G
     assert.equal(pickUpdate([glinko("v9.9.9", { html_url: bad })], "3.9.0", "rc").latest, null, bad);
   }
 });
+
+test("update check uses the Glinko repository API; release pages of both repository names are accepted", async () => {
+  const { RELEASES_API } = await import("../server/updates.js");
+  assert.equal(RELEASES_API, "https://api.github.com/repos/Altumptic/Glinko/releases?per_page=20");
+  const r = (repo) => ({ tag_name: "v9.9.9", prerelease: false, draft: false, html_url: `https://github.com/Altumptic/${repo}/releases/tag/v9.9.9` });
+  assert.equal(pickUpdate([r("Glinko")], "1.0.0", "stable").latest.version, "9.9.9");
+  assert.equal(pickUpdate([r("LemonSees")], "1.0.0", "stable").latest.version, "9.9.9");
+  assert.equal(pickUpdate([r("Evil")], "1.0.0", "stable").latest, null);
+});
