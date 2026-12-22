@@ -453,13 +453,9 @@ export default function SettingsPage() {
   );
 }
 
-function Title({ icon: Icon, children }: { icon: typeof Info; children: ReactNode }) {
-  return (
-    <span className="flex items-center gap-2.5">
-      <Icon className="h-[18px] w-[18px] text-[var(--primary)]" />
-      {children}
-    </span>
-  );
+// The heading carries no decorative icon (Glinko design: an icon only where it says something); `icon` is kept so call sites stay short.
+function Title({ children }: { icon?: typeof Info; children: ReactNode }) {
+  return <span>{children}</span>;
 }
 
 const Chip = ({ children }: { children: ReactNode }) => <span className="rounded-full border border-[var(--hairline-strong)] px-2.5 py-0.5">{children}</span>;

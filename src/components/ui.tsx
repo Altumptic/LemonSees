@@ -23,17 +23,17 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={`glass min-w-0 rounded-2xl ${className}`}>
+    <section className={`min-w-0 rounded-[var(--r-card)] border border-[var(--hairline)] bg-[var(--surface)] shadow-[var(--shadow-card)] ${className}`}>
       {(title || eyebrow || action) && (
-        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--hairline)] px-6 py-4">
+        <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-4">
           <div className="min-w-0">
-            {eyebrow && <div className="eyebrow mb-0.5">{eyebrow}</div>}
-            {title && <h2 className="text-[16.5px] font-semibold tracking-tight">{title}</h2>}
+            {title && <h2 className="text-[15px] font-semibold leading-snug text-[var(--fg-display)]">{title}</h2>}
+            {eyebrow && <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">{eyebrow}</p>}
           </div>
           {action}
         </header>
       )}
-      <div className="p-6">{children}</div>
+      <div className="px-5 pb-5 pt-3">{children}</div>
     </section>
   );
 }
@@ -50,11 +50,11 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-5">
-      <div className="max-w-3xl">
-        <div className="eyebrow mb-2 text-[var(--primary)]">{eyebrow}</div>
-        <h1 className="serif text-[30px] font-semibold leading-[1.15] tracking-[-0.01em] md:text-[32px]">{title}</h1>
-        {lede && <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-muted-foreground">{lede}</p>}
+    <div className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+      <div className="min-w-0 max-w-3xl">
+        <div className="mb-1 text-[12.5px] text-muted-foreground">{eyebrow}</div>
+        <h1 className="text-[30px] font-semibold leading-[1.15] tracking-[-0.01em] text-[var(--fg-display)]">{title}</h1>
+        {lede && <p className="mt-1.5 max-w-2xl text-[14px] leading-snug text-muted-foreground">{lede}</p>}
         <SectionNav />
       </div>
       {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}
@@ -304,24 +304,14 @@ export function Kpi({
     <div
       onClick={onClick}
       role={onClick ? "button" : undefined}
-      className={`glass @container relative min-w-0 overflow-hidden rounded-2xl p-4 transition-colors hover:border-[var(--hairline-strong)] sm:p-6 ${onClick ? "cursor-pointer" : ""}`}
+      className={`@container relative min-w-0 overflow-hidden rounded-[var(--r-card)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] transition-colors hover:border-[var(--hairline-strong)] ${onClick ? "cursor-pointer" : ""}`}
     >
-      <div className="flex items-center justify-between gap-3">
-        <span className="eyebrow flex min-w-0 items-center gap-2">
-          {tone !== "neutral" && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: c }} />}
-          {label}
-        </span>
-        {Icon && (
-          <span
-            className="hidden h-8 w-8 shrink-0 place-items-center rounded-lg @min-[150px]:grid"
-            style={{ background: tone === "neutral" ? "var(--surface-raised)" : `color-mix(in oklab, ${c} 11%, transparent)` }}
-          >
-            <Icon className="h-4 w-4" style={{ color: tone === "neutral" ? "var(--muted-foreground)" : c }} />
-          </span>
-        )}
+      <div className="flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground">
+        {tone !== "neutral" && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: c }} aria-hidden />}
+        <span className="min-w-0">{label}</span>
       </div>
-      <div className={`doto mt-3 ${typeof value === "string" && /^\p{L}{5,}/u.test(value) ? "text-[28px]" : "text-[40px]"} leading-none text-[var(--fg-display)]`}>{value}</div>
-      {sub && <div className="mt-2.5 text-[13px] text-muted-foreground">{sub}</div>}
+      <div className={`mt-1.5 font-semibold leading-none tracking-[-0.015em] tabular-nums text-[var(--fg-display)] ${typeof value === "string" && /^\p{L}{5,}/u.test(value) ? "text-[22px]" : "text-[28px]"}`}>{value}</div>
+      {sub && <div className="mt-2 text-[12.5px] leading-snug text-muted-foreground">{sub}</div>}
       {trend && trend.length > 1 && (
         <div className="mt-3 -mb-1">
           <MiniTrend data={trend} color={tone === "neutral" ? "var(--c2)" : c} />
@@ -443,16 +433,9 @@ export function SectionHeader({
 }) {
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div className="flex items-center gap-3">
-        {Icon && (
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--accent-subtle)]">
-            <Icon className="h-4.5 w-4.5 text-[var(--primary)]" />
-          </span>
-        )}
-        <div>
-          <div className="text-[17px] font-semibold tracking-tight text-[var(--fg-display)]">{title}</div>
-          {sub && <div className="text-[13px] text-muted-foreground">{sub}</div>}
-        </div>
+      <div>
+        <div className="text-[15px] font-semibold leading-snug text-[var(--fg-display)]">{title}</div>
+        {sub && <div className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">{sub}</div>}
       </div>
       {right}
     </div>

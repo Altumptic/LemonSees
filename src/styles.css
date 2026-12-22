@@ -86,6 +86,8 @@
   --sev-info-bg: #e8ecf3;
   --sev-info-fg: #3f4f73;
   --sev-high: #a04a1a; /* лінія/точка «високої» на графіках і смужках (не для тексту) */
+  --sev-high-fill: #d9884f; /* заливка «високої» у стовпчиках і секторах (не для тексту) */
+  --sev-med-fill: #c9b79f; /* заливка «середньої» у стовпчиках і секторах (не для тексту) */
 
   /* Тривожна смуга, вибраний рядок таблиці */
   --alert-crit-bg: #fbe9e2;
@@ -181,6 +183,8 @@
   --sev-info-bg: #2a3243;
   --sev-info-fg: #c1cce3;
   --sev-high: #e08a4f;
+  --sev-high-fill: #e0955f;
+  --sev-med-fill: #8a7b68;
 
   --alert-crit-bg: #3a221b;
   --alert-crit-border: #5a3328;

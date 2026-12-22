@@ -25,7 +25,7 @@ test("the desktop build switches off what would let others run code inside Glink
 });
 
 test("the release workflow pushes and attests the image under both names, from one build, and keeps the old name first", () => {
-  const rel = fs.readFileSync(new URL("release.yml", dir), "utf8");
+  const rel = fs.readFileSync(new URL("release.yml", dir), "utf8").replace(/\r\n/g, "\n"); // a Windows checkout may turn the line ends into CRLF
   assert.match(rel, /IMAGE: ghcr\.io\/altumptic\/lemonsees\n/);
   assert.match(rel, /IMAGE_GLINKO: ghcr\.io\/altumptic\/glinko\n/);
   assert.equal((rel.match(/docker build /g) || []).length, 1, "one build only: both names must carry the same digest");

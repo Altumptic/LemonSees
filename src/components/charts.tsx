@@ -7,9 +7,9 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "reac
 export const SERIES = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)", "var(--c6)"];
 
 export const SEV_COLOR: Record<string, string> = {
-  critical: "var(--danger)",
-  high: "var(--sev-high)",
-  medium: "var(--warning)",
+  critical: "var(--sev-critical)",
+  high: "var(--sev-high-fill)",
+  medium: "var(--sev-med-fill)",
   low: "var(--info)",
   info: "var(--text-disabled)",
 };

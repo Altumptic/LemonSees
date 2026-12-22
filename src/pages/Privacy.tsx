@@ -311,12 +311,9 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Title({ icon: Icon, children }: { icon: typeof Lock; children: ReactNode }) {
-  return (
-    <span className="flex items-center gap-2.5">
-      <Icon className="h-[18px] w-[18px] text-[var(--primary)]" /> {children}
-    </span>
-  );
+// The heading carries no decorative icon (Glinko design: an icon only where it says something); `icon` is kept so call sites stay short.
+function Title({ children }: { icon?: typeof Lock; children: ReactNode }) {
+  return <span>{children}</span>;
 }
 
 function Info({ icon: Icon, title, text, strong }: { icon: typeof Lock; title: string; text: string; strong: string }) {
