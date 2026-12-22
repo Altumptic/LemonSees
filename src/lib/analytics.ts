@@ -1,4 +1,5 @@
 // SOC-аналітика поверх інцидентів і аудиту: тренди, розподіли, MITRE ATT&CK, MTTR.
+import { avgReaction } from "./overviewCore.js";
 import type { AuditEvent, Incident } from "./types";
 
 export const SEVERITIES: Incident["severity"][] = ["critical", "high", "medium", "low", "info"];
@@ -61,12 +62,11 @@ export function countBy<T>(items: T[], key: (x: T) => string): { key: string; co
   return [...map.entries()].map(([k, count]) => ({ key: k, count })).sort((a, b) => b.count - a.count);
 }
 
-/** Середній час до закриття (год) і до першої реакції (хв) за таймлайном. */
+/** Середній час до закриття (год) і до першої реакції людини (хв, null — реакцій не було). Те саме правило, що й на огляді: записи двигуна не рахуються. */
 export function responseTimes(items: Incident[]) {
   const closed = items.filter((i) => i.status === "closed" || i.status === "mitigated");
   const mttr = closed.length ? closed.reduce((a, i) => a + Math.max(0, i.updatedAt - i.createdAt), 0) / closed.length / 3600000 : 0;
-  const acked = items.filter((i) => i.timeline.length > 1);
-  const mtta = acked.length ? acked.reduce((a, i) => a + Math.max(0, i.timeline[1].at - i.createdAt), 0) / acked.length / 60000 : 0;
+  const mtta = avgReaction(items, -Infinity, Infinity).value;
   return { mttrHours: mttr, mttaMinutes: mtta, closedCount: closed.length };
 }
 
@@ -92,7 +92,9 @@ export type Technique = { id: string; name: string; tactic: string };
 
 // Ключові слова категорії/назви інциденту → техніка ATT&CK
 const RULES: { re: RegExp; t: Technique }[] = [
-  { re: /brute|брутфорс|password spray|failed login/i, t: { id: "T1110", name: "Brute Force", tactic: "TA0006" } },
+  // Події, які двигун описує сам (suspects.js, hygienealerts.js): точна техніка, раніше за загальні слова нижче
+  { re: /ssh key|ssh-ключ|ssh certificate authority|центр сертифікації ssh/i, t: { id: "T1098", name: "Account Manipulation", tactic: "TA0003" } },
+  { re: /brute|брутфорс|password spray|failed login|suspicious sign-in|підозрілий вхід/i, t: { id: "T1110", name: "Brute Force", tactic: "TA0006" } },
   { re: /credential|облік|dump|shadow/i, t: { id: "T1003", name: "OS Credential Dumping", tactic: "TA0006" } },
   { re: /scan|recon|розвід|nmap/i, t: { id: "T1595", name: "Active Scanning", tactic: "TA0043" } },
   { re: /exposure|expos|public|відкрит|порт/i, t: { id: "T1190", name: "Exploit Public-Facing Application", tactic: "TA0001" } },

@@ -238,3 +238,8 @@ for (const [theme, t] of Object.entries(THEMES))
     }
     assert.deepEqual(bad, []);
   });
+
+test("regionName never throws: an unknown code from the engine must not take the page down", () => {
+  for (const cc of ["??", "", "ZZZ", "1"]) assert.equal(typeof M.regionName(cc, "en", "??"), "string");
+  assert.equal(M.regionName("DE", "en"), "Germany");
+});

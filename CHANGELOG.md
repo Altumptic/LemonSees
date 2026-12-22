@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+Found by using Glinko on three real servers and attacking them ([docs/VALIDATION.md](docs/VALIDATION.md)).
+
+### Fixed
+- **The whole window went white after the first real attack** when geo-IP was off, which is the default. In 3.9.0-rc.4 this affects
+  the Overview page. A page that fails now shows a message, and the rest of the program keeps working.
+- **File integrity incidents named files that had not changed.** Files that never existed on the server were listed too, and that also
+  raised the severity. An incident now lists only what differs from the baseline.
+- A file in a folder that the account may not open (such as `/root/.ssh/authorized_keys`) was shown as missing. It is now unknown.
+- The interface starts in the language of the browser or system, or in English. Before, everyone started in Ukrainian, and the
+  engine wrote incidents in Ukrainian even when the interface was in another language.
+- MITRE ATT&CK: a suspicious sign-in is now T1110 (Brute Force), a new SSH key T1098 (Account Manipulation).
+- Mean time to acknowledge no longer counts entries that the engine writes itself; without a human reaction it is "—".
+- Numbers use one format, that of the interface language. Labels of the hardening chart are no longer cut off.
+- **The commands to verify a release** name the right repository for 3.9.0-rc.4 and later. With the old name they fail.
+
+### Added
+- [A guide to the first hour](docs/GUIDE.md), with pictures from a real run.
+- `npm run lab up | attack | down`: three test servers in Docker that you can attack safely.
+
 ## v3.9.0-rc.4 — 2026-12-22 (release candidate)
 
 Pre-release: it becomes 3.9.0 after at least 7 days in public if no problem is found. The stable version is 3.7.0.

@@ -50,7 +50,7 @@ export function cleanFimPaths(list) {
   return out;
 }
 
-/** `U|` — не вдалося навіть перевірити, чи є файл (закрита тека): це не «файлу немає». */
+/** `U|` — не вдалося навіть перевірити, чи є файл (закрита тека на будь-якому рівні шляху, як /root для /root/.ssh/…): це не «файлу немає». */
 export function unixFimScript(os, extra = []) {
   const files = [...new Set([...FIM_PATHS[os], ...extra.filter((p) => p.startsWith("/"))])].map(q).join(" ");
   const dirs = FIM_DIRS[os].map(q).join(" ");
@@ -65,6 +65,7 @@ export function unixFimScript(os, extra = []) {
     printf 'F|%s|%s|%s\\n' "$f" "\${h:-?}" "$($S ${stat} "$f" 2>/dev/null)"
   else
     d=$(dirname "$f")
+    while ! [ -d "$d" ] && [ "$d" != / ]; do d=$(dirname "$d"); done
     if [ -z "$S" ] && [ -d "$d" ] && ! [ -x "$d" ]; then printf 'U|%s\\n' "$f"; else printf 'M|%s\\n' "$f"; fi
   fi
 }
@@ -133,6 +134,12 @@ export function diffFim(scan, baseline) {
   const current = unreadable.size ? [...scan, ...(baseline?.files ?? []).filter((f) => unreadable.has(f.path) && !scan.some((x) => x.path === f.path)).map((f) => ({ ...f, sha256: f.missing ? "" : "?" }))] : [...scan];
   const r = diffFiles(current, baseline);
   return { ...r, unreadable: [...unreadable] };
+}
+
+/** Файли, які справді змінилися (рівно `changed`). Файл, якого не було й у базовій лінії, у звіті теж «missing», але зміною не є. */
+export function changedFiles(report, baseline) {
+  const existed = new Set((baseline?.files ?? []).filter((f) => !f.missing).map((f) => f.path));
+  return report.files.filter((f) => f.status === "modified" || f.status === "added" || (f.status === "missing" && existed.has(f.path)));
 }
 
 function diffFiles(current, baseline) {

@@ -92,7 +92,7 @@ export default function AnalyticsPage() {
           <Kpi label={t("Тривоги")} value={inRange.length} icon={Siren} tone="info" trend={byDay.map((d) => d.values.reduce((a, b) => a + b, 0))} />
           <Kpi label={t("Критичні/високі")} value={`${critShare}%`} icon={Flame} tone={critShare > 30 ? "critical" : "warning"} />
           <Kpi label={t("Події журналу")} value={auditRange.length} icon={Activity} tone="neutral" trend={ev.data} />
-          <Kpi label="MTTA" value={rt.mttaMinutes ? `${Math.round(rt.mttaMinutes)} ${t("хв")}` : "—"} sub={t("до першої реакції")} icon={Clock3} tone="neutral" />
+          <Kpi label="MTTA" value={rt.mttaMinutes != null ? `${Math.round(rt.mttaMinutes)} ${t("хв")}` : "—"} sub={t("до першої реакції")} icon={Clock3} tone="neutral" />
           <Kpi label="MTTR" value={rt.mttrHours ? `${rt.mttrHours.toFixed(1)} ${t("год")}` : "—"} sub={t("до стримування")} icon={Timer} tone="neutral" />
           <Kpi label={t("Хостів уражено")} value={new Set(inRange.map((i) => i.hostId)).size} sub={`${t("з")} ${hosts.length}`} icon={Server} tone="neutral" />
         </div>

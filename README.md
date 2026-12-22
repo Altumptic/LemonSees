@@ -16,7 +16,7 @@ Self-hosted web app, Windows installer/portable `.exe`, Linux AppImage/`.deb`, o
 
 `BETA` · `Strata 1.1 · PSB-B (self-assessed)` · `SIGNED (Sigstore)` · `ATTESTED` · `SBOM` · `NO-TELEMETRY` · `LOCAL-FIRST` · `FAIL-CLOSED` · `TOR-CAPABLE` · `AUDIT:NONE` · `DISCLOSURE:OK`
 
-[Product page](https://altumptic.com/products/glinko) · [Quickstart](https://altumptic.com/docs/glinko-quickstart) · [Download](https://github.com/Altumptic/Glinko/releases/latest) · [Try the demo](#-try-it-in-30-seconds) · [Install](#-install) · [Verify a release](docs/security/VERIFY.md) · [Security notes](docs/security/SECURITY-NOTES.md)
+[Product page](https://altumptic.com/products/glinko) · [Quickstart](https://altumptic.com/docs/glinko-quickstart) · [Download](https://github.com/Altumptic/Glinko/releases) · [Try the demo](#-try-it-in-30-seconds) · [First hour, step by step](docs/GUIDE.md) · [Install](#-install) · [Verify a release](docs/security/VERIFY.md) · [Security notes](docs/security/SECURITY-NOTES.md)
 
 <br/>
 
@@ -38,6 +38,9 @@ server; no data is sent to Altumptic.
 > machines and nine more Linux distributions in containers, but not yet on a real production fleet: we are looking for
 > testers ([what was validated](docs/VALIDATION.md), [help us test](docs/TESTING.md)). There is **no independent security audit yet**
 > (`AUDIT:NONE`), and the Windows and macOS builds are not code-signed by a certificate authority.
+
+> **Which version to download.** Glinko, as shown here, is the newest **3.9.0 pre-release** (`-rc`). The latest *stable* release,
+> 3.7.0, is the older LemonSees with the previous name and interface. 3.9.0 becomes stable after at least seven days in public.
 
 ## Who it is for
 
@@ -144,6 +147,11 @@ UI** for small fleets, and it can sit **next to** an existing Wazuh.
 Open Glinko and click **Try the demo** (or *Settings → Demo mode*): eight realistic hosts (Linux, Windows Server and macOS), a month of incidents, attacks,
 FIM drift, Wazuh data and agents — all generated locally; demo IPs come from documentation ranges (RFC 5737).
 
+**Something real, without risking a server:** `npm run lab up` starts three small Ubuntu servers in Docker and `npm run lab attack`
+attacks them. The [first-hour guide](docs/GUIDE.md) walks through what Glinko shows, with pictures from such a run.
+
+<a href="docs/GUIDE.md"><img src=".github/assets/guide/incidents.png" alt="Three incidents from the lab: a suspicious sign-in, a changed file and a new SSH key" width="100%" /></a>
+
 ## 📦 Install
 
 | Platform | Get it | Notes |
@@ -153,8 +161,8 @@ FIM drift, Wazuh data and agents — all generated locally; demo IPs come from d
 | **Linux** | `LemonSees-<v>-x86_64.AppImage`, `.deb` or `.tar.gz` | On Ubuntu 24.04 and later prefer the `.deb`: it sets up the browser sandbox, while the AppImage has to start without it there. AppImage: `chmod +x` and run; create `LemonSees-data/` next to it for fully portable mode. Archive: first `sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox`. |
 | **Web** | `LemonSees-<v>-web.tar.gz` or `git clone` | Node.js 22.12+: `npm ci && npm run build && npm start` → <http://127.0.0.1:5199> |
 | **Docker** | `docker build -t lemonsees .` | See below. Releases also publish `ghcr.io/altumptic/lemonsees:<v>`, which is not open to everyone yet. |
-| **Homebrew** (macOS) | `brew tap altumptic/lemonsees https://github.com/Altumptic/Glinko` and `brew install --cask glinko@beta` | The cask lives in this repository. The old name `lemonsees@beta` still works. Pre-releases only, until 3.8.0 is stable. |
-| **Scoop** (Windows) | `scoop install https://raw.githubusercontent.com/Altumptic/Glinko/main/packaging/scoop/glinko-beta.json` | The old `lemonsees-beta.json` still works. Pre-releases only, until 3.8.0 is stable. |
+| **Homebrew** (macOS) | `brew tap altumptic/lemonsees https://github.com/Altumptic/Glinko` and `brew install --cask glinko@beta` | The cask lives in this repository. The old name `lemonsees@beta` still works. Pre-releases only, until 3.9.0 is stable. |
+| **Scoop** (Windows) | `scoop install https://raw.githubusercontent.com/Altumptic/Glinko/main/packaging/scoop/glinko-beta.json` | The old `lemonsees-beta.json` still works. Pre-releases only, until 3.9.0 is stable. |
 | **Arch Linux** | `makepkg -si` in [`packaging/aur/glinko-bin`](packaging/aur/glinko-bin) | Not in the AUR yet. The old `lemonsees-bin` in [`packaging/aur`](packaging/aur) still works; `glinko-bin` replaces it. |
 
 Every release ships `SHA256SUMS`, a Sigstore signature, GitHub build provenance and an SBOM — see
@@ -202,10 +210,10 @@ docker run -d --name lemonsees --init -p 127.0.0.1:5199:5199 \
 | `GLINKO_TLS` | — | `self` → HTTPS with an auto-generated self-signed certificate |
 | `GLINKO_TLS_CERT` / `GLINKO_TLS_KEY` | — | Your own certificate and key |
 | `GLINKO_MASTER_KEY` | — | Passphrase for the secret vault (recommended on servers) |
+| `SHOK_CONFIG_DIR` | `./config` | Data directory |
 | `GLINKO_SECURE_COOKIE` | — | `1` behind a TLS-terminating reverse proxy |
 
 The old `LEMONSEES_*` names still work as aliases (for example `LEMONSEES_TOKEN`); when both are set, `GLINKO_*` wins. An empty value counts as unset.
-| `SHOK_CONFIG_DIR` | `./config` | Data directory |
 
 Production setup (reverse proxy with TLS, backups, upgrade and rollback, systemd): [docs/deploy/WEB.md](docs/deploy/WEB.md). Never publish port 5199 to the internet directly.
 
@@ -229,10 +237,10 @@ Glinko needs no external API. When you want it: *System → Integrations*.
 
 ## 🚀 Quick start
 
-1. Top bar **+** → *Host (SSH)*: address, a dedicated non-root user and an SSH key.
+1. *Servers and agents → Add server*: address, a dedicated non-root user and an SSH key.
 2. Watch *Overview* fill with live metrics, risk and alerts.
-3. *Endpoints → File integrity*: the first scan becomes the baseline.
-4. *Response → Detection rules*: add a template, test it on a host.
+3. *Servers and agents → More in this section → File integrity*: open it once for **each** server; the first scan becomes its baseline.
+4. *Detection rules*: add a template, test it on a host.
 
 Keyboard: <kbd>Ctrl</kbd>+<kbd>K</kbd> search · <kbd>Ctrl</kbd>+<kbd>B</kbd> sidebar · <kbd>?</kbd> shortcuts · <kbd>g</kbd> <kbd>o</kbd> overview · <kbd>g</kbd> <kbd>i</kbd> incidents · <kbd>g</kbd> <kbd>m</kbd> MITRE.
 
@@ -273,6 +281,7 @@ Design system: [DESIGN.md](DESIGN.md) · Changes: [CHANGELOG.md](CHANGELOG.md) �
 | I want to… | Read |
 |---|---|
 | Understand the project and its status | [docs/README.md](docs/README.md) (the documentation index) |
+| Learn it step by step | [docs/GUIDE.md](docs/GUIDE.md) |
 | Test it on my servers | [docs/TESTING.md](docs/TESTING.md) and [docs/VALIDATION.md](docs/VALIDATION.md) |
 | See where it is going | [docs/ROADMAP.md](docs/ROADMAP.md) |
 | Check it against Strata, ISO 27001, GDPR, NIS2, the CRA or WCAG | [docs/compliance/README.md](docs/compliance/README.md) (alignment, not certification; every fact dated, sources in [SOURCES.md](docs/compliance/SOURCES.md)) |

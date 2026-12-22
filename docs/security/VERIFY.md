@@ -1,19 +1,22 @@
 # Verify a Glinko release (formerly LemonSees)
 
-> **Name of the product and of the repository.** On 21 December 2026 LemonSees was renamed **Glinko** and the repository
-> `Altumptic/LemonSees` became `Altumptic/Glinko` (old URLs redirect). Build provenance and the Sigstore certificate record
-> the repository name **at build time**. For every release built up to 21 December 2026, keep the old name in the commands
-> below: `--repo Altumptic/LemonSees` and the identity pattern `^https://github\.com/Altumptic/LemonSees/\.github/workflows/release\.yml@refs/tags/v`.
-> The maintainers checked this on 3.9.0-rc.3: `gh attestation verify … --repo Altumptic/LemonSees` passes and
-> `--repo Altumptic/Glinko` fails. For a release built after the rename, the name to use is documented here only after
-> such a release has been built and verified; until then do not assume it. Release file names keep the `LemonSees-` prefix.
+> **Which name to use.** On 21 December 2026 LemonSees was renamed **Glinko** and the repository `Altumptic/LemonSees` became
+> `Altumptic/Glinko` (old addresses redirect). The signature and the build provenance record the repository name **at build time**:
+>
+> | Release | Name in the commands |
+> |---|---|
+> | **v3.9.0-rc.4 and later** | `Altumptic/Glinko`, as written below |
+> | up to v3.9.0-rc.3, and 3.7.0 | replace `Altumptic/Glinko` with `Altumptic/LemonSees` |
+>
+> Checked on 22 December 2026: the certificate and the provenance of v3.9.0-rc.4 name `Altumptic/Glinko`, and those of
+> v3.9.0-rc.1 to rc.3 name `Altumptic/LemonSees`. Release file names keep the `LemonSees-` prefix.
 
 Every release from **v3.1.0** ships with:
 
 | File | What it proves |
 |---|---|
 | `SHA256SUMS` | checksums of every binary and archive |
-| `SHA256SUMS.sigstore.json` | Sigstore signature of `SHA256SUMS`, made by the GitHub Actions release workflow of `Altumptic/LemonSees` (keyless, OIDC) |
+| `SHA256SUMS.sigstore.json` | Sigstore signature of `SHA256SUMS`, made by the GitHub Actions release workflow of `Altumptic/Glinko` (keyless, OIDC) |
 | GitHub attestation | build provenance: which workflow, commit and runner produced each binary |
 | `LemonSees-<v>-sbom.cdx.json` | CycloneDX SBOM of production dependencies |
 
@@ -28,7 +31,7 @@ sha256sum -c SHA256SUMS --ignore-missing
 PowerShell:
 
 ```powershell
-(Get-FileHash .\LemonSees-3.1.0-portable.exe -Algorithm SHA256).Hash.ToLower()
+(Get-FileHash .\LemonSees-<version>-portable.exe -Algorithm SHA256).Hash.ToLower()
 Select-String "portable.exe" .\SHA256SUMS
 ```
 
@@ -39,7 +42,7 @@ Requires **cosign 2.4 or newer** (from v3.1.1 the signature is a standard Sigsto
 ```bash
 cosign verify-blob SHA256SUMS \
   --bundle SHA256SUMS.sigstore.json \
-  --certificate-identity-regexp '^https://github\.com/Altumptic/LemonSees/\.github/workflows/release\.yml@refs/tags/v' \
+  --certificate-identity-regexp '^https://github\.com/Altumptic/Glinko/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
@@ -48,23 +51,23 @@ cosign verify-blob SHA256SUMS \
 ## 3. Build provenance (GitHub attestation)
 
 ```bash
-gh attestation verify LemonSees-3.1.0-portable.exe --repo Altumptic/LemonSees
-gh attestation verify LemonSees-3.1.0-x86_64.AppImage --repo Altumptic/LemonSees
+gh attestation verify LemonSees-<version>-portable.exe --repo Altumptic/Glinko
+gh attestation verify LemonSees-<version>-x86_64.AppImage --repo Altumptic/Glinko
 ```
 
 ## 4. Dependencies (SBOM)
 
 ```bash
-jq '.components | length' LemonSees-3.1.0-sbom.cdx.json
+jq '.components | length' LemonSees-<version>-sbom.cdx.json
 ```
 
-Feed the SBOM to your scanner (e.g. `grype sbom:LemonSees-3.1.0-sbom.cdx.json`).
+Feed the SBOM to your scanner (e.g. `grype sbom:LemonSees-<version>-sbom.cdx.json`).
 
 ## 5. From source
 
 ```bash
 git clone https://github.com/Altumptic/Glinko.git && cd Glinko
-git checkout v3.1.0
+git checkout v<version>
 npm ci && npm test && npm run build
 ```
 
@@ -83,5 +86,5 @@ CI builds it twice in different folders and stops if the results differ. A build
 ## 6. Docker image
 
 ```bash
-gh attestation verify oci://ghcr.io/altumptic/lemonsees:<v> --repo Altumptic/LemonSees
+gh attestation verify oci://ghcr.io/altumptic/lemonsees:<v> --repo Altumptic/Glinko
 ```

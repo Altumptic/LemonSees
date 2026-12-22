@@ -7,6 +7,7 @@ Start here. Pick the path that matches what you want to do.
 | Document | What it covers |
 |---|---|
 | [../README.md](../README.md) | What Glinko is, who it is for, install options, quick start |
+| [GUIDE.md](GUIDE.md) | The first hour, step by step, on three test servers that you attack yourself |
 | [INSTALL.md](INSTALL.md) | Every package: how to verify, install and remove it, and how to erase your data |
 | [deploy/WEB.md](deploy/WEB.md) | Run the web mode as a service: Docker, reverse proxy with TLS, keys and backups, upgrade, systemd |
 | [../SUPPORT.md](../SUPPORT.md) | Where to ask, report, and the support period |

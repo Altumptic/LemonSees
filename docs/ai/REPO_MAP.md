@@ -34,6 +34,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `core/lemonsees-wasm/src/lib.rs` | WebAssembly-обгортка над `lemonsees-core`. |
 | `docs/ARCHITECTURE.md` | Architecture |
 | `docs/DEVELOPMENT.md` | Development |
+| `docs/GUIDE.md` | Your first hour with Glinko |
 | `docs/INSTALL.md` | Install Glinko |
 | `docs/OPEN-ITEMS.md` | Open items: what a person has to do |
 | `docs/PERFORMANCE.md` | Performance (measured, reproducible) |
@@ -74,6 +75,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `scripts/gen-packages.mjs` | Homebrew cask, AUR PKGBUILD, маніфести Scoop і winget для опублікованого релізу: node scripts/gen-packages.mjs v3.9.0-rc.1 |
 | `scripts/gen-repo-map.mjs` | Генерує docs/ai/REPO_MAP.md: файл → однорядковий опис (перший коментар/doc-рядок) + розмір. |
 | `scripts/gen-third-party.mjs` | Перелік сторонніх ліцензій. |
+| `scripts/lab.mjs` | A small fleet of real servers on your own computer, to try Glinko on something other than the demo data (docs/GUIDE.md). |
 | `scripts/promo-overlay.js` | Оверлей «режисера» для промо-ролику Glinko by Altumptic. |
 | `scripts/promo.cjs` | Glinko by Altumptic — промо-ролик із ЖИВОГО застосунку (демо-режим), без монтажу картинок. |
 | `scripts/render.cjs` | Glinko by Altumptic — генератор графіки через офскрін-рендер Electron. |
@@ -186,6 +188,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/lib/hostStatus.js` | Стан сервера простими словами — ОДНА функція для всіх екранів (Огляд, Сервери й агенти, Інциденти). |
 | `src/lib/i18n.ts` | Легка i18n: ключ — український рядок, словники — переклади. |
 | `src/lib/intent.ts` | Наміри через хеш: #/infra/hosts?new — сторінка відкриває форму створення. |
+| `src/lib/lang.ts` | Мова першого запуску: перша з мов браузера, яку Glinko має; інакше англійська. Далі діє вибір користувача в налаштуваннях. |
 | `src/lib/numfmt.ts` | Числа з одиницями мовою інтерфейсу (інваріант 8): «1,2 млн» / «1.2M» / «1,2 Mio.» без вбудованих українських слів. |
 | `src/lib/overviewCore.d.ts` |  |
 | `src/lib/overviewCore.js` | Огляд безпеки: чиста логіка (без DOM і React), щоб її можна було перевірити в Node (test/overview.test.js). |

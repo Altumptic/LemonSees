@@ -137,7 +137,7 @@ export default function HostForm({
 
         {form.authType === "key" ? (
           <div className="grid gap-4">
-            <TextInput label={t("Шлях до приватного ключа")} value={form.keyPath} onChange={(v) => set("keyPath", v)} placeholder="C:\Users\User\.ssh\id_ed25519" />
+            <TextInput label={t("Шлях до приватного ключа")} value={form.keyPath} onChange={(v) => set("keyPath", v)} placeholder="~/.ssh/id_ed25519" />
             <TextInput label={t("Пароль ключа (якщо є)")} type="password" value={form.passphrase} onChange={(v) => set("passphrase", v)} />
           </div>
         ) : (

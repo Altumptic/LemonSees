@@ -69,6 +69,7 @@
     "audit:prod": "npm audit --omit=dev --audit-level=critical",
     "promo": "electron scripts/promo.cjs promo-out",
     "version:check": "node scripts/check-version.mjs",
+    "lab": "node scripts/lab.mjs",
     "check": "node server/cli.js"
   },
   "build": {

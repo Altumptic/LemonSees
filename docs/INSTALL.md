@@ -1,12 +1,15 @@
 # Install Glinko
 
-> **Name of the product and of the repository.** On 21 December 2026 LemonSees was renamed **Glinko** and the repository
-> `Altumptic/LemonSees` became `Altumptic/Glinko` (old URLs redirect). Build provenance and the Sigstore certificate record
-> the repository name **at build time**. For every release built up to 21 December 2026, keep the old name in the commands
-> below: `--repo Altumptic/LemonSees` and the identity pattern `^https://github\.com/Altumptic/LemonSees/\.github/workflows/release\.yml@refs/tags/v`.
-> The maintainers checked this on 3.9.0-rc.3: `gh attestation verify … --repo Altumptic/LemonSees` passes and
-> `--repo Altumptic/Glinko` fails. For a release built after the rename, the name to use is documented here only after
-> such a release has been built and verified; until then do not assume it. Release file names keep the `LemonSees-` prefix.
+> **Which name to use.** On 21 December 2026 LemonSees was renamed **Glinko** and the repository `Altumptic/LemonSees` became
+> `Altumptic/Glinko` (old addresses redirect). The signature and the build provenance record the repository name **at build time**:
+>
+> | Release | Name in the commands |
+> |---|---|
+> | **v3.9.0-rc.4 and later** | `Altumptic/Glinko`, as written below |
+> | up to v3.9.0-rc.3, and 3.7.0 | replace `Altumptic/Glinko` with `Altumptic/LemonSees` |
+>
+> Checked on 22 December 2026: the certificate and the provenance of v3.9.0-rc.4 name `Altumptic/Glinko`, and those of
+> v3.9.0-rc.1 to rc.3 name `Altumptic/LemonSees`. Release file names keep the `LemonSees-` prefix.
 
 Pick a package for your system, **verify it first**, then install. Everything runs on your machine; nothing is sent
 anywhere by default.
@@ -48,17 +51,17 @@ Select-String "setup.exe" .\SHA256SUMS
 ```bash
 cosign verify-blob SHA256SUMS \
   --bundle SHA256SUMS.sigstore.json \
-  --certificate-identity-regexp '^https://github\.com/Altumptic/LemonSees/\.github/workflows/release\.yml@refs/tags/v' \
+  --certificate-identity-regexp '^https://github\.com/Altumptic/Glinko/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-`Verified OK` means `SHA256SUMS` was signed by the release workflow of `Altumptic/LemonSees` for a `v*` tag. Together
+`Verified OK` means `SHA256SUMS` was signed by the release workflow of `Altumptic/Glinko` for a `v*` tag. Together
 with step 1 this ties your file to that workflow run.
 
 **Step 3. Build provenance** (needs the GitHub CLI)
 
 ```bash
-gh attestation verify LemonSees-<version>-<your-file> --repo Altumptic/LemonSees
+gh attestation verify LemonSees-<version>-<your-file> --repo Altumptic/Glinko
 ```
 
 Replace the file name with the one you downloaded. Stop if any step fails; do not install the file.

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
+import { detectLang, type Lang } from "./lang";
 
-export type Lang = "uk" | "en" | "ru" | "pl" | "de" | "fr" | "zh";
+export type { Lang };
 
 export type ThemeId = "dark" | "light";
 
@@ -35,7 +36,7 @@ const VERSION = 5;
 const KEY = "shok.settings";
 
 export const DEFAULTS: AppSettings = {
-  lang: "uk",
+  lang: detectLang(navigator.languages),
   theme: "light",
   scale: 100,
   effects: true,

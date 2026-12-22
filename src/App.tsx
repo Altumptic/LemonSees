@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType, type LazyExoticComponent } from "react";
+import { Component, Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
 import { PanelLeftClose, PanelLeftOpen, X, Sun, Moon, FlaskConical, Plus, Keyboard, KeyRound, Search, Crosshair, ScrollText } from "lucide-react";
 import { api, setHostSelection, store, useAppState } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -74,6 +74,15 @@ export default function App() {
     if (settings.demo) return;
     api.info().then((i) => setAuthEnabled(i.auth)).catch(() => {});
   }, [settings.demo, authed]);
+
+  // Інциденти й сповіщення пише двигун. Поки їхньої мови не задано, вона така, як в інтерфейсі; далі її змінює лише вибір у налаштуваннях
+  useEffect(() => {
+    if (settings.demo || !authed) return;
+    api
+      .getSoc()
+      .then((soc) => (soc.lang ? null : api.setSoc({ ...soc, lang: settings.lang === "uk" ? "uk" : "en" })))
+      .catch(() => {});
+  }, [settings.demo, authed, settings.lang]);
 
   // Гарячі клавіші
   useEffect(() => {
@@ -233,9 +242,11 @@ export default function App() {
           <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 outline-none sm:px-6 lg:px-8">
             <div key={`${section.id}/${tab.id}`} className="fade-in mx-auto w-full max-w-[1680px]">
               <SectionNavProvider secId={section.id} tabId={tab.id}>
-                <Suspense fallback={<PageSkeleton />}>
-                  <Active go={go} />
-                </Suspense>
+                <PageGuard>
+                  <Suspense fallback={<PageSkeleton />}>
+                    <Active go={go} />
+                  </Suspense>
+                </PageGuard>
               </SectionNavProvider>
             </div>
           </main>
@@ -250,6 +261,31 @@ export default function App() {
 }
 
 /* ---------------- Частини оболонки ---------------- */
+
+/** Збій однієї сторінки не гасить усю програму: меню лишається, а помилку видно. Перехід на іншу сторінку починає з чистого стану. */
+class PageGuard extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  render() {
+    return this.state.error ? <PageFailed error={this.state.error} /> : this.props.children;
+  }
+}
+
+function PageFailed({ error }: { error: Error }) {
+  const { t } = useI18n();
+  return (
+    <div role="alert" className="rounded-[var(--r-card)] border border-[var(--hairline)] bg-[var(--surface)] p-6">
+      <h1 className="serif text-[22px] font-semibold">{t("Цю сторінку не вдалося показати")}</h1>
+      <p className="mt-2 text-[14px] text-muted-foreground">{t("Збір даних триває, інші сторінки працюють. Якщо помилка повторюється, повідом про неї разом із цим текстом:")}</p>
+      <pre className="mt-3 overflow-x-auto rounded-[var(--r-btn)] bg-[var(--code-bg)] p-3 font-mono text-[12.5px]">{String(error)}</pre>
+      <div className="mt-4">
+        <PrimaryButton onClick={() => location.reload()}>{t("Перезавантажити")}</PrimaryButton>
+      </div>
+    </div>
+  );
+}
 
 function ShortcutsModal({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();

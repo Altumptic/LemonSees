@@ -95,6 +95,7 @@ export function mergeReports(parts: HostReport[]): Merged {
       } else accepted.set(k, { ...a, count: num(a.count), hosts: [hostName] });
     }
     for (const c of r.countries ?? []) {
+      if (c.cc === "??") continue; // адреси без країни: «невідомо», а не ще одна країна
       const cc = (c.cc || "").toUpperCase();
       const cur = countries.get(cc) ?? { cc, country: c.country || cc, count: 0 };
       cur.count += num(c.count);
@@ -353,6 +354,7 @@ export const TACTIC_UK: Record<string, string> = {
 
 export const TECH_UK: Record<string, string> = {
   T1110: "Підбір пароля",
+  T1098: "Новий ключ або права акаунта",
   T1003: "Викрадення облікових даних",
   T1595: "Сканування ззовні",
   T1190: "Злам відкритого сервісу",

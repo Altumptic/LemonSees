@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { detectLang } from "../src/lib/lang.ts";
 
 const src = fs.readFileSync(new URL("../src/lib/i18n.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 function dict(name) {
@@ -21,4 +22,12 @@ for (const lang of ["PL", "DE", "FR"])
 
 test("the page announces the chosen language to screen readers", () => {
   assert.match(fs.readFileSync(new URL("../src/lib/settings.ts", import.meta.url), "utf8"), /root\.lang = v\.lang;/);
+});
+
+test("the first start uses the first browser language that Glinko has, and English when it has none", () => {
+  assert.equal(detectLang(["uk-UA", "en"]), "uk");
+  assert.equal(detectLang(["de-AT", "en-US"]), "de");
+  assert.equal(detectLang(["ja", "fr-CA"]), "fr");
+  assert.equal(detectLang(["ja-JP"]), "en");
+  assert.equal(detectLang([]), "en");
 });

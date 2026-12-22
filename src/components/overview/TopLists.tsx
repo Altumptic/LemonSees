@@ -1,8 +1,8 @@
 // Три топ-списки: «Звідки атакують», «Найактивніші IP», «Що намагаються зламати».
 // Джерело: журнал входів серверів (він тримає 48 годин) і інциденти. Країни з'являються лише за увімкненої геолокації IP (opt-in).
-import { useMemo } from "react";
 import { BarRow, TextLink, Widget, fmtNumber } from "@/components/kit";
 import { useI18n } from "@/lib/i18n";
+import { regionName } from "@/lib/threatsUi";
 import type { Model } from "./model";
 
 /** Простою мовою: що означає техніка MITRE ATT&CK. Ключі — українські рядки для i18n. */
@@ -15,6 +15,7 @@ export const TECH_PLAIN: Record<string, string> = {
   T1204: "Шкідливі програми й майнери",
   T1059: "Запуск команд і скриптів",
   T1053: "Закріплення в системі",
+  T1098: "Новий ключ або права акаунта",
   T1068: "Підвищення прав",
   T1562: "Вимкнення захисту",
   T1565: "Зміна файлів і даних",
@@ -29,21 +30,8 @@ export const TECH_PLAIN: Record<string, string> = {
 
 const NOTE = "text-[13px] leading-snug text-muted-foreground";
 
-function useCountryName() {
-  const { lang } = useI18n();
-  return useMemo(() => {
-    try {
-      const dn = new Intl.DisplayNames([lang === "zh" ? "zh-CN" : lang], { type: "region" });
-      return (cc: string, fallback: string) => dn.of(cc.toUpperCase()) ?? fallback;
-    } catch {
-      return (_cc: string, fallback: string) => fallback;
-    }
-  }, [lang]);
-}
-
 export function GeoList({ m, hasData }: { m: Model; hasData: boolean }) {
-  const { t } = useI18n();
-  const name = useCountryName();
+  const { t, lang } = useI18n();
   const rows = m.countries.slice(0, 5);
   const max = rows[0]?.count ?? 1;
   return (
@@ -51,7 +39,7 @@ export function GeoList({ m, hasData }: { m: Model; hasData: boolean }) {
       {rows.length > 0 ? (
         <div>
           {rows.map((c) => (
-            <BarRow key={c.cc} prefix={c.cc} label={name(c.cc, c.country)} value={c.count} max={max} />
+            <BarRow key={c.cc} prefix={c.cc} label={regionName(c.cc, lang, c.country)} value={c.count} max={max} />
           ))}
         </div>
       ) : !hasData ? (

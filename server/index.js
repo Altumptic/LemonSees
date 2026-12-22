@@ -40,7 +40,7 @@ import {
   loadFimBaselines,
   saveFimBaselines,
 } from "./config.js";
-import { scanFim, diffFim } from "./fim.js";
+import { scanFim, changedFiles, diffFim } from "./fim.js";
 import { mountAuth, isAuthed, authEnabled } from "./auth.js";
 import { checkForUpdates } from "./updates.js";
 import https from "node:https";
@@ -1011,7 +1011,7 @@ function fimIncident(h, report) {
   const soc = loadSoc();
   if (!soc.autoIncidents || !report.changed) return;
   const rule = "fim-change";
-  const hit = report.files.filter((f) => f.status === "modified" || f.status === "added" || f.status === "missing");
+  const hit = changedFiles(report, fimBaselines[h.id]);
   const severity = hit.some((f) => f.critical) ? "high" : "medium";
   // Підпис зміни — шлях і новий вміст: повторна зміна того самого файлу теж нова подія
   const sign = (f) => `${f.path} [${f.status === "missing" ? "missing" : `${String(f.sha256).slice(0, 12)} ${f.mode}`.trim()}]`;
@@ -1175,7 +1175,7 @@ wssTerm.on("connection", async (ws, req) => {
 
 server.listen(PORT, HOST, () => {
   const url = `${TLS ? "https" : "http"}://${HOST}:${PORT}`;
-  console.log(`\n  Glinko ${VERSION} by Altumptic → ${url}\n  Хостів у конфігу: ${hosts.length}. Доступ: ${authEnabled() ? "токен (GLINKO_TOKEN)" : "лише локально"}. Ctrl+C — зупинити.\n`);
+  console.log(`\n  Glinko ${VERSION} by Altumptic → ${url}\n  Hosts: ${hosts.length}. Access: ${authEnabled() ? "token (GLINKO_TOKEN)" : "this computer only"}. Ctrl+C to stop.\n`);
   if (!NO_OPEN && process.platform === "win32" && fs.existsSync(DIST) && LOOPBACK.includes(HOST)) {
     cpExec(`start "" "${url}"`, { shell: "cmd.exe" });
   }

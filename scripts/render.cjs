@@ -142,13 +142,14 @@ const GALLERY = [
   { file: "07-privacy", shot: "privacy", kicker: "Privacy by design", title: "Your IP stays yours.", sub: "Route SSH and every outbound call through Tor, a VPN gateway or a proxy — with a kill switch, no DNS leaks and AES-256 secrets at rest." },
   { file: "08-integrations", shot: "integrations", kicker: "Works alone. Plays well with others.", title: "Datadog, Slack, Wazuh and more.", sub: "Forward alerts to Datadog, Splunk, Elastic, Syslog CEF, PagerDuty or chat — or pull agents and alerts from the Wazuh you already run." },
   { file: "09-flow", shot: "analytics-flow", kicker: "Deeper analytics", title: "Follow every alert to its end.", sub: "Sankey flows, response SLA gauges, handling funnels and a half-year activity calendar — built in, no plugins." },
+  { file: "10-real-attack", shot: "../guide/incidents", kicker: "Not a mock-up", title: "A real attack, caught.", sub: "Three test servers, 17 wrong passwords, one right one, a changed file and a new SSH key. Glinko opened exactly three incidents. Run the same lab on your computer." },
   { file: "06-dark", shot: "overview-dark", kicker: "Web · Windows · Linux · macOS", title: "Runs where you work.", sub: "Self-host the web app, or install the desktop app for Windows, Linux or macOS. Paper and Ink themes, WCAG 2.2 AA contrast." },
 ];
 
 function galleryHtml(g, img) {
   const dark = g.shot.includes("dark");
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-  @font-face{font-family:Serif;src:url("${path.join(ROOT, "node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2").replace(/\\/g, "/")}") format("woff2");font-weight:200 800}
+  @font-face{font-family:"Glinko Serif";src:url("${path.join(ROOT, "node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2").replace(/\\/g, "/")}") format("woff2");font-weight:200 800}
   @font-face{font-family:Sans;src:url("${path.join(ROOT, "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2").replace(/\\/g, "/")}") format("woff2");font-weight:100 900}
   @font-face{font-family:Brand;src:url("${path.join(ROOT, "node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2").replace(/\\/g, "/")}") format("woff2");font-weight:400 800}
   *{box-sizing:border-box}html,body{margin:0;width:1270px;height:760px;overflow:hidden}
@@ -158,7 +159,7 @@ function galleryHtml(g, img) {
   .brand{display:flex;align-items:center;gap:12px;font-family:Brand,Sans;font-size:17px;font-weight:650;letter-spacing:-.01em}
   .brand img{width:36px;height:36px}
   .kicker{margin-top:56px;color:${dark ? "#e0875c" : "#984b2a"};font-size:16px;font-weight:600;letter-spacing:.01em}
-  h1{font-family:Serif;font-weight:500;font-size:52px;line-height:1.06;letter-spacing:-.02em;margin:14px 0 0;color:${dark ? "#f6f2ea" : "#111311"}}
+  h1{font-family:"Glinko Serif",Georgia,serif;font-weight:500;font-size:52px;line-height:1.06;letter-spacing:-.02em;margin:14px 0 0;color:${dark ? "#f6f2ea" : "#111311"}}
   p{font-size:19px;line-height:1.5;color:${dark ? "#a8aba2" : "#565a53"};margin:22px 0 0}
   .foot{position:absolute;left:64px;bottom:56px;font-size:14px;color:${dark ? "#a8aba2" : "#565a53"}}
   .shot{position:absolute;left:510px;top:70px;width:1080px;border-radius:18px;overflow:hidden;

@@ -3,6 +3,10 @@
 import { useSettings, type Lang, settingsStore } from "./settings";
 
 const EN: Record<string, string> = {
+  "Новий ключ або права акаунта": "New key or account rights",
+  "Цю сторінку не вдалося показати": "This page could not be shown",
+  "Збір даних триває, інші сторінки працюють. Якщо помилка повторюється, повідом про неї разом із цим текстом:": "Data collection continues and the other pages work. If this happens again, please report it with this text:",
+  "Перезавантажити": "Reload",
   "Переглянути": "View",
   "ProxyJump через кілька хостів не підтримується: налаштуй бастіон вручну": "ProxyJump through several hosts is not supported: set up the bastion manually",
   "ProxyJump вказує на сам цей хост": "ProxyJump points to the host itself",
@@ -2627,6 +2631,10 @@ const RU: Record<string, string> = {
 };
 
 const PL: Record<string, string> = {
+  "Новий ключ або права акаунта": "Nowy klucz lub uprawnienia konta",
+  "Цю сторінку не вдалося показати": "Nie udało się wyświetlić tej strony",
+  "Збір даних триває, інші сторінки працюють. Якщо помилка повторюється, повідом про неї разом із цим текстом:": "Zbieranie danych trwa, a inne strony działają. Jeśli błąd się powtórzy, zgłoś go razem z tym tekstem:",
+  "Перезавантажити": "Odśwież",
   "Переглянути": "Pokaż",
   "ProxyJump через кілька хостів не підтримується: налаштуй бастіон вручну": "ProxyJump przez kilka hostów nie jest obsługiwany: skonfiguruj bastion ręcznie",
   "ProxyJump вказує на сам цей хост": "ProxyJump wskazuje na ten sam host",
@@ -5126,6 +5134,10 @@ const ZH: Record<string, string> = {
 
 // Часткові: решта рядків показується англійською
 const DE: Record<string, string> = {
+  "Новий ключ або права акаунта": "Neuer Schlüssel oder Kontorechte",
+  "Цю сторінку не вдалося показати": "Diese Seite konnte nicht angezeigt werden",
+  "Збір даних триває, інші сторінки працюють. Якщо помилка повторюється, повідом про неї разом із цим текстом:": "Die Datenerfassung läuft weiter, die anderen Seiten funktionieren. Wenn es wieder passiert, melden Sie es bitte mit diesem Text:",
+  "Перезавантажити": "Neu laden",
   "Планова перевірка SSH-гігієни": "Geplante Prüfung der SSH-Hygiene",
   "год": "h",
   "Автоматична перевірка кожні": "Automatische Prüfung alle",
@@ -7216,6 +7228,10 @@ const DE: Record<string, string> = {
 
 // Часткові: решта рядків показується англійською
 const FR: Record<string, string> = {
+  "Новий ключ або права акаунта": "Nouvelle clé ou droits de compte",
+  "Цю сторінку не вдалося показати": "Impossible d'afficher cette page",
+  "Збір даних триває, інші сторінки працюють. Якщо помилка повторюється, повідом про неї разом із цим текстом:": "La collecte continue et les autres pages fonctionnent. Si l'erreur se reproduit, signalez-la avec ce texte :",
+  "Перезавантажити": "Recharger",
   "Планова перевірка SSH-гігієни": "Contrôle planifié de l'hygiène SSH",
   "год": "h",
   "Автоматична перевірка кожні": "Contrôle automatique toutes les",
