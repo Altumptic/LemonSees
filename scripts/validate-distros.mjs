@@ -2,7 +2,7 @@
 //
 //   node scripts/validate-distros.mjs debian:13
 //
-// For a throw-away CI machine with Docker: it starts a privileged container with systemd (Alpine: syslog) and attacks it. What LemonSees
+// For a throw-away CI machine with Docker: it starts a privileged container with systemd (Alpine: syslog) and attacks it. What Glinko
 // reports is compared with what the container's own log and tools say. Exit code 1 if any check fails.
 import { execFileSync, spawn } from "node:child_process";
 import crypto from "node:crypto";
@@ -107,7 +107,7 @@ const login = (username, auth) =>
     c.connect({ host: ip, username, readyTimeout: 20000, ...auth });
   });
 
-const engine = spawn(process.execPath, ["server/index.js"], { env: { ...process.env, SHOK_CONFIG_DIR: path.join(tmp, "config"), LEMONSEES_PORT: String(PORT), SHOK_NO_OPEN: "1" }, stdio: ["ignore", "inherit", "inherit"] });
+const engine = spawn(process.execPath, ["server/index.js"], { env: { ...process.env, SHOK_CONFIG_DIR: path.join(tmp, "config"), GLINKO_PORT: String(PORT), SHOK_NO_OPEN: "1" }, stdio: ["ignore", "inherit", "inherit"] });
 try {
   const up = await until(async () => (await login("root", { privateKey: keys.private })) === "accepted", 60000);
   check("sshd accepts the key", !!up);
@@ -125,7 +125,7 @@ try {
   const first = Date.now() - t0;
   check("metrics arrive", host?.status === "online" && host.metrics.hostname === "ls-target", `${first} ms after adding the host`);
 
-  // Журнал і LemonSees мають назвати однакові числа. Незалежний підрахунок — прямо в контейнері
+  // Журнал і Glinko мають назвати однакові числа. Незалежний підрахунок — прямо в контейнері
   const counted = () =>
     Number(inside(`{ ${alpine ? "cat /var/log/messages" : "journalctl --no-pager -o cat"}; } | grep -cE 'Failed (password|none|publickey)? ?.*from ' || true`));
   const threats = () => api("POST", `/api/hosts/${id}/threats?geo=0`, {});
@@ -137,7 +137,7 @@ try {
   check("12 wrong passwords were refused", results.every((r) => r === "refused"), [...new Set(results)].join(", "));
   let r;
   await until(async () => ((r = await threats()).total - before.total >= 12), 30000);
-  check("LemonSees counts exactly 12 failed logins", r.total - before.total === 12, r.total - before.total);
+  check("Glinko counts exactly 12 failed logins", r.total - before.total === 12, r.total - before.total);
   check("the system's own log says the same", counted() === 12, counted());
   const users = Object.fromEntries(r.users.map((u) => [u.user, u.count ?? u.attempts]));
   check("each account has the right number", users["no-such-user"] === 4 && users.deploy === 8, JSON.stringify(users));

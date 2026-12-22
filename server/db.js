@@ -74,7 +74,7 @@ function famOf(cfg) {
   const fam = engineFamily(cfg.type);
   if (!fam) throw new Error(`Невідомий тип БД: ${cfg.type}`);
   if (fam === "cloud") throw new Error("Хмарна БД: під'єднання через SSH недоступне (потрібні ключі API).");
-  if (fam === "soon") throw new Error("LemonSees ще не підтримує цей рушій бази даних.");
+  if (fam === "soon") throw new Error("Glinko ще не підтримує цей рушій бази даних.");
   return fam;
 }
 

@@ -1,4 +1,4 @@
-// Інтеграції LemonSees — повністю опційні: без них продукт працює автономно.
+// Інтеграції Glinko — повністю опційні: без них продукт працює автономно.
 // Вихідні (події → зовнішні системи): Datadog, Slack, Teams, Telegram, вебхук (HMAC), Splunk HEC,
 // Elastic/OpenSearch, Syslog CEF (UDP/TCP/TLS), PagerDuty, ntfy (можна self-host), Matrix.
 // Вхідні: Wazuh (агенти з API менеджера, тривоги з індексера) — щоб працювати поруч із наявним Wazuh.
@@ -20,7 +20,7 @@ export const CATALOG = {
   webhook: { label: "Webhook (HMAC)", dir: "out", fields: ["url", "secret"] },
   splunk: { label: "Splunk HEC", dir: "out", fields: ["url", "token", "index", "insecure"] },
   elastic: { label: "Elastic / OpenSearch", dir: "out", fields: ["url", "index", "apiKey", "insecure"] },
-  syslog: { label: "Syslog (CEF)", dir: "out", fields: ["host", "port", "protocol"] },
+  syslog: { label: "Syslog (CEF)", dir: "out", fields: ["host", "port", "protocol", "cefProduct"] },
   pagerduty: { label: "PagerDuty", dir: "out", fields: ["routingKey"] },
   ntfy: { label: "ntfy", dir: "out", fields: ["url", "token", "insecure"] },
   matrix: { label: "Matrix", dir: "out", fields: ["homeserver", "roomId", "token", "insecure"] },
@@ -40,6 +40,13 @@ export function assertHttpUrl(value, label) {
   if (u.protocol !== "https:" && u.protocol !== "http:") throw new Error(`${label}: дозволено лише http(s)`);
   if (u.username || u.password) throw new Error(`${label}: не вказуй логін/пароль у URL — є окремі поля`);
   return u;
+}
+
+/** DeviceProduct у CEF: типово "LemonSees" (SIEM-парсери можуть на нього спиратися); власне імʼя — 1-40 символів [A-Za-z0-9 ._-], інакше типове. */
+export const CEF_PRODUCT_DEFAULT = "LemonSees";
+export function cefProductName(v) {
+  const s = typeof v === "string" ? v.trim() : "";
+  return /^[A-Za-z0-9 ._-]{1,40}$/.test(s) ? s : CEF_PRODUCT_DEFAULT;
 }
 
 export function sanitizeIntegration(input, existing) {
@@ -176,7 +183,7 @@ const SENDERS = {
     const cefHeader = (v) => String(v ?? "").replace(/[\\|]/g, (ch) => "\\" + ch).replace(/[\r\n]/g, " ");
     const cefExt = (v) => String(v ?? "").replace(/[\\=]/g, (ch) => "\\" + ch).replace(/[\r\n]/g, " ");
     const sev = { info: 1, low: 3, medium: 5, high: 8, critical: 10 }[e.severity] ?? 5;
-    const msg = `<${sev >= 8 ? 10 : 13}>${new Date(e.at).toISOString()} ${os.hostname()} CEF:0|Altumptic|LemonSees|3|${cefHeader(e.kind)}|${cefHeader(e.title)}|${sev}|msg=${cefExt(e.text)} dhost=${cefExt(e.host)} rt=${e.at}`;
+    const msg = `<${sev >= 8 ? 10 : 13}>${new Date(e.at).toISOString()} ${os.hostname()} CEF:0|Altumptic|${cefHeader(cefProductName(c.cefProduct))}|3|${cefHeader(e.kind)}|${cefHeader(e.title)}|${sev}|msg=${cefExt(e.text)} dhost=${cefExt(e.host)} rt=${e.at}`;
     const port = parseInt(c.port, 10) || 514;
     const protocol = c.protocol || "udp";
     if (protocol === "udp") {

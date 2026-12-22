@@ -3,6 +3,7 @@ import { ScrollText, RefreshCw, FileText } from "lucide-react";
 import { api, useAppState , useHostSelection } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { fmtWhen, type AuditEvent } from "@/lib/types";
+import { hashParam } from "@/nav";
 import { PageHeader, HostBar, Panel, GhostButton, SectionHeader, Histogram, EmptyState, Tag, Notice } from "@/components/ui";
 
 const UNIX_LOGS = ["/var/log/syslog", "/var/log/auth.log", "/var/log/kern.log", "/var/log/nginx/access.log", "/var/log/nginx/error.log", "/var/log/dpkg.log"];
@@ -35,6 +36,16 @@ export default function EventsPage() {
   const [err, setErr] = useState("");
   const [audit, setAudit] = useState<AuditEvent[]>([]);
   const logRef = useRef<HTMLDivElement>(null);
+  // Пошук із верхньої панелі (ip:… / user:…) приходить у хеші: #/siem/events?ip=… — фільтр по завантажених рядках (без регістру, * ігнорується)
+  const fromHash = () => (hashParam("ip") || hashParam("user")).replace(/\*/g, "");
+  const [filter, setFilter] = useState(fromHash);
+  useEffect(() => {
+    const on = () => setFilter(fromHash());
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  const needle = filter.trim().toLowerCase();
+  const shown = needle ? lines.filter((l) => l.toLowerCase().includes(needle)) : lines;
 
   const active = hostId ?? hosts.find((h) => h.status === "online")?.id ?? hosts[0]?.id ?? null;
   const host = hosts.find((h) => h.id === active);
@@ -114,6 +125,13 @@ export default function EventsPage() {
               placeholder={host?.metrics?.os === "windows" ? "eventlog:…" : "/var/log/…"}
               className="mono w-40 rounded-md border border-[var(--hairline)] bg-transparent px-2 py-1 text-[12.5px] outline-none focus:border-[var(--hairline-strong)]"
             />
+            <input
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              aria-label={t("Фільтр")}
+              placeholder={t("Фільтр")}
+              className="mono w-40 rounded-md border border-[var(--hairline)] bg-transparent px-2 py-1 text-[12.5px] outline-none focus:border-[var(--hairline-strong)]"
+            />
           </div>
           {!readable && !err && (
             <Notice title={t("Журнал недоступний повністю")}>{t("Обліковий запис не має прав читати цей журнал або його немає. Порожній список тут не означає, що подій не було.")}</Notice>
@@ -124,7 +142,7 @@ export default function EventsPage() {
               <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[var(--danger)]" />{t("помилки")} {sev.error}</span>
               <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[var(--warning)]" />{t("увага")} {sev.warn}</span>
               <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[var(--success)]" />ok {sev.ok}</span>
-              <span className="ml-auto">{lines.length} {t("рядків")}</span>
+              <span className="ml-auto">{needle ? `${shown.length} / ${lines.length}` : lines.length} {t("рядків")}</span>
             </div>
             <div className="flex h-2 w-full overflow-hidden rounded-[1px]">
               <div style={{ width: `${(sev.error / sevTotal) * 100}%`, background: "var(--danger)" }} />
@@ -137,7 +155,7 @@ export default function EventsPage() {
             <div className="mono rounded-lg border border-[var(--danger)]/40 px-3 py-3 text-[13.5px] text-[var(--danger)]">{err}</div>
           ) : (
             <div ref={logRef} tabIndex={0} role="region" aria-label={t("Журнал подій")} className="mono h-[520px] overflow-auto rounded-lg border border-[var(--hairline)] bg-[var(--code-bg)] p-3 text-[13px] leading-relaxed">
-              {lines.map((l, i) => (
+              {shown.map((l, i) => (
                 <div key={i} style={{ color: lineTone(l) }} className={lineTone(l) ? "" : "text-muted-foreground"}>{l || " "}</div>
               ))}
             </div>

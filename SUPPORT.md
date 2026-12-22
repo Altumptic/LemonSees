@@ -1,10 +1,10 @@
-# Getting help with LemonSees
+# Getting help with Glinko
 
 | You want to | Go to |
 |---|---|
-| Ask how to use it, share a setup, suggest an idea | [Discussions](https://github.com/Altumptic/LemonSees/discussions) |
-| Report a bug or ask for a feature | [Issues](https://github.com/Altumptic/LemonSees/issues/new/choose) |
-| Report a vulnerability | [Private advisory](https://github.com/Altumptic/LemonSees/security/advisories/new), see [SECURITY.md](SECURITY.md) |
+| Ask how to use it, share a setup, suggest an idea | [Discussions](https://github.com/Altumptic/Glinko/discussions) |
+| Report a bug or ask for a feature | [Issues](https://github.com/Altumptic/Glinko/issues/new/choose) |
+| Report a vulnerability | [Private advisory](https://github.com/Altumptic/Glinko/security/advisories/new), see [SECURITY.md](SECURITY.md) |
 | Send a test report from your own servers | [docs/TESTING.md](docs/TESTING.md) |
 | Write to a person | altumptic@gmail.com |
 
@@ -15,6 +15,6 @@ Before you post logs or output, remove real IP addresses and host names.
 expected to see.
 
 **How long it is supported:** security fixes for at least five years, until December 2031; the table of versions is in
-[SECURITY.md](SECURITY.md#supported-versions). There is no promise about response times: LemonSees is maintained by a small team.
+[SECURITY.md](SECURITY.md#supported-versions). There is no promise about response times: Glinko is maintained by a small team.
 
 Before you install: [docs/INSTALL.md](docs/INSTALL.md) and [how to verify a download](docs/security/VERIFY.md).

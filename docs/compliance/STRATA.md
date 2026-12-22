@@ -1,6 +1,8 @@
-# Strata 1.1: where LemonSees stands
+# Strata 1.1: where Glinko stands
 
 **Claim: built to Strata 1.1, class B, self-assessed on 2026-12-18 for 3.8.0-rc.3. No independent audit (`AUDIT:NONE`).**
+
+**Name change:** the product was called LemonSees until 21 December 2026. This assessment was written under the old name; the rename changes no claim, label or gap on this page.
 
 Strata (ALT-65) is the Altumptic Product Security Baseline, version 1.1, in force since 10 December 2026. Source:
 <https://altumptic.com/standards>. Strata is not a certification, and this page is a self-assessment: the author of the
@@ -9,8 +11,8 @@ needs a written exception with an end date. Gaps are listed, not hidden.
 
 Naming: the standard is **Strata** (ALT-65). Its product classes are labelled PSB-A to PSB-E (the letters come from the
 earlier name, Product Security Baseline). Class **PSB-B** = security operations and infrastructure: the full baseline.
-This page and the standard's own table of self-assessments name the same gaps for LemonSees (checked against
-<https://altumptic.com/standards> on 2026-12-12; that page lists its own LemonSees self-assessment as last checked
+This page and the standard's own table of self-assessments name the same gaps for Glinko (checked against
+<https://altumptic.com/standards> on 2026-12-12; that page lists its own Glinko self-assessment as last checked
 9 December 2026).
 
 ## Principles
@@ -55,13 +57,13 @@ A label links to what proves it. If a proof stops working, the label is removed.
 ## Support windows
 
 Strata asks for fixes for the latest stable minor, security fixes for the previous minor for 90 days, and for the previous
-major for 6 months. LemonSees follows this from 3.7.0: the previous stable minor gets security and data-loss fixes for 90 days
+major for 6 months. Glinko follows this from 3.7.0: the previous stable minor gets security and data-loss fixes for 90 days
 (dates in [SECURITY.md](../../SECURITY.md#supported-versions)). One maintainer does this, without a service level. Response targets
 (Critical 72 h notice / 7 days fix; High 7 / 30 days; Medium 90 days) are in [SECURITY.md](../../SECURITY.md) as targets, not guarantees.
 
 ## Cryptography
 
-| Use | In LemonSees | Allowed by Strata |
+| Use | In Glinko | Allowed by Strata |
 |---|---|---|
 | Secrets and all data files at rest | AES-256-GCM | yes |
 | Key derivation | scrypt: vault N=2¹⁷, r=8, p=1 with a random salt per installation; backups N=2¹⁵, r=8, p=1 with a random salt | yes (Argon2id is preferred; **gap**: no Argon2id yet) |

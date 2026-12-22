@@ -31,7 +31,7 @@ test("a new key becomes an incident with a stable, host-scoped rule", () => {
   assert.equal(i.category, "persistence");
   assert.equal(i.severity, "medium");
   assert.match(i.title, /web-01.*alice/);
-  assert.match(i.detail, /нічого не змінює/, "says that LemonSees changes nothing");
+  assert.match(i.detail, /нічого не змінює/, "says that Glinko changes nothing");
   assert.ok(i.detail.includes("2023-11-14") && i.detail.includes("2023-11-15"), "the time span between the two scans is stated");
   assert.ok(!i.detail.includes("comment"), "the key comment (names, emails) is not copied into incidents");
 });

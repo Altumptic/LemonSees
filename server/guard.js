@@ -6,6 +6,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { envVar } from "./env.js";
 
 const LOOPBACK_NAMES = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
 
@@ -18,7 +19,7 @@ function hostName(hostHeader) {
 export function createGuard({ bindHost }) {
   const loopbackOnly = ["127.0.0.1", "::1", "localhost"].includes(bindHost);
   const allowed = new Set(
-    String(process.env.LEMONSEES_ALLOWED_HOSTS || "")
+    String(envVar("ALLOWED_HOSTS") || "")
       .split(",")
       .map((s) => s.trim().toLowerCase())
       .filter(Boolean),

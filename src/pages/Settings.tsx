@@ -17,7 +17,6 @@ import { Activity,
   Trash2,
   RefreshCw,
   Mail,
-  Scale,
 } from "lucide-react";
 import { PageHeader, Panel, GhostButton, PrimaryButton } from "@/components/ui";
 import { BrandMark } from "@/components/Brand";
@@ -43,10 +42,10 @@ const THEMES: ReadonlyArray<{ id: ThemeId; label: string; swatch: string; bg: st
 ];
 
 const SCALES: ReadonlyArray<readonly [number, string]> = [
-  [95, "Компактний"],
-  [110, "Комфортний"],
-  [125, "Великий"],
-  [140, "Дуже великий"],
+  [90, "Компактний"],
+  [100, "Комфортний"],
+  [115, "Великий"],
+  [130, "Дуже великий"],
 ];
 
 const REFRESH: ReadonlyArray<readonly [number, string]> = [
@@ -89,7 +88,7 @@ export default function SettingsPage() {
     if (eraseText !== ERASE_PHRASE) return;
     try {
       const r = await api.eraseAllData(eraseText);
-      setEraseMsg(r.restarting ? t("Дані стерто. LemonSees перезапускається з чистого стану.") : t("Дані стерто. Двигун зупинено: запусти його знову, щоб почати з чистого стану."));
+      setEraseMsg(r.restarting ? t("Дані стерто. Glinko перезапускається з чистого стану.") : t("Дані стерто. Двигун зупинено: запусти його знову, щоб почати з чистого стану."));
     } catch (e) {
       setEraseMsg((e as Error).message);
     }
@@ -164,7 +163,7 @@ export default function SettingsPage() {
     if (typeof Notification === "undefined") return;
     const p = await Notification.requestPermission();
     setPerm(p);
-    if (p === "granted") new Notification("LemonSees", { body: t("Сповіщення увімкнено."), icon: "/logo.svg" });
+    if (p === "granted") new Notification("Glinko", { body: t("Сповіщення увімкнено."), icon: "/logo.svg" });
   };
 
   return (
@@ -369,12 +368,12 @@ export default function SettingsPage() {
 
         {/* Про продукт */}
         <div ref={aboutRef} className="scroll-mt-24 xl:col-span-2">
-          <Panel title={<Title icon={Info}>{t("Про LemonSees")}</Title>}>
+          <Panel title={<Title icon={Info}>{t("Про Glinko")}</Title>}>
             <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr] [&>*]:min-w-0">
               <div className="flex gap-5">
                 <BrandMark className="h-16 w-16 shrink-0" />
                 <div className="min-w-0 [overflow-wrap:anywhere]">
-                  <div className="brand-word text-[26px] leading-tight text-[var(--fg-display)]">LemonSees</div>
+                  <div className="brand-word text-[26px] leading-tight text-[var(--fg-display)]">Glinko</div>
                   <div className="text-[14.5px] text-muted-foreground">
                     {t("Агентлес SOC-платформа")} · {t("версія")} <span className="num">{info?.version ?? "—"}</span>
                     {info?.commit ? (
@@ -396,10 +395,10 @@ export default function SettingsPage() {
                     {settings.demo && <Chip>{t("демо")}</Chip>}
                   </div>
                   <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[14px]">
-                    <ExtLink href="https://github.com/Altumptic/LemonSees">GitHub</ExtLink>
+                    <ExtLink href="https://github.com/Altumptic/Glinko">GitHub</ExtLink>
                     <ExtLink href="https://altumptic.com">altumptic.com</ExtLink>
-                    <ExtLink href="https://github.com/Altumptic/LemonSees/issues">{t("Повідомити про проблему")}</ExtLink>
-                    <ExtLink href="https://github.com/Altumptic/LemonSees/blob/main/docs/compliance/README.md">{t("Стандарти й регуляції")}</ExtLink>
+                    <ExtLink href="https://github.com/Altumptic/Glinko/issues">{t("Повідомити про проблему")}</ExtLink>
+                    <ExtLink href="https://github.com/Altumptic/Glinko/blob/main/docs/compliance/README.md">{t("Стандарти й регуляції")}</ExtLink>
                   </div>
                   <a href="mailto:altumptic@gmail.com" className="mt-3 inline-flex items-center gap-2 text-[14px] font-medium text-[var(--primary)] hover:underline">
                     <Mail className="h-4 w-4" aria-hidden="true" /> altumptic@gmail.com
@@ -454,13 +453,9 @@ export default function SettingsPage() {
   );
 }
 
-function Title({ icon: Icon, children }: { icon: typeof Info; children: ReactNode }) {
-  return (
-    <span className="flex items-center gap-2.5">
-      <Icon className="h-[18px] w-[18px] text-[var(--primary)]" />
-      {children}
-    </span>
-  );
+// The heading carries no decorative icon (Glinko design: an icon only where it says something); `icon` is kept so call sites stay short.
+function Title({ children }: { icon?: typeof Info; children: ReactNode }) {
+  return <span>{children}</span>;
 }
 
 const Chip = ({ children }: { children: ReactNode }) => <span className="rounded-full border border-[var(--hairline-strong)] px-2.5 py-0.5">{children}</span>;

@@ -2,16 +2,17 @@
 // Командний рядок: `lemonsees <команда>` і `lemonsees-check <host|all>` (те саме, що `lemonsees check`) для cron, CI та термінала.
 // Лише клієнт уже запущеного двигуна (HTTP API). На хости нічого не пише: скан гігієни лише читає (docs/features/ssh-hygiene.md).
 // Код виходу: 0 — гаразд · 1 — є знахідки не нижче порога (check), відкриті інциденти (incidents --fail), порушений журнал (audit) · 2 — помилка.
-// Токен — лише зі змінної середовища LEMONSEES_TOKEN (не з аргументів: аргументи видно в `ps`).
+// Токен — лише зі змінної середовища GLINKO_TOKEN (старе LEMONSEES_TOKEN теж діє) (не з аргументів: аргументи видно в `ps`).
 // Підкоманда `health` — перевірка живості для Docker HEALTHCHECK (в образі немає curl): GET /api/info на loopback, нічого не пише.
 import fs from "node:fs";
 import http from "node:http";
 import https from "node:https";
+import { envVar } from "./env.js";
 
 const SEV = ["critical", "high", "medium", "low", "info"];
 const CHECK = "check <host-name-or-id|all> [--fail-on critical|high|medium|low|info|never]";
 const COMMON = `Options: --json, --url http://127.0.0.1:5199
-Env: LEMONSEES_TOKEN (needed when the engine requires it), LEMONSEES_URL`;
+Env: GLINKO_TOKEN (needed when the engine requires it), GLINKO_URL (old LEMONSEES_TOKEN / LEMONSEES_URL still work)`;
 const USAGE_CHECK = `Usage: lemonsees-${CHECK}
 ${COMMON}
 Exit: 0 clean at the threshold, 1 findings at or above it, 2 error`;
@@ -35,9 +36,9 @@ const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
 
 /** Адреса перевірки живості за середовищем контейнера: завжди loopback, схема — за налаштуванням TLS двигуна. */
 export function healthUrl(env = process.env) {
-  const port = Number(env.LEMONSEES_PORT || env.SHOK_PORT || 5199);
-  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid LEMONSEES_PORT");
-  const tls = env.LEMONSEES_TLS === "self" || (env.LEMONSEES_TLS_CERT && env.LEMONSEES_TLS_KEY);
+  const port = Number(envVar("PORT", env) || env.SHOK_PORT || 5199);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid GLINKO_PORT (LEMONSEES_PORT)");
+  const tls = envVar("TLS", env) === "self" || (envVar("TLS_CERT", env) && envVar("TLS_KEY", env));
   return `${tls ? "https" : "http"}://127.0.0.1:${port}`;
 }
 
@@ -68,7 +69,7 @@ export function checkHealth(baseUrl, timeoutMs = 4000) {
         try {
           const j = JSON.parse(body);
           // до входу двигун свідомо не називає версію, лише чи потрібен вхід
-          resolve(typeof j.auth === "boolean" ? { ok: true, detail: j.version ? `LemonSees ${j.version}` : "LemonSees" } : { ok: false, detail: "not a LemonSees engine" });
+          resolve(typeof j.auth === "boolean" ? { ok: true, detail: j.version ? `Glinko ${j.version}` : "Glinko" } : { ok: false, detail: "not a Glinko engine" });
         } catch {
           resolve({ ok: false, detail: "not JSON" });
         }
@@ -81,7 +82,7 @@ export function checkHealth(baseUrl, timeoutMs = 4000) {
 }
 
 export function parseArgs(argv) {
-  const o = { target: null, json: false, failOn: "high", url: process.env.LEMONSEES_URL || "http://127.0.0.1:5199" };
+  const o = { target: null, json: false, failOn: "high", url: envVar("URL") || "http://127.0.0.1:5199" };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--json") o.json = true;
@@ -125,7 +126,7 @@ async function call(base, path, init, cookie) {
 /** Входить у двигун і повертає функцію запитів. */
 async function connect(url) {
   const base = new URL(url).origin;
-  const login = await call(base, "/api/auth/login", { method: "POST", body: JSON.stringify({ token: process.env.LEMONSEES_TOKEN || "" }) });
+  const login = await call(base, "/api/auth/login", { method: "POST", body: JSON.stringify({ token: envVar("TOKEN") || "" }) });
   const cookie = (login.setCookie || "").split(";")[0] || "";
   return async (path, method = "GET", body) => (await call(base, path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }, cookie)).body;
 }
@@ -160,7 +161,7 @@ export async function run(argv, out = console) {
   if (o.json) out.log(JSON.stringify({ scannedAt: view.scannedAt, engine: view.engine, report: view.report, exit: code }));
   else {
     const r = view.report;
-    out.log(`LemonSees check: ${r?.hosts_scanned ?? 0}/${r?.hosts_total ?? 0} hosts, ${r?.keys_total ?? 0} keys. ${SEV.map((s) => `${s}:${r?.by_severity?.[s] ?? 0}`).join(" ")}`);
+    out.log(`Glinko check: ${r?.hosts_scanned ?? 0}/${r?.hosts_total ?? 0} hosts, ${r?.keys_total ?? 0} keys. ${SEV.map((s) => `${s}:${r?.by_severity?.[s] ?? 0}`).join(" ")}`);
     for (const f of (r?.findings ?? []).slice(0, 200)) out.log(plain(`[${f.severity}] ${f.host_name ?? ""} ${f.code}: ${f.title}`));
   }
   return code;
@@ -182,7 +183,7 @@ export async function main(argv, out = console) {
 
   const on = new Set();
   const args = [];
-  let url = process.env.LEMONSEES_URL || "http://127.0.0.1:5199";
+  let url = envVar("URL") || "http://127.0.0.1:5199";
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === "--url") url = rest[++i];
     else if (!rest[i].startsWith("--")) args.push(rest[i]);
@@ -204,7 +205,7 @@ export async function main(argv, out = console) {
     const count = (s) => state.hosts.filter((h) => h.status === s).length;
     const open = inc.filter(OPEN);
     const data = { version: info.version, core: info.core?.backend ?? null, hosts: state.hosts.length, online: count("online"), openIncidents: open.length, urgent: open.filter((i) => ["critical", "high"].includes(i.severity)).length };
-    show(data, [`LemonSees ${data.version} (core: ${data.core ?? "off"})`, `Hosts: ${data.online}/${data.hosts} online`, `Open incidents: ${data.openIncidents}, critical or high: ${data.urgent}`]);
+    show(data, [`Glinko ${data.version} (core: ${data.core ?? "off"})`, `Hosts: ${data.online}/${data.hosts} online`, `Open incidents: ${data.openIncidents}, critical or high: ${data.urgent}`]);
     return 0;
   }
   if (cmd === "hosts") {

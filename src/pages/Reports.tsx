@@ -233,15 +233,15 @@ function buildHtml(b: Bundle, cov: ReturnType<typeof coverage>, posture: number,
 
   return `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>LemonSees · ${esc(b.host)}</title>
+<title>Glinko · ${esc(b.host)}</title>
 <style>
 *{box-sizing:border-box}
-body{font:15px/1.55 Outfit,ui-sans-serif,system-ui,"Segoe UI",sans-serif;color:#191c1a;margin:0;background:#f2eee6}
+body{font:15px/1.55 Inter,ui-sans-serif,system-ui,"Segoe UI",sans-serif;color:#191c1a;margin:0;background:#f2eee6}
 .wrap{max-width:960px;margin:0 auto;padding:48px 28px}
 header{border-bottom:2px solid #984b2a;padding-bottom:20px;margin-bottom:28px}
-.brand{font:600 15px Syne,Outfit,system-ui,sans-serif;color:#984b2a}
-h1{font:500 34px/1.15 Newsreader,"Iowan Old Style",Georgia,serif;margin:8px 0 6px;color:#111311}
-h2{font:500 22px/1.25 Newsreader,"Iowan Old Style",Georgia,serif;margin:36px 0 12px;color:#111311}
+.brand{font:600 15px "Source Serif 4",Inter,system-ui,sans-serif;color:#984b2a}
+h1{font:600 34px/1.15 "Source Serif 4","Iowan Old Style",Georgia,serif;margin:8px 0 6px;color:#111311}
+h2{font:600 22px/1.25 "Source Serif 4","Iowan Old Style",Georgia,serif;margin:36px 0 12px;color:#111311}
 .m{color:#565a53}small{font-size:13px}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .kpi{background:#fffdf9;border:1px solid #e0dacd;border-radius:14px;padding:16px}
@@ -257,13 +257,13 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid #cdc5b5;color:#565a
 @media(max-width:640px){.kpis,.cov{grid-template-columns:1fr 1fr}}
 @media print{body{background:#fff}.wrap{padding:0;max-width:none}tr,.kpi,.note{break-inside:avoid}h2{break-after:avoid}}
 </style></head><body><div class="wrap">
-<header><div class="brand">LemonSees by Altumptic</div>
+<header><div class="brand">Glinko by Altumptic</div>
 <h1>${T("Звіт про безпеку й відповідність")}</h1>
 <div class="m">${esc(b.host)}${b.security.osName ? ` · ${esc(b.security.osName)}` : ""} · ${esc(new Date(b.at).toLocaleString(lang))}</div></header>
 
 <div class="kpis">${kpi("Постура", `${posture}%`, col(posture))}${kpi("Захищеність", `${b.vulns.secScore}%`, col(b.vulns.secScore))}${kpi("Вразливостей", String(b.vulns.vulnCount))}${kpi("Невдалих входів за 48 год", denied ? t("невідомо") : b.threats.total.toLocaleString(lang))}</div>
 
-<div class="note">${T("Звіт показує стан налаштувань, які LemonSees прочитав із хоста. Посилання на CIS, NIST, ISO 27001 і GDPR служать орієнтиром: це не сертифікація і не висновок аудитора.")}${unknown.length ? ` <b>${T("Не вдалося перевірити")}: ${unknown.length}.</b> ${unknown.map((u) => T(u.title)).join("; ")}.` : ""}${denied ? ` <b>${T("Журнал входів недоступний")}.</b>` : ""}</div>
+<div class="note">${T("Звіт показує стан налаштувань, які Glinko прочитав із хоста. Посилання на CIS, NIST, ISO 27001 і GDPR служать орієнтиром: це не сертифікація і не висновок аудитора.")}${unknown.length ? ` <b>${T("Не вдалося перевірити")}: ${unknown.length}.</b> ${unknown.map((u) => T(u.title)).join("; ")}.` : ""}${denied ? ` <b>${T("Журнал входів недоступний")}.</b>` : ""}</div>
 
 <h2>${T("Покриття стандартів")}</h2>
 <div class="cov">${cov.map((f) => `<div><div class="r"><span>${esc(f.label)}</span><span>${f.passed}/${f.total} · ${f.pct}%</span></div>${bar(f.pct)}</div>`).join("") || `<span class="m">${T("Немає даних")}</span>`}</div>
@@ -280,6 +280,6 @@ ${table(["IP", "Спроб", "Країна", "Провайдер"], b.threats.at
 <h2>${T("Відкриті інциденти")} (${open.length})</h2>
 ${table(["Серйозність", "Назва", "Статус"], open.map((i) => [sev(i.severity), esc(i.title), T(STATUS_UA[i.status] ?? i.status)]), "Відкритих інцидентів немає.")}
 
-<footer>LemonSees ${esc(b.version)} · AUDIT:NONE · altumptic.com</footer>
+<footer>Glinko ${esc(b.version)} · AUDIT:NONE · altumptic.com</footer>
 </div></body></html>`;
 }

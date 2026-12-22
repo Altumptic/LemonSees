@@ -2,7 +2,7 @@
 
 `TOR-CAPABLE` and `FAIL-CLOSED` in Strata terms. What it does, and what it does not.
 
-## Route LemonSees through Tor (outbound)
+## Route Glinko through Tor (outbound)
 
 *Settings → Privacy → Network*: proxy type SOCKS5, host `127.0.0.1`, port `9050` (Tor daemon) or `9150` (Tor Browser).
 Leave the kill switch **on** (default). Then:
@@ -14,7 +14,7 @@ Leave the kill switch **on** (default). Then:
 
 ### Stream isolation
 
-For every target host LemonSees sends its own SOCKS5 username (`lsiso-` plus 16 hex characters of an HMAC of the host name
+For every target host Glinko sends its own SOCKS5 username (`lsiso-` plus 16 hex characters of an HMAC of the host name
 under a random key that lives only in the process memory) and a constant password. Tor's `IsolateSOCKSAuth` (on by default)
 puts streams with different SOCKS credentials on different circuits, so two of your servers are not carried by one
 circuit, and the identifiers change on every restart. If you set a proxy login yourself, it is used as given and there is no
@@ -24,7 +24,7 @@ destination port: one host, one circuit.
 
 ### Seeding from the environment (Docker, headless)
 
-`LEMONSEES_SOCKS5=host:port` (optional `socks5://` or `socks5h://` prefix, IPv6 as `[::1]:9050`) sets the proxy at start and
+`GLINKO_SOCKS5=host:port` (optional `socks5://` or `socks5h://` prefix, IPv6 as `[::1]:9050`) sets the proxy at start and
 turns the kill switch, "SSH through proxy" and "outbound through proxy" on. These fields are then locked: `PUT /api/network`
 keeps them, the UI shows them as managed by the environment, and a malformed value stops the engine at start instead of
 running unprotected. The start is written to the audit log (`network.env`).
@@ -36,7 +36,7 @@ Three files, used together:
 | Command | Result |
 |---|---|
 | `docker compose up -d` | engine on `127.0.0.1:5199`, direct network |
-| `docker compose -f docker-compose.yml -f docker-compose.tor.yml up -d --build` | adds the `tor` sidecar, sets `LEMONSEES_SOCKS5=tor:9050`, publishes the UI as a v3 onion service |
+| `docker compose -f docker-compose.yml -f docker-compose.tor.yml up -d --build` | adds the `tor` sidecar, sets `GLINKO_SOCKS5=tor:9050`, publishes the UI as a v3 onion service |
 | `... -f docker-compose.tor-strict.yml` | the engine joins only an `internal` network with the Tor sidecar: no route to the internet, no published port. The UI is reachable only through the onion address (Compose 2.24+ for `!reset`) |
 
 Without the strict file the engine container still has a normal network route; the protection is the application-level kill
@@ -45,12 +45,12 @@ switch (tested), not the network. With the strict file the network enforces it t
 ### Onion service (inbound)
 
 ```bash
-echo "LEMONSEES_TOKEN=$(openssl rand -hex 24)" > .env
+echo "GLINKO_TOKEN=$(openssl rand -hex 24)" > .env
 docker compose -f docker-compose.yml -f docker-compose.tor.yml up -d --build
 docker compose -f docker-compose.yml -f docker-compose.tor.yml exec tor cat /var/lib/tor/lemonsees/hostname   # xxxxxxxx.onion
 ```
 
-Then add the hostname to `LEMONSEES_ALLOWED_HOSTS` in `.env` and run the same `up -d`. Without it the Host check rejects the
+Then add the hostname to `GLINKO_ALLOWED_HOSTS` in `.env` and run the same `up -d`. Without it the Host check rejects the
 request: that is the DNS-rebinding guard working. Sign in with the token. Plain HTTP over an onion service is end-to-end
 encrypted by Tor, but the token still travels to the service: use a long random one.
 
@@ -60,7 +60,7 @@ Back up the `tor-data` volume to keep the same address; delete it to get a new o
 
 `HiddenServiceAuthorizeClient` is the v2 mechanism and is not used. For v3 services Tor reads one line per client from
 `<HiddenServiceDir>/authorized_clients/<name>.auth`: `descriptor:x25519:<base32 public key>` (as documented by the Tor Project,
-"Client Authorization"). Put those files in `deploy/tor/authorized_clients/` (or set `LEMONSEES_ONION_CLIENTS` to another
+"Client Authorization"). Put those files in `deploy/tor/authorized_clients/` (or set `GLINKO_ONION_CLIENTS` to another
 directory); it is mounted read-only, and `deploy/tor/entrypoint.sh` copies only well-formed lines into the hidden-service
 directory with the private permissions Tor requires, then starts Tor. Restart the `tor` container to apply; deleting a file revokes
 that client after the restart. The client keeps the private half (`ClientOnionAuthDir`, or the Tor Browser key prompt). Without
@@ -95,8 +95,8 @@ outside the audited files, so a new path cannot be added silently.
 | DB adapters (`db.js`) | Listen on `127.0.0.1` and reach the database through an SSH tunnel; the only HTTP request goes to `127.0.0.1` | inventory test |
 | Agents (`agent.js`) | Pull mode runs over SSH. Push mode is the monitored host calling the engine: inbound, not an engine connection (the host must be able to reach the engine; with Tor that means the onion address, which the host cannot resolve without Tor) | n/a |
 | Headless check (`cli.js`) | Talks to the local engine only | inventory test |
-| Electron shell | Loads `127.0.0.1` only. A link the analyst clicks opens in the system browser, outside LemonSees and outside its proxy | n/a |
-| "SSH/outbound through proxy" switched off | Direct by design when the analyst turns it off. With `LEMONSEES_SOCKS5` these switches are locked on | `env-locked network…`, `engine: LEMONSEES_SOCKS5 seeds Tor routing…` |
+| Electron shell | Loads `127.0.0.1` only. A link the analyst clicks opens in the system browser, outside Glinko and outside its proxy | n/a |
+| "SSH/outbound through proxy" switched off | Direct by design when the analyst turns it off. With `GLINKO_SOCKS5` these switches are locked on | `env-locked network…`, `engine: GLINKO_SOCKS5 seeds Tor routing…` |
 | Proxy host name itself | If the proxy is configured by name (for example `tor`), this machine resolves that one name. It is the proxy's address, not a target | n/a |
 | DNS for targets | Never resolved here while a proxy is active: there is no `dns.lookup` in the engine; names go to the proxy | `SOCKS5: a hostname reaches the proxy…` (`.invalid` names would fail locally) |
 
@@ -122,7 +122,7 @@ addresses by pattern and your configured host names, addresses and users by valu
 
 ## What Tor does and does not hide
 
-Hides: the analyst's IP address from the monitored servers and from the third-party services LemonSees calls; the engine's
+Hides: the analyst's IP address from the monitored servers and from the third-party services Glinko calls; the engine's
 location from someone who only sees the onion address.
 
 Does not hide:

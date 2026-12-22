@@ -37,7 +37,7 @@ export class Uptime {
         method: m.method || "GET",
         redirect: "follow",
         signal: AbortSignal.timeout(m.timeoutMs || 10000),
-        headers: { "user-agent": "LemonSees-Uptime/1.0" },
+        headers: { "user-agent": "Glinko-Uptime/1.0" },
       });
       status = res.status;
       ok = m.expectStatus ? status === m.expectStatus : status >= 200 && status < 400;

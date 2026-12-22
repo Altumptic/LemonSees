@@ -1,6 +1,6 @@
-# Contributing to LemonSees
+# Contributing to Glinko
 
-Thank you for helping. LemonSees is a security tool that runs commands on servers, so we hold changes to a higher
+Thank you for helping. Glinko is a security tool that runs commands on servers, so we hold changes to a higher
 standard than a typical web app. This page explains how to get a change merged quickly.
 
 Start with [AGENTS.md](AGENTS.md) (the map of the codebase and its invariants) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

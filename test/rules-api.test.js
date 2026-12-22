@@ -3,15 +3,21 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { main } from "../server/cli.js";
 
-const PORT = 5397;
-const BASE = `http://127.0.0.1:${PORT}`;
-
 test("rule sets and files through the running engine", async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ls-rules-"));
+  // A free port, not a fixed one: another program or a parallel test may hold it
+  const PORT = await new Promise((res) => {
+    const s = net.createServer().listen(0, "127.0.0.1", () => {
+      const p = s.address().port;
+      s.close(() => res(p));
+    });
+  });
+  const BASE = `http://127.0.0.1:${PORT}`;
   const engine = spawn(process.execPath, ["server/index.js"], { env: { ...process.env, SHOK_CONFIG_DIR: path.join(dir, "config"), LEMONSEES_PORT: String(PORT), SHOK_NO_OPEN: "1" }, stdio: "ignore" });
   const exited = new Promise((r) => engine.on("exit", r));
   t.after(async () => {
@@ -19,7 +25,8 @@ test("rule sets and files through the running engine", async (t) => {
     await exited;
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   });
-  for (let i = 0; i < 100; i++) {
+  // A busy machine can take a while to load the engine: wait up to a minute
+  for (let i = 0; i < 300; i++) {
     if (await fetch(`${BASE}/api/info`).then((r) => r.ok, () => false)) break;
     await new Promise((r) => setTimeout(r, 200));
   }

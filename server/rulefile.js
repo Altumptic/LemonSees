@@ -34,7 +34,8 @@ export function exportRules(rules) {
     ...(r.technique ? { technique: r.technique } : {}),
     ...(r.category ? { category: r.category } : {}),
   }));
-  return `# LemonSees detection rules. Import: Rules page, or "lemonsees rules import <file>".\n${yaml.dump({ lemonsees_rules: FORMAT, rules: list }, { lineWidth: -1 })}`;
+  // Експорт навмисно пише СТАРИЙ ключ `lemonsees_rules`: старіші версії програми імпортують лише його. Імпорт приймає обидва ключі.
+  return `# Glinko detection rules. Import: Rules page, or "lemonsees rules import <file>".\n${yaml.dump({ lemonsees_rules: FORMAT, rules: list }, { lineWidth: -1 })}`;
 }
 
 const fromNative = (r) => ({
@@ -68,8 +69,9 @@ export function parseRuleFile(text) {
   const rules = [];
   const skipped = [];
   for (const doc of docs.slice(0, MAX_RULES)) {
-    if (isMap(doc) && doc.lemonsees_rules !== undefined) {
-      if (doc.lemonsees_rules !== FORMAT) throw new Error("Файл створено новішою версією LemonSees: онови програму");
+    const marker = isMap(doc) ? (doc.lemonsees_rules !== undefined ? doc.lemonsees_rules : doc.glinko_rules) : undefined;
+    if (isMap(doc) && marker !== undefined) {
+      if (marker !== FORMAT) throw new Error("Файл створено новішою версією Glinko: онови програму");
       for (const r of Array.isArray(doc.rules) ? doc.rules : []) {
         if (isMap(r)) rules.push(fromNative(r));
         else skipped.push({ name: "?", reason: "not a rule" });
@@ -80,7 +82,7 @@ export function parseRuleFile(text) {
       } catch (e) {
         skipped.push({ name: str(doc.title).slice(0, 120) || "?", reason: e.message });
       }
-    } else throw new Error("Це не набір правил LemonSees і не правило Sigma");
+    } else throw new Error("Це не набір правил Glinko і не правило Sigma");
   }
   if (!rules.length && !skipped.length) throw new Error("У файлі немає правил");
   for (const r of rules.splice(MAX_RULES)) skipped.push({ name: r.name.slice(0, 120), reason: `only the first ${MAX_RULES} rules are read` });
@@ -173,7 +175,7 @@ function searchRe(sel, src) {
   return [...id, ...(rest.length ? [all(rest)] : [])].join(id.length && rest.length ? ".*" : "");
 }
 
-/** Одне правило Sigma → правило LemonSees. Кидає помилку з причиною, якщо зміст не зберегти. */
+/** Одне правило Sigma → правило Glinko. Кидає помилку з причиною, якщо зміст не зберегти. */
 export function fromSigma(doc) {
   const { condition, timeframe, ...searches } = doc.detection;
   if (timeframe !== undefined) throw new Error("timeframe and counting are not supported");

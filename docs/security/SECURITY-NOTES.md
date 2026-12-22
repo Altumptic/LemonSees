@@ -1,10 +1,10 @@
-# LemonSees — Security design notes
+# Glinko — Security design notes
 
 **Product class:** PSB-B (Security ops / infrastructure) under Strata 1.1, the Altumptic Product Security Baseline ([self-assessment](../compliance/STRATA.md)).
-**Applies to:** LemonSees 3.8 and 3.9 (engine, web UI, Electron desktop app, optional agent).
+**Applies to:** Glinko 3.8 and 3.9 (engine, web UI, Electron desktop app, optional agent).
 **Audit status:** `AUDIT:NONE` — no independent security audit has been performed yet.
 
-This note describes what LemonSees trusts, which primitives it uses, where keys live, and what it does **not** protect.
+This note describes what Glinko trusts, which primitives it uses, where keys live, and what it does **not** protect.
 Plain language, no marketing. If something here is wrong, please report it — see [SECURITY.md](../../SECURITY.md).
 
 ---
@@ -17,7 +17,7 @@ Plain language, no marketing. If something here is wrong, please report it — s
  │  Browser / Electron renderer (sandboxed, CSP)                                │
  │        │  HTTP+WS, same origin only (Host + Origin checked)                  │
  │        ▼                                                                     │
- │  LemonSees engine (Node.js, binds 127.0.0.1 by default)                      │
+ │  Glinko engine (Node.js, binds 127.0.0.1 by default)                      │
  │   ├─ vault layer:  secrets ⇄ AES-256-GCM, key from OS keychain / passphrase  │
  │   └─ network layer: SSH client, HTTP client ── proxy / Tor / bastion ──┐     │
  │                                                                        │     │
@@ -35,14 +35,14 @@ Plain language, no marketing. If something here is wrong, please report it — s
 * Data coming back from servers (command output, logs, Wazuh alerts, agent pushes) is **untrusted input**: it is parsed,
   bounded and rendered as text — never executed or injected as HTML.
 * In **web mode** the engine may listen on a network interface; then every API and WebSocket request requires a session
-  created with `LEMONSEES_TOKEN`, and HTTPS is strongly recommended.
+  created with `GLINKO_TOKEN`, and HTTPS is strongly recommended.
 
 ## 2. Cryptography (Strata: Cryptography)
 
 | Purpose | Primitive | Where |
 |---|---|---|
 | Secrets at rest | **AES-256-GCM**, 96-bit random IV, 128-bit tag, versioned `enc:v1:` format | `server/vault.js` |
-| Vault key | 256-bit random key; stored by **Electron safeStorage** (DPAPI / Keychain / libsecret) on desktop, derived with **scrypt** (N=2¹⁷, r=8, p=1, random 16-byte salt per installation) from `LEMONSEES_MASTER_KEY` on servers, or a 0600 key file as fallback | `server/vault.js`, `electron/main.js` |
+| Vault key | 256-bit random key; stored by **Electron safeStorage** (DPAPI / Keychain / libsecret) on desktop, derived with **scrypt** (N=2¹⁷, r=8, p=1, random 16-byte salt per installation) from `GLINKO_MASTER_KEY` on servers, or a 0600 key file as fallback | `server/vault.js`, `electron/main.js` |
 | Encrypted backups | **scrypt** (N=2¹⁵, r=8, p=1) → **AES-256-GCM**, versioned format | `server/vault.js` |
 | Integrity monitoring (FIM) | **SHA-256** of file content + mode/owner | `server/fim.js` |
 | Host-key pinning | **SHA-256** fingerprint, trust on first use | `server/ssh.js` |
@@ -59,7 +59,7 @@ SSH library negotiate legacy algorithms for old servers — that is an explicit,
 | Data | Stored | Protection |
 |---|---|---|
 | SSH passwords, key passphrases, DB passwords, proxy passwords, integration tokens/API keys | config dir | **encrypted** (AES-256-GCM), file mode 0600 |
-| SSH private keys | wherever you keep them | LemonSees stores only the **path**, never the key |
+| SSH private keys | wherever you keep them | Glinko stores only the **path**, never the key |
 | Incidents, audit log, FIM baselines | config dir | **encrypted** (AES-256-GCM, format `LSENC2`, file name authenticated), file mode 0600, dir 0700. The audit log is encrypted line by line and keeps its hash chain. |
 | Hosts, databases, network, integrations, rules, monitors, agents, settings, attestations, metric history | config dir | **encrypted** (the same format) since 3.8; secrets inside them are encrypted a second time. Files written by older versions are sealed on first start |
 | SSH hygiene: parsed key inventory (fingerprints, comments, account names), expected-keys list | config dir (`ssh-hygiene.json`) | **encrypted** like the incidents, file mode 0600. Raw `authorized_keys` text is **not** stored; exports mask key comments by default. |
@@ -85,7 +85,7 @@ All of the above honour the proxy / Tor route and the kill switch.
 never replaced with an empty one; a damaged vault key stops the start. Such events are shown under *Security & network*.
 The previous version also means that a secret you change stays (encrypted) in `*.bak` until the next save of that file.
 
-**Erasing everything.** *Settings → Backup → Erase all data* removes every file LemonSees created in the configuration
+**Erasing everything.** *Settings → Backup → Erase all data* removes every file Glinko created in the configuration
 directory (data, generated TLS certificate, then the vault key) after a typed confirmation, and restarts or stops the
 engine. Files it did not create are left alone. Blocks already written to an SSD may survive deletion; because the data
 files are encrypted and the key is destroyed, what remains is unreadable without an earlier copy of the key.
@@ -97,12 +97,12 @@ files are encrypted and the key is destroyed, what remains is unreadable without
 * **Kill switch (default on):** when a proxy is configured and unreachable, SSH and outbound HTTP **fail**; there is no
   direct fallback. Covered by tests in `test/security.test.js`.
 * **Host keys:** pinned on first connect; a changed key blocks the connection until an operator resets it.
-* **Limits:** the kill switch only applies when a proxy is configured. LemonSees does not route traffic of other apps and
+* **Limits:** the kill switch only applies when a proxy is configured. Glinko does not route traffic of other apps and
   is not a VPN. Tor is supported (`TOR-CAPABLE`), not enabled by default.
 
 ## 5. Web & desktop hardening (Strata: P4 Fail closed)
 
-* Engine binds **127.0.0.1** by default; binding elsewhere without `LEMONSEES_TOKEN` is refused.
+* Engine binds **127.0.0.1** by default; binding elsewhere without `GLINKO_TOKEN` is refused.
 * **DNS-rebinding protection:** in local mode only loopback `Host` headers are accepted.
 * **Origin checks** on all API calls and on **WebSocket upgrades** (browsers do not apply CORS to WebSockets).
 * **CSP:** `script-src 'self'` + SHA-256 hash of the single inline bootstrap script, `style-src 'self'` + a random per-response nonce (needed for the `<style>` elements the terminal library creates) — no `unsafe-inline`, no `eval`; Trusted Types enforced (`require-trusted-types-for 'script'`, no policies);
@@ -127,7 +127,7 @@ files are encrypted and the key is destroyed, what remains is unreadable without
 * **EX-001 (closed in v3.6.0-rc.1):** incidents, audit log, FIM baselines and SSH hygiene data are now encrypted at rest.
   Limits that remain: the protection is only as strong as the key. With the key in a file next to the data (web mode,
   portable build) an attacker who can read the config directory gets both; use the OS keychain (installed desktop app) or
-  `LEMONSEES_MASTER_KEY`. Plaintext copies written by older versions are overwritten in place, which does not guarantee they
+  `GLINKO_MASTER_KEY`. Plaintext copies written by older versions are overwritten in place, which does not guarantee they
   are gone from the disk (use full-disk encryption). Since 3.8 every data file is encrypted.
   Old versions cannot read the new files: downgrading needs a restore from backup.
 * **EX-002 (closed in v3.6.0-rc.1):** `style-src` no longer allows `unsafe-inline`. Trusted Types are enforced with no policy at all (`trusted-types 'none'`): the UI uses no HTML or script sinks, and the browser blocks any attempt.
@@ -136,7 +136,7 @@ files are encrypted and the key is destroyed, what remains is unreadable without
 * **SSH hygiene is a beta feature, not yet validated on a real fleet.** It runs read-only commands (some through `sudo -n` when that works without a password), evaluates `Match` blocks per account for one client address, and never runs `AuthorizedKeysCommand`. Change alerts and the suspicious-login alert were run on one real host (Kali, OpenSSH 10.3, see VALIDATION.md); other distributions are not yet validated. Suspicious-login counts are per address, not per person (NAT can cause false alarms; the address allow-list in Settings removes known ones). See [features/ssh-hygiene.md](../features/ssh-hygiene.md#known-limits).
 * **Suspicious-login alerts count failures per address, not per person.** A shared (NAT) address or automation with wrong credentials can cause a false alarm. The threshold is configurable (default 10), internal addresses and key logins rank lower, and addresses or networks can be put on an allow-list in Settings (it hides only the incident, not the log). Without the Rust core a JavaScript twin does the same work.
 * **Host import reads `~/.ssh/config` of the machine that runs the engine**, not of the analyst's own computer when the web UI is used remotely. The path is fixed, key files are only checked for existence, and the file is size- and line-limited. `Include`, `Match`, `ProxyCommand` and `%`-token substitutions are not supported and are reported instead of being imported silently.
-* **EX-004 (closed in 3.8):** with `LEMONSEES_MASTER_KEY` the vault key used one salt for every installation. It is now random
+* **EX-004 (closed in 3.8):** with `GLINKO_MASTER_KEY` the vault key used one salt for every installation. It is now random
   per installation; data sealed with the old salt still opens and is sealed again.
 * **An older encrypted file can be put back.** The file name is authenticated, the age is not: someone who can write to the
   data directory could restore a genuine earlier version (for example from `*.bak`). The audit chain shows gaps inside the
@@ -145,7 +145,7 @@ files are encrypted and the key is destroyed, what remains is unreadable without
   administrator cannot read the Security event log, BitLocker and some other settings; those answers are *unknown*.
   NetBSD is recognised but was never tested.
 * FIM is **periodic** (every sweep, default 5 min), not real-time (no inotify/auditd agent).
-* MITRE ATT&CK mapping of LemonSees' own incidents is **heuristic** (category keywords). Wazuh-imported alerts keep
+* MITRE ATT&CK mapping of Glinko' own incidents is **heuristic** (category keywords). Wazuh-imported alerts keep
   Wazuh's own MITRE IDs.
 * Compliance checks cover a **subset** of CIS/NIST/ISO controls; they are evidence helpers, not a certification.
 * Integrations with “allow self-signed certificate” disable TLS verification for that integration only (opt-in, shown in UI).

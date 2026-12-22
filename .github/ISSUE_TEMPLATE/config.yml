@@ -1,14 +1,14 @@
 blank_issues_enabled: false
 contact_links:
   - name: Questions and ideas
-    url: https://github.com/Altumptic/LemonSees/discussions
-    about: Ask how to use LemonSees, share setups, or discuss ideas before opening an issue.
+    url: https://github.com/Altumptic/Glinko/discussions
+    about: Ask how to use Glinko, share setups, or discuss ideas before opening an issue.
   - name: Security vulnerability
-    url: https://github.com/Altumptic/LemonSees/security/advisories/new
+    url: https://github.com/Altumptic/Glinko/security/advisories/new
     about: Report vulnerabilities privately. Do not use public issues for security problems.
   - name: Test on your servers
-    url: https://github.com/Altumptic/LemonSees/blob/main/docs/TESTING.md
-    about: Help us test LemonSees on real Linux servers and send redacted results.
+    url: https://github.com/Altumptic/Glinko/blob/main/docs/TESTING.md
+    about: Help us test Glinko on real Linux servers and send redacted results.
   - name: E-mail Altumptic
     url: mailto:altumptic@gmail.com
     about: Support, test reports and private notes. Never send passwords, keys or raw logs.

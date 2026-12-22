@@ -24,7 +24,7 @@ While the project is in beta, a breaking change in a minor version is allowed on
 ## Cut the release
 
 ```bash
-git tag -a vX.Y.Z -m "LemonSees vX.Y.Z"
+git tag -a vX.Y.Z -m "Glinko vX.Y.Z"
 git push origin vX.Y.Z
 ```
 

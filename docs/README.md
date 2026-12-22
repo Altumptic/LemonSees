@@ -1,21 +1,21 @@
-# LemonSees documentation
+# Glinko documentation
 
 Start here. Pick the path that matches what you want to do.
 
-## I want to use LemonSees
+## I want to use Glinko
 
 | Document | What it covers |
 |---|---|
-| [../README.md](../README.md) | What LemonSees is, who it is for, install options, quick start |
+| [../README.md](../README.md) | What Glinko is, who it is for, install options, quick start |
 | [INSTALL.md](INSTALL.md) | Every package: how to verify, install and remove it, and how to erase your data |
 | [deploy/WEB.md](deploy/WEB.md) | Run the web mode as a service: Docker, reverse proxy with TLS, keys and backups, upgrade, systemd |
 | [../SUPPORT.md](../SUPPORT.md) | Where to ask, report, and the support period |
 | [TESTING.md](TESTING.md) | Help us test on real servers and how to report results safely |
 | [VALIDATION.md](VALIDATION.md) | Results from testing on real servers (status and open differences) |
 | [security/VERIFY.md](security/VERIFY.md) | How to verify a release: checksums, Sigstore, provenance, SBOM |
-| [security/THREAT-MODEL.md](security/THREAT-MODEL.md) | What LemonSees protects against, and what it does not |
+| [security/THREAT-MODEL.md](security/THREAT-MODEL.md) | What Glinko protects against, and what it does not |
 | [security/SECURITY-NOTES.md](security/SECURITY-NOTES.md) | Security design, data inventory, known limits and exceptions |
-| [legal/PRIVACY.md](legal/PRIVACY.md) | What data LemonSees handles and where it can go |
+| [legal/PRIVACY.md](legal/PRIVACY.md) | What data Glinko handles and where it can go |
 
 ## I want to contribute
 
@@ -42,13 +42,13 @@ Start here. Pick the path that matches what you want to do.
 
 | Document | What it covers |
 |---|---|
-| [../LICENSE](../LICENSE) | The MIT License for LemonSees itself |
+| [../LICENSE](../LICENSE) | The MIT License for Glinko itself |
 | [../NOTICE](../NOTICE) | Copyright notice and pointers to bundled third-party software |
 | [../THIRD-PARTY-LICENSES.md](../THIRD-PARTY-LICENSES.md) | Every bundled npm package and Rust crate with its licence (generated, checked in CI) |
-| [legal/PRIVACY.md](legal/PRIVACY.md) | What data LemonSees handles, where it goes, and what you control |
+| [legal/PRIVACY.md](legal/PRIVACY.md) | What data Glinko handles, where it goes, and what you control |
 | [legal/TRADEMARKS.md](legal/TRADEMARKS.md) | Use of the names and logos |
 
-## I maintain or release LemonSees
+## I maintain or release Glinko
 
 | Document | What it covers |
 |---|---|

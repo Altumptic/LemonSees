@@ -1,6 +1,6 @@
 // Імпорт хостів з ~/.ssh/config (лише читання, лише на запит аналітика).
 //
-// Що робить: розбирає файл конфігурації OpenSSH тієї машини, де працює LemonSees, і пропонує список хостів з їхнім User, Port,
+// Що робить: розбирає файл конфігурації OpenSSH тієї машини, де працює Glinko, і пропонує список хостів з їхнім User, Port,
 // HostName та ключем. Самі хости додаються звичайним POST /api/hosts з його валідацією — тут нічого не записується.
 //
 // Принципи безпеки:
@@ -200,7 +200,7 @@ export function parseSshConfig(text, ctx = {}) {
         }
       } else if (key === "match") {
         const cond = matchCondition(args, localUser);
-        if (!cond) warnings.add("Some Match blocks use conditions that LemonSees does not evaluate (for example exec); their settings are ignored.");
+        if (!cond) warnings.add("Some Match blocks use conditions that Glinko does not evaluate (for example exec); their settings are ignored.");
         cur = { conds: [...parent, cond ?? (() => false)], opts: {} };
         blocks.push(cur);
       } else if (key === "include") {
@@ -210,7 +210,7 @@ export function parseSshConfig(text, ctx = {}) {
             break;
           }
           const list = expandInclude(pattern, home);
-          if (/[$%]/.test(pattern.replace(/%d/g, ""))) warnings.add("An Include path uses a substitution that LemonSees does not expand.");
+          if (/[$%]/.test(pattern.replace(/%d/g, ""))) warnings.add("An Include path uses a substitution that Glinko does not expand.");
           for (const file of list) {
             if (++files > MAX_FILES) {
               warnings.add(`Only the first ${MAX_FILES} included files are read.`);
@@ -248,7 +248,7 @@ export function parseSshConfig(text, ctx = {}) {
     const o = effective(alias);
     const host = (o.hostname ?? alias).replace(/%%/g, "\0").replace(/%h/g, () => alias).replace(/\0/g, "%");
     const reasons = [];
-    if (/%/.test(host)) reasons.push("HostName uses a substitution that LemonSees does not expand");
+    if (/%/.test(host)) reasons.push("HostName uses a substitution that Glinko does not expand");
     if (host.length > 255 || /\s/.test(host)) reasons.push("HostName is not a valid address");
     const port = parseInt(o.port, 10);
     const portOk = Number.isInteger(port) && port >= 1 && port <= 65535;

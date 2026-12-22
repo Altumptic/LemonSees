@@ -1,6 +1,6 @@
 # Integrations
 
-Integrations are optional. LemonSees works fully without any of them. Nothing is configured by default, and nothing is sent anywhere until the analyst adds an integration and enables it (Integrations page). This document is the source for the in-app outbound-destinations inventory (Privacy page, `GET /api/security/outbound`); the inventory lists every enabled integration with its destination **host** (never the path or a key, because webhook URLs contain secrets).
+Integrations are optional. Glinko works fully without any of them. Nothing is configured by default, and nothing is sent anywhere until the analyst adds an integration and enables it (Integrations page). This document is the source for the in-app outbound-destinations inventory (Privacy page, `GET /api/security/outbound`); the inventory lists every enabled integration with its destination **host** (never the path or a key, because webhook URLs contain secrets).
 
 Code: `server/integrations.js` (catalog, senders, Wazuh reader), `server/extensions.js` (routes, 5-minute Wazuh poll), `test/integrations.test.js` (mock-server tests).
 
@@ -33,22 +33,22 @@ What each one sends is the event: severity, kind, title, text (incident detail),
 
 ### ntfy
 
-Self-hostable push notifications. `url` is the full topic URL, for example `https://ntfy.example.com/lemonsees`. LemonSees publishes as JSON to the **server root** (`POST https://ntfy.example.com/`) with `topic`, `title`, `message`, `priority` and `tags` (ntfy "Publish as JSON"), so non-ASCII text is not squeezed into HTTP headers. `token` is an optional ntfy access token sent as `Authorization: Bearer <token>`.
+Self-hostable push notifications. `url` is the full topic URL, for example `https://ntfy.example.com/lemonsees`. Glinko publishes as JSON to the **server root** (`POST https://ntfy.example.com/`) with `topic`, `title`, `message`, `priority` and `tags` (ntfy "Publish as JSON"), so non-ASCII text is not squeezed into HTTP headers. `token` is an optional ntfy access token sent as `Authorization: Bearer <token>`.
 
 - Priority: critical 5, high 4, medium 3, low 2, info 1. Tags: `lemonsees` and the severity.
-- ntfy's message limit is 4096 bytes (longer text becomes an attachment); LemonSees cuts the message at 3500 bytes on a character boundary.
+- ntfy's message limit is 4096 bytes (longer text becomes an attachment); Glinko cuts the message at 3500 bytes on a character boundary.
 - **What leaves the machine**: title, text and host name, to the ntfy server you choose. The public `ntfy.sh` is a third-party service; a self-hosted server keeps the data on your network. The topic name acts as a shared secret on servers without access control: use a long random topic or an access token.
 
 ### Matrix
 
 Posts an `m.text` message into one room through the Client-Server API: `PUT {homeserver}/_matrix/client/v3/rooms/{roomId}/send/m.room.message/{txnId}` with `Authorization: Bearer <access token>`. `roomId` must be a room **ID** (`!abc:example.org`), not an alias. `txnId` is a fresh UUID per event. The token is sent in the header only, never in the URL. Messages are cut at 8000 bytes (the Matrix event limit is 65536 bytes).
 
-- LemonSees does not do end-to-end encryption: the message is sent in clear to the homeserver. Operators of the homeserver can read messages in unencrypted rooms. Use a room and a bot account you control.
+- Glinko does not do end-to-end encryption: the message is sent in clear to the homeserver. Operators of the homeserver can read messages in unencrypted rooms. Use a room and a bot account you control.
 - **What leaves the machine**: title, text and host name, to the homeserver you choose.
 
 ## Inbound integration: Wazuh (read-only)
 
-LemonSees reads from an existing Wazuh. It never changes Wazuh: no agent restart, no rule or group change, no active response, no writes. This is a reader, not a replacement and not a Wazuh-compatible product; no equivalence is claimed.
+Glinko reads from an existing Wazuh. It never changes Wazuh: no agent restart, no rule or group change, no active response, no writes. This is a reader, not a replacement and not a Wazuh-compatible product; no equivalence is claimed.
 
 | Field | Meaning |
 |---|---|
@@ -62,15 +62,15 @@ LemonSees reads from an existing Wazuh. It never changes Wazuh: no agent restart
 What is called (only towards the hosts you entered):
 
 1. `POST {apiUrl}/security/user/authenticate?raw=true` with HTTP Basic credentials. With `raw=true` the body is the JWT; the JSON form (`data.token`) is also accepted. This is a login, not a data change. The token lives `auth_token_exp_timeout` seconds (default 900 per the Wazuh API spec); every import takes a fresh token, and an import takes seconds.
-2. `GET {apiUrl}/agents?limit=500&offset=N&sort=id&select=id,name,ip,status,os.name,os.version,version,lastKeepAlive,group`, repeated with `offset` until `total_affected_items` is reached. Wazuh defaults to `limit=500` (maximum 100000, 500 recommended), so fleets over 500 agents are paged. LemonSees imports at most 20000 agents per run and marks the result `truncated` beyond that (up to 40 requests per run; the Wazuh API rate limit is 300 requests per minute by default).
+2. `GET {apiUrl}/agents?limit=500&offset=N&sort=id&select=id,name,ip,status,os.name,os.version,version,lastKeepAlive,group`, repeated with `offset` until `total_affected_items` is reached. Wazuh defaults to `limit=500` (maximum 100000, 500 recommended), so fleets over 500 agents are paged. Glinko imports at most 20000 agents per run and marks the result `truncated` beyond that (up to 40 requests per run; the Wazuh API rate limit is 300 requests per minute by default).
 3. If `indexerUrl` is set: `POST {indexerUrl}/wazuh-alerts-*/_search` (HTTP Basic), size 200, last 24 hours, `rule.level >= minLevel`, sorted by `timestamp` descending. Fields read: `timestamp`, `rule.level`, `rule.id`, `rule.description`, `rule.mitre.id`, `rule.mitre.tactic`, `agent.id`, `agent.name`, `agent.ip`, `data.srcip`, `full_log` (cut at 400 characters).
 
 Behaviour:
 
 - Runs every 5 minutes (first run 20 s after start) for enabled Wazuh integrations, and when you press Test or Refresh. Data is kept in memory only (Wazuh page); it is not written to disk.
-- Alerts with level 12 or higher create a LemonSees incident once per Wazuh alert id (the de-duplication set is capped at 5000 ids).
+- Alerts with level 12 or higher create a Glinko incident once per Wazuh alert id (the de-duplication set is capped at 5000 ids).
 - Missing or malformed fields become empty values; a response that is not JSON, has an unexpected shape, is larger than 8 MiB, or returns an HTTP error is reported as an error (status on the integration) and imports nothing from that call.
-- **Severity mapping** is LemonSees' own (Wazuh has levels, not severity names): level 13 to 15 critical, 10 to 12 high, 7 to 9 medium, 4 to 6 low, 0 to 3 info. The Wazuh level scale is documented under Ruleset, Rules classification (documentation.wazuh.com).
+- **Severity mapping** is Glinko' own (Wazuh has levels, not severity names): level 13 to 15 critical, 10 to 12 high, 7 to 9 medium, 4 to 6 low, 0 to 3 info. The Wazuh level scale is documented under Ruleset, Rules classification (documentation.wazuh.com).
 - **What leaves the machine**: only credentials to your own Wazuh hosts. Nothing is sent to third parties.
 
 Not verified against a live Wazuh in this repository: behaviour was checked against the published API spec (v4.9) and the index template, and with the mock servers in `test/integrations.test.js`. Version differences (for example, indexer field mappings on other 4.x releases) have not been tested.

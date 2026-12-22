@@ -1,5 +1,5 @@
 // Runs the REAL collectors against a real system and compares their answers with independent sources. No SSH and no mocks:
-// the same scripts that LemonSees sends over SSH are handed to the local shell.
+// the same scripts that Glinko sends over SSH are handed to the local shell.
 //
 //   node scripts/validate-host.mjs                     this computer
 //   node scripts/validate-host.mjs --docker <name>     a running container (its own /proc, files and tools)

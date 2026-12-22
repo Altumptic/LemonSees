@@ -1,8 +1,8 @@
-# Tor sidecar for LemonSees. Built from Alpine's own `tor` package; no third-party image is trusted.
+# Tor sidecar for Glinko. Built from Alpine's own `tor` package; no third-party image is trusted.
 #
-# SOCKS5 for LemonSees outbound traffic (SSH, update check, geo-IP, integrations).
+# SOCKS5 for Glinko outbound traffic (SSH, update check, geo-IP, integrations).
 # Reachable only inside the compose network: the port is never published on the host.
-# IsolateSOCKSAuth is Tor's default; it is written out because LemonSees relies on it: every target host gets its own
+# IsolateSOCKSAuth is Tor's default; it is written out because Glinko relies on it: every target host gets its own
 # SOCKS5 login, so every target host gets its own circuit.
 SocksPort 0.0.0.0:9050 IsolateSOCKSAuth
 SocksPolicy accept 172.16.0.0/12

@@ -1,4 +1,4 @@
-# LemonSees — Threat model (short)
+# Glinko — Threat model (short)
 
 PSB-B · version 3.8 · reviewed 2026-12-18
 
@@ -7,7 +7,7 @@ PSB-B · version 3.8 · reviewed 2026-12-18
 1. **Credentials to your servers** — SSH keys (paths), passwords, passphrases; DB and proxy passwords; integration tokens.
 2. **Interactive access** — the web terminal and command execution over SSH.
 3. **Security findings** — incidents, attacker IPs, audit trail, FIM baselines.
-4. **The analyst's identity** — the public IP of the machine running LemonSees (when privacy routing is used).
+4. **The analyst's identity** — the public IP of the machine running Glinko (when privacy routing is used).
 
 ## Adversaries & mitigations
 
@@ -32,7 +32,7 @@ PSB-B · version 3.8 · reviewed 2026-12-18
 | T17 | Missing rights on a host look like a clean result | Three-valued checks; unreadable logs give "unknown", losing access to a watched file is not a deletion | ✅ tested |
 | T18 | Someone with write access to the data directory puts back an older encrypted file | Not prevented (the age of a file is not authenticated) | ⚠️ known limit |
 
-## Non-goals — what LemonSees does **not** protect against
+## Non-goals — what Glinko does **not** protect against
 
 * A **compromised analyst machine** (malware, keylogger, admin access) — it can read decrypted secrets in memory.
 * A **compromised target server** hiding its activity from read-only commands (rootkits can lie to `ps`, `ss`, `sha256sum`).
@@ -40,4 +40,4 @@ PSB-B · version 3.8 · reviewed 2026-12-18
 * Anonymity against a global adversary — proxy/Tor routing hides your IP from servers and services, it is not a guarantee
   of anonymity. We do not claim “100 % anonymous”.
 * Multi-user separation — web mode has one shared token; anyone with it has full access.
-* Real-time EDR blocking — LemonSees detects and reports; it does not quarantine processes or block traffic.
+* Real-time EDR blocking — Glinko detects and reports; it does not quarantine processes or block traffic.

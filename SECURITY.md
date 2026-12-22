@@ -1,15 +1,15 @@
 # Security Policy
 
-LemonSees is built and maintained by **[Altumptic](https://altumptic.com)**.
+Glinko is built and maintained by **[Altumptic](https://altumptic.com)**.
 We take the security of a security product seriously — thank you for helping keep it safe.
 
 ## Reporting a vulnerability
 
 Please **do not open public GitHub issues** for security problems. Report privately through
-**[GitHub private vulnerability reporting](https://github.com/Altumptic/LemonSees/security/advisories/new)**.
+**[GitHub private vulnerability reporting](https://github.com/Altumptic/Glinko/security/advisories/new)**.
 The report stays visible only to maintainers until a fix and advisory are published.
 
-You can also write to **[altumptic@gmail.com](mailto:altumptic@gmail.com)** (subject: `LemonSees security`). For anything sensitive, encrypt the
+You can also write to **[altumptic@gmail.com](mailto:altumptic@gmail.com)** (subject: `Glinko security`). For anything sensitive, encrypt the
 message with the key below or send only a short note and we will move to a private advisory. Our public key:
 
 | | |
@@ -21,7 +21,7 @@ Please include the affected version, steps to reproduce and the impact. We aim t
 **72 hours** and to agree a disclosure timeline with you (default: 90 days, shorter if the issue is being exploited).
 Preferred languages: English, Ukrainian.
 
-Every LemonSees instance also serves this contact information at `/.well-known/security.txt` (RFC 9116; its `Expires` field is 2027-10-15 and must be renewed before then).
+Every Glinko instance also serves this contact information at `/.well-known/security.txt` (RFC 9116; its `Expires` field is 2027-10-15 and must be renewed before then).
 
 ## Support, test reports and questions
 
@@ -29,8 +29,8 @@ Every LemonSees instance also serves this contact information at `/.well-known/s
 |---|---|
 | Vulnerability | Private advisory (above) or altumptic@gmail.com, encrypted if sensitive |
 | Results of testing on your servers | [docs/TESTING.md](docs/TESTING.md), then an issue or altumptic@gmail.com |
-| Bug or problem | [Issues](https://github.com/Altumptic/LemonSees/issues) or altumptic@gmail.com |
-| Questions and ideas | [Discussions](https://github.com/Altumptic/LemonSees/discussions) or altumptic@gmail.com |
+| Bug or problem | [Issues](https://github.com/Altumptic/Glinko/issues) or altumptic@gmail.com |
+| Questions and ideas | [Discussions](https://github.com/Altumptic/Glinko/discussions) or altumptic@gmail.com |
 
 Altumptic will never ask you for passwords, SSH keys, tokens or payments by e-mail or chat. Do not send raw logs or real
 IP addresses: redact them first.
@@ -47,14 +47,15 @@ Built to Strata 1.1 (the Altumptic Product Security Baseline), class **PSB-B**, 
 
 | Version | Supported |
 |---|---|
-| 3.9.0-rc.3 (pre-release) | ✅ fixes go into the next candidate |
+| 3.9.0-rc.4 (pre-release) | ✅ fixes go into the next candidate |
+| 3.9.0-rc.3 (pre-release) | ❌ superseded by 3.9.0-rc.4: pre-releases get no backports |
 | 3.8.0-rc.3 (pre-release) — stable not before 2026-12-26 | ✅ fixes go into the next candidate |
 | 3.7.x — stable from 2026-12-18 | ✅ latest stable: all fixes |
 | 3.6.0-rc.1 (pre-release) | ❌ superseded by 3.7.0-rc.1: pre-releases get no backports |
 | 3.4.x | ⚠️ security and data-loss fixes until 2027-03-18 (90 days after 3.7.0) |
 | < 3.4 | ❌ please upgrade |
 
-**Support period: at least five years, until December 2031.** Until then LemonSees gets security fixes free of charge. They come in
+**Support period: at least five years, until December 2031.** Until then Glinko gets security fixes free of charge. They come in
 the newest stable version; older versions get them only for the time shown in the table, so please update. The promise covers security
 fixes, not new features or response times. Decided on 2026-12-20; background:
 [docs/compliance/CRA.md](docs/compliance/CRA.md#support-period-article-138).
@@ -62,7 +63,7 @@ fixes, not new features or response times. Decided on 2026-12-20; background:
 ## If a vulnerability is being exploited
 
 What the maintainer does, in order. The clocks are those of Article 14 of the Cyber Resilience Act (applicable to manufacturers
-from 11 September 2026), followed even though the Act may not apply to LemonSees ([CRA.md](docs/compliance/CRA.md)).
+from 11 September 2026), followed even though the Act may not apply to Glinko ([CRA.md](docs/compliance/CRA.md)).
 
 1. **Within 24 hours** of becoming aware: confirm, open a private GitHub Security Advisory, and send an early warning
    (where the CRA applies, through the EU single reporting platform).
@@ -77,10 +78,10 @@ the *Check for updates* button in Settings shows whether a fix is available.
 ## Hardening notes for operators
 
 - The engine binds to `127.0.0.1` by default. To expose the web UI on a network, set **both**
-  `LEMONSEES_HOST` and a long random `LEMONSEES_TOKEN`; without a token LemonSees refuses to bind publicly.
-- Put the web UI behind TLS (reverse proxy) and set `LEMONSEES_SECURE_COOKIE=1`.
-- Prefer SSH keys over passwords; credentials are stored only on the machine running LemonSees and are encrypted at rest
-  (AES-256-GCM). On servers set `LEMONSEES_MASTER_KEY`; the desktop app keeps the key in the OS keychain.
-- Serve HTTPS with `LEMONSEES_TLS=self` or `LEMONSEES_TLS_CERT` / `LEMONSEES_TLS_KEY`.
+  `GLINKO_HOST` and a long random `GLINKO_TOKEN`; without a token Glinko refuses to bind publicly.
+- Put the web UI behind TLS (reverse proxy) and set `GLINKO_SECURE_COOKIE=1`.
+- Prefer SSH keys over passwords; credentials are stored only on the machine running Glinko and are encrypted at rest
+  (AES-256-GCM). On servers set `GLINKO_MASTER_KEY`; the desktop app keeps the key in the OS keychain.
+- Serve HTTPS with `GLINKO_TLS=self` or `GLINKO_TLS_CERT` / `GLINKO_TLS_KEY`.
 - To hide the analyst's IP, route through Tor/SOCKS5/HTTP proxy with the kill switch enabled (*System → Security & network*).
 - Host keys are pinned on first connection; a changed key blocks the connection until an operator resets it.

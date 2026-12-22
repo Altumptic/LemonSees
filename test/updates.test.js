@@ -35,3 +35,21 @@ test("nothing newer means no offer; drafts, bad tags and foreign links are ignor
   assert.equal(pickUpdate(junk, "3.6.0", "stable").latest, null);
   assert.equal(pickUpdate("not a list", "3.6.0", "stable").latest, null);
 });
+
+test("after the 2026-12-21 rename GitHub returns release links under Altumptic/Glinko: they are accepted, other repositories are not", () => {
+  const glinko = (tag, extra = {}) => rel(tag, true, { html_url: `https://github.com/Altumptic/Glinko/releases/tag/${tag}`, ...extra });
+  assert.equal(pickUpdate([glinko("v3.9.0-rc.3")], "3.9.0-rc.2", "rc").latest.version, "3.9.0-rc.3");
+  assert.equal(pickUpdate([glinko("v3.9.0-rc.3")], "3.9.0-rc.2", "rc").newer, true);
+  for (const bad of ["https://github.com/Altumptic/Glinko-evil/releases/tag/v9.9.9", "https://github.com/Other/Glinko/releases/tag/v9.9.9", "http://github.com/Altumptic/Glinko/releases/tag/v9.9.9"]) {
+    assert.equal(pickUpdate([glinko("v9.9.9", { html_url: bad })], "3.9.0", "rc").latest, null, bad);
+  }
+});
+
+test("update check uses the Glinko repository API; release pages of both repository names are accepted", async () => {
+  const { RELEASES_API } = await import("../server/updates.js");
+  assert.equal(RELEASES_API, "https://api.github.com/repos/Altumptic/Glinko/releases?per_page=20");
+  const r = (repo) => ({ tag_name: "v9.9.9", prerelease: false, draft: false, html_url: `https://github.com/Altumptic/${repo}/releases/tag/v9.9.9` });
+  assert.equal(pickUpdate([r("Glinko")], "1.0.0", "stable").latest.version, "9.9.9");
+  assert.equal(pickUpdate([r("LemonSees")], "1.0.0", "stable").latest.version, "9.9.9");
+  assert.equal(pickUpdate([r("Evil")], "1.0.0", "stable").latest, null);
+});

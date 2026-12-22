@@ -35,7 +35,7 @@ export const BUILD = Object.freeze({
   channel: /-(alpha|beta|rc)\.\d+$/.test(pkg?.version ?? "") ? pkg.version.match(/-(alpha|beta|rc)\./)[1] : "stable",
 });
 
-export const versionLine = () => `LemonSees ${BUILD.version} (commit ${BUILD.commit}${BUILD.builtAt ? `, built ${BUILD.builtAt}` : ""}, channel ${BUILD.channel})`;
+export const versionLine = () => `Glinko ${BUILD.version} (commit ${BUILD.commit}${BUILD.builtAt ? `, built ${BUILD.builtAt}` : ""}, channel ${BUILD.channel})`;
 
 if (process.argv.includes("--version") || process.argv.includes("-v")) {
   process.stdout.write(versionLine() + "\n");

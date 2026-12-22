@@ -8,6 +8,7 @@ import tls from "node:tls";
 import { createRequire } from "node:module";
 import { domainToASCII } from "node:url";
 import { Agent, ProxyAgent, fetch as ufetch } from "undici";
+import { envVar } from "./env.js";
 
 let CFG = {
   proxy: { type: "none", host: "", port: 0, user: "", pass: "" },
@@ -41,13 +42,13 @@ const withTimeout = (sock, ms, reject) => {
 
 const ENV_PROXY_RE = /^(?:socks5h?:\/\/)?(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9._-]+):(\d{1,5})$/;
 
-/** LEMONSEES_SOCKS5=host:port → { type:"socks5", host, port } | null. Некоректне значення — виняток (двигун не стартує без захисту). */
+/** GLINKO_SOCKS5=host:port (або LEMONSEES_SOCKS5) → { type:"socks5", host, port } | null. Некоректне значення — виняток (двигун не стартує без захисту). */
 export function parseEnvProxy(env = process.env) {
-  const raw = String(env.LEMONSEES_SOCKS5 ?? "").trim();
+  const raw = String(envVar("SOCKS5", env) ?? "").trim();
   if (!raw) return null;
   const m = ENV_PROXY_RE.exec(raw);
   const port = m ? Number(m[2]) : 0;
-  if (!m || port < 1 || port > 65535) throw new Error("LEMONSEES_SOCKS5 має вигляд host:port (наприклад tor:9050)");
+  if (!m || port < 1 || port > 65535) throw new Error("GLINKO_SOCKS5 (LEMONSEES_SOCKS5) має вигляд host:port (наприклад tor:9050)");
   return { type: "socks5", host: m[1].replace(/^\[|\]$/g, ""), port, user: "", pass: "" };
 }
 

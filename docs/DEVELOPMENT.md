@@ -1,6 +1,6 @@
 # Development
 
-This page is for people who build or change LemonSees. For using it, see the [README](../README.md).
+This page is for people who build or change Glinko. For using it, see the [README](../README.md).
 
 ## Requirements
 
@@ -64,11 +64,11 @@ npm run build:core
 
 | Variable | Purpose |
 |---|---|
-| `LEMONSEES_PORT` | Engine port (default 5199) |
-| `LEMONSEES_HOST` | Bind address (default 127.0.0.1). Non-loopback needs a token. |
-| `LEMONSEES_TOKEN` | Access token for the web UI and API |
+| `GLINKO_PORT` | Engine port (default 5199) |
+| `GLINKO_HOST` | Bind address (default 127.0.0.1). Non-loopback needs a token. |
+| `GLINKO_TOKEN` | Access token for the web UI and API |
 | `SHOK_CONFIG_DIR` | Where configuration and the audit log live. Use a temporary directory for experiments. |
-| `LEMONSEES_CORE=off` | Disable the WebAssembly core and use the fallback paths |
+| `GLINKO_CORE=off` | Disable the WebAssembly core and use the fallback paths |
 
 Full list: the variable table in [README → Docker](../README.md#docker).
 

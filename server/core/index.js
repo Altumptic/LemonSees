@@ -5,6 +5,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { envVar } from "../env.js";
 
 const WASM = join(dirname(fileURLToPath(import.meta.url)), "lemonsees_core.wasm");
 const OP = { auth: 1, rules: 2, fim: 3, info: 4, selftest: 5, sshParse: 6, sshJudge: 7 };
@@ -16,8 +17,8 @@ let inst = null;
 let meta = { backend: "none", version: null, sha256: null, reason: null };
 
 function load() {
-  if (process.env.LEMONSEES_CORE === "off") {
-    meta = { ...meta, reason: "disabled by LEMONSEES_CORE=off" };
+  if (envVar("CORE") === "off") {
+    meta = { ...meta, reason: "disabled by GLINKO_CORE=off (or LEMONSEES_CORE=off)" };
     return;
   }
   try {

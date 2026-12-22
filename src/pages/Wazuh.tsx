@@ -48,7 +48,7 @@ export default function WazuhPage({ go }: { go: Nav }) {
         <EmptyState
           icon={Plug}
           title={t("Wazuh не підключено")}
-          hint={t("LemonSees працює і без Wazuh. Якщо він у тебе вже є — підключи API менеджера й індексер, і тут зʼявляться його агенти й тривоги поруч із даними LemonSees.")}
+          hint={t("Glinko працює і без Wazuh. Якщо він у тебе вже є — підключи API менеджера й індексер, і тут зʼявляться його агенти й тривоги поруч із даними Glinko.")}
           action={
             <PrimaryButton onClick={() => go("system/integrations?new")}>
               <Plug className="h-4 w-4" /> {t("Підключити Wazuh")}
@@ -160,5 +160,5 @@ export default function WazuhPage({ go }: { go: Nav }) {
 }
 
 function Header({ t, action }: { t: (s: string) => string; action?: React.ReactNode }) {
-  return <PageHeader eyebrow={t("SIEM · Інтеграція")} title="Wazuh" lede={t("Агенти та тривоги з наявного Wazuh у тому ж спокійному інтерфейсі. Тривоги рівня 12+ автоматично стають інцидентами LemonSees і мапляться на MITRE.")} action={action} />;
+  return <PageHeader eyebrow={t("SIEM · Інтеграція")} title="Wazuh" lede={t("Агенти та тривоги з наявного Wazuh у тому ж спокійному інтерфейсі. Тривоги рівня 12+ автоматично стають інцидентами Glinko і мапляться на MITRE.")} action={action} />;
 }

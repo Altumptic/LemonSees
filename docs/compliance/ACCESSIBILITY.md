@@ -44,6 +44,14 @@ conformance claim is made either way.
 - One axe rule (target size, 2.5.8) gives a false result because the interface scale uses CSS `zoom`; the buttons are
   40 px or larger.
 
+## Known deviations
+
+- **Primary button colour (1.4.3).** White 13.5 px bold text on the brand terracotta #C4643A (`--cta`) is about 4.0:1, below the
+  4.5:1 required for normal text. Accepted by the owner on 22 December 2026 for the one primary button per screen and the avatar;
+  the hover state (#B35832) reaches 4.5:1. Using #B65830 (4.7:1) would remove it.
+- **Chart fills (1.4.11).** `--chart-suspicious` (#D9884F, about 2.8:1 on white) is below 3:1 as non-text contrast; every value is
+  also printed as a number or listed as text.
+
 ## Re-running the check
 
 Start the UI (`npm run dev`), turn on demo mode, load `axe-core` into the page and run it on each route with the tags

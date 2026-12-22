@@ -4,10 +4,12 @@ export type Lang = "uk" | "en" | "ru" | "pl" | "de" | "fr" | "zh";
 
 export type ThemeId = "dark" | "light";
 
+export type PeriodId = "15m" | "1h" | "24h" | "7d";
+
 export type AppSettings = {
   lang: Lang;
   theme: ThemeId;
-  scale: number; // 80..150 масштаб UI
+  scale: number; // 80..150 масштаб UI; 100 = 13.5px Inter (базовий розмір дизайну)
   effects: boolean; // мʼяке фонове сяйво
   sidebar: boolean; // розгорнутий сайдбар
   reduceMotion: boolean;
@@ -20,17 +22,22 @@ export type AppSettings = {
   notify: boolean; // сповіщення в застосунку про нові інциденти
   privacyMode: boolean; // приховує IP, імена хостів і користувачів на екрані (для скриншотів; лише відображення)
   hiddenWidgets?: string[]; // приховані віджети огляду
+  period: PeriodId; // період, який показують екрани (верхня панель)
+  live: boolean; // «Наживо»: false ставить автооновлення на паузу
+  environment: string; // назва середовища (мітка аналітика; фільтра за ним немає, поки двигун не підтримує теги)
+  environments: string[]; // збережені назви середовищ
+  profileName: string; // імʼя для аватара (необовʼязково, лише локально)
   v?: number; // версія схеми налаштувань
 };
 
-const VERSION = 4;
+const VERSION = 5;
 
 const KEY = "shok.settings";
 
 export const DEFAULTS: AppSettings = {
   lang: "uk",
   theme: "light",
-  scale: 110,
+  scale: 100,
   effects: true,
   sidebar: true,
   reduceMotion: false,
@@ -42,6 +49,11 @@ export const DEFAULTS: AppSettings = {
   refreshSec: 0,
   notify: true,
   privacyMode: false,
+  period: "24h",
+  live: true,
+  environment: "Продакшн",
+  environments: ["Продакшн", "Стейджинг", "Розробка"],
+  profileName: "",
   v: VERSION,
 };
 
@@ -62,6 +74,8 @@ class SettingsStore {
       }
       // v4: гео-IP стає opt-in — вимикаємо, користувач увімкне свідомо
       if ((saved.v ?? 0) < 4) saved.geoip = false;
+      // v5: новий дизайн — базовий розмір 13.5px при 100%, тож комфортний масштаб скидається один раз
+      if ((saved.v ?? 0) < 5) delete saved.scale;
       v = { ...DEFAULTS, ...saved, v: VERSION };
     } catch {
       /* ignore */

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, AlertTriangle, Bell, Activity } from "lucide-react";
 import { api } from "@/lib/api";
+import { useLive } from "@/lib/period";
 import { useI18n } from "@/lib/i18n";
 import { fmtWhen, type Monitor, type MonitorEvent } from "@/lib/types";
 import { PageHeader, Panel, SectionHeader, StatusBars, EmptyState } from "@/components/ui";
@@ -15,11 +16,13 @@ export default function StatusPage() {
     api.listMonitors().then(setMonitors).catch(() => {});
     api.monitorEvents().then((r) => setEvents(r.events)).catch(() => {});
   };
+  const live = useLive();
   useEffect(() => {
     refresh();
+    if (!live) return;
     const t = setInterval(refresh, 8000);
     return () => clearInterval(t);
-  }, []);
+  }, [live]);
 
   useEffect(() => {
     monitors.forEach((m) => {

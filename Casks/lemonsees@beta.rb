@@ -21,5 +21,6 @@ cask "lemonsees@beta" do
     LemonSees is not signed with an Apple certificate yet, so macOS asks before the first start:
     open System Settings, Privacy & Security, and choose "Open Anyway".
     To check where the file came from first: https://github.com/Altumptic/LemonSees/blob/main/docs/security/VERIFY.md
+    LemonSees is now Glinko: this cask keeps working, and the same release is also available as glinko@beta.
   EOS
 end

@@ -1,6 +1,6 @@
 # Roadmap
 
-LemonSees is in **beta**. This roadmap says what is shipped, what is next, and what we deliberately will not build.
+Glinko is in **beta**. This roadmap says what is shipped, what is next, and what we deliberately will not build.
 Dates are intentions, not promises. Each item has a status:
 
 - **Shipped** — in a released version.
@@ -31,12 +31,12 @@ Principles: agentless first, local-first, no telemetry, calm UI, privacy by defa
 
 - **Rust → WebAssembly core** for the hot paths: SSH auth-log analysis (IPv4 and IPv6, three timestamp formats,
   suspicious logins, hourly histogram), linear-time rules with `group_by`, FIM diff with critical paths.
-- **Fallback** to the previous code paths when the core is unavailable (`LEMONSEES_CORE=off`).
+- **Fallback** to the previous code paths when the core is unavailable (`GLINKO_CORE=off`).
 - **Suspicious logins** and **48-hour activity chart** on the Threats page.
 - **Hardening:** argument-injection fixes, WebSocket payload limits, terminal limit, HTTP timeouts, SSH output cap,
   `no-store` API responses, global per-IP API limit, hash-chained audit log with a verification endpoint.
 - **Suspicious-login incidents** (v3.5): a success after a run of failures from the same address raises an incident and a notification. Threshold in Settings (default 10); severity by address and method; no repeat for 24 hours.
-- **Import from `~/.ssh/config`** (v3.4): a button on the Hosts page lists the hosts of the file on the machine that runs LemonSees, with user, port, address and key, and adds the ones you choose. Read-only; key contents are never opened.
+- **Import from `~/.ssh/config`** (v3.4): a button on the Hosts page lists the hosts of the file on the machine that runs Glinko, with user, port, address and key, and adds the ones you choose. Read-only; key contents are never opened.
 - **Polish and Chinese** translations of the SSH hygiene page and the import dialog.
 - **SSH hygiene** for the whole fleet (beta): effective sshd settings, key inventory with fingerprints, last use, expected keys, export. See [features/ssh-hygiene.md](features/ssh-hygiene.md).
 - **Fuzz targets** for the parsers (`core/fuzz`) and randomized robustness tests, both run in CI.
@@ -66,7 +66,7 @@ Principles: agentless first, local-first, no telemetry, calm UI, privacy by defa
 
 CI now covers new servers of eight distributions. What only real use can show is still open:
 
-- Run LemonSees against production servers with months of logs, log rotation and unusual setups, and compare the numbers.
+- Run Glinko against production servers with months of logs, log rotation and unusual setups, and compare the numbers.
 - Publish redacted results in [VALIDATION.md](VALIDATION.md). See [TESTING.md](TESTING.md) for how to take part.
 
 ## Open: needs a person, an account or money

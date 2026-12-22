@@ -6,12 +6,12 @@ body:
     attributes:
       value: |
         Thanks for the report. **Security vulnerabilities must not be reported here:** use
-        [private reporting](https://github.com/Altumptic/LemonSees/security/advisories/new).
+        [private reporting](https://github.com/Altumptic/Glinko/security/advisories/new).
         Please remove IP addresses, usernames, hostnames and secrets from anything you paste.
   - type: input
     id: version
     attributes:
-      label: LemonSees version
+      label: Glinko version
       placeholder: "3.2.1"
     validations:
       required: true

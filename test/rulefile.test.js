@@ -158,3 +158,16 @@ test("time formats in the JavaScript engine agree with the core", () => {
   assert.equal(parseLineTime("2026/11/04 10:15:01 [error] 7#7", ctx), NOW);
   for (const s of ["msg=audit(", "msg=audit(1793780101", "msg=audit(1793780101.2", "msg=audit(999999999999999.000:1)", "msg=audit(.123:1)", "2026/13/04 10:15:01 x", "2026/11/04 10:15"]) assert.equal(parseLineTime(s, ctx), null, s);
 });
+
+test("glinko_rules is accepted as an alias of lemonsees_rules; export keeps the old key for older installs", () => {
+  const body = "rules:\n  - name: A\n    source: journal\n    pattern: foo\n    threshold: 1\n    window_min: 5\n    severity: low\n";
+  for (const key of ["lemonsees_rules", "glinko_rules"]) {
+    const r = parseRuleFile(`${key}: 1\n${body}`);
+    assert.equal(r.rules.length, 1, key);
+    assert.equal(r.rules[0].name, "A");
+  }
+  assert.throws(() => parseRuleFile(`glinko_rules: 2\n${body}`), /новішою/);
+  const out = exportRules([{ name: "A", source: "journal", pattern: "foo", threshold: 1, windowMin: 5, severity: "low" }]);
+  assert.match(out, /^lemonsees_rules: 1$/m);
+  assert.ok(!/glinko_rules/.test(out));
+});

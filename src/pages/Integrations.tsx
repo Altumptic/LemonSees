@@ -38,6 +38,7 @@ const FIELD_LABEL: Record<string, string> = {
   host: "Хост",
   port: "Порт",
   protocol: "Протокол (udp / tcp / tls)",
+  cefProduct: "Назва продукту в CEF (необовʼязково, типово LemonSees)",
   routingKey: "Routing key (Events v2)",
   apiUrl: "Wazuh API (https://manager:55000)",
   user: "Користувач API",
@@ -127,7 +128,7 @@ export default function IntegrationsPage() {
       <PageHeader
         eyebrow={t("Система · Екосистема")}
         title={t("Інтеграції")}
-        lede={t("LemonSees повністю працює автономно. Інтеграції — за бажанням: надсилай тривоги в Datadog, Slack чи SIEM, або підтягуй агентів і тривоги з наявного Wazuh.")}
+        lede={t("Glinko повністю працює автономно. Інтеграції — за бажанням: надсилай тривоги в Datadog, Slack чи SIEM, або підтягуй агентів і тривоги з наявного Wazuh.")}
         action={
           <PrimaryButton onClick={() => setEdit({ type: "slack" })}>
             <Plus className="h-4 w-4" /> {t("Додати інтеграцію")}

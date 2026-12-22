@@ -1,11 +1,12 @@
-# LemonSees web mode.
+# Glinko web mode.
 #   docker compose up -d
-#       -> http://127.0.0.1:5199 (LEMONSEES_TOKEN required)
+#       -> http://127.0.0.1:5199 (GLINKO_TOKEN required)
 #   docker compose -f docker-compose.yml -f docker-compose.tor.yml up -d --build
-#       -> the same, plus an onion service, and ALL LemonSees traffic (SSH, updates, geo-IP, integrations) through Tor
+#       -> the same, plus an onion service, and ALL Glinko traffic (SSH, updates, geo-IP, integrations) through Tor
 #   docker compose -f docker-compose.yml -f docker-compose.tor.yml -f docker-compose.tor-strict.yml up -d --build
 #       -> as above, and the engine has no network path except Tor (UI only via the onion address)
-# Put the token in .env:  LEMONSEES_TOKEN=<openssl rand -hex 24>
+# Put the token in .env:  GLINKO_TOKEN=<openssl rand -hex 24>
+# The old LEMONSEES_* names in .env still work (GLINKO_* wins when both are set).
 # Details and limits: docs/security/TOR.md
 services:
   lemonsees:
@@ -14,13 +15,13 @@ services:
     restart: unless-stopped
     init: true # PID 1 must forward SIGTERM: the engine installs no signal handler of its own
     environment:
-      LEMONSEES_TOKEN: ${LEMONSEES_TOKEN:?set LEMONSEES_TOKEN in .env}
-      LEMONSEES_ALLOWED_HOSTS: ${LEMONSEES_ALLOWED_HOSTS:-}
+      GLINKO_TOKEN: ${GLINKO_TOKEN:-${LEMONSEES_TOKEN:?set GLINKO_TOKEN in .env}}
+      GLINKO_ALLOWED_HOSTS: ${GLINKO_ALLOWED_HOSTS:-${LEMONSEES_ALLOWED_HOSTS:-}}
       # Optional proxy seed (host:port). Locks proxy + kill switch: the UI cannot weaken them. The Tor override sets it.
-      LEMONSEES_SOCKS5: ${LEMONSEES_SOCKS5:-}
-      LEMONSEES_SECURE_COOKIE: ${LEMONSEES_SECURE_COOKIE:-} # 1 behind a TLS reverse proxy (docs/deploy/WEB.md)
-      LEMONSEES_TLS: ${LEMONSEES_TLS:-} # "self" = HTTPS with a generated self-signed certificate
-      LEMONSEES_MASTER_KEY: ${LEMONSEES_MASTER_KEY:-} # empty = key file in the data volume; see docs/deploy/WEB.md before setting
+      GLINKO_SOCKS5: ${GLINKO_SOCKS5:-${LEMONSEES_SOCKS5:-}}
+      GLINKO_SECURE_COOKIE: ${GLINKO_SECURE_COOKIE:-${LEMONSEES_SECURE_COOKIE:-}} # 1 behind a TLS reverse proxy (docs/deploy/WEB.md)
+      GLINKO_TLS: ${GLINKO_TLS:-${LEMONSEES_TLS:-}} # "self" = HTTPS with a generated self-signed certificate
+      GLINKO_MASTER_KEY: ${GLINKO_MASTER_KEY:-${LEMONSEES_MASTER_KEY:-}} # empty = key file in the data volume; see docs/deploy/WEB.md before setting
     ports:
       - "127.0.0.1:5199:5199"
     volumes:

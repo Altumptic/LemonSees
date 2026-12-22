@@ -1,9 +1,10 @@
-// HTTPS для веб-режиму: власний сертифікат (LEMONSEES_TLS_CERT / LEMONSEES_TLS_KEY)
-// або самопідписаний (LEMONSEES_TLS=self), що генерується один раз і зберігається в <config>/tls.
+// HTTPS для веб-режиму: власний сертифікат (GLINKO_TLS_CERT / GLINKO_TLS_KEY; старі LEMONSEES_* теж діють)
+// або самопідписаний (GLINKO_TLS=self), що генерується один раз і зберігається в <config>/tls.
 // PSB §2.1: RSA-2048 + SHA-256 (selfsigned за замовчуванням підписує SHA-1 — тому задаємо явно).
 import fs from "node:fs";
 import path from "node:path";
 import selfsigned from "selfsigned";
+import { envVar } from "./env.js";
 
 const DAY = 86400000;
 
@@ -27,10 +28,10 @@ export async function generateSelfSigned() {
 /** Повертає { cert, key } або null (HTTP). Помилка конфігурації TLS не валить двигун, але пишеться в лог. */
 export async function loadTls(configDir, env = process.env) {
   try {
-    if (env.LEMONSEES_TLS_CERT && env.LEMONSEES_TLS_KEY) {
-      return { cert: fs.readFileSync(env.LEMONSEES_TLS_CERT), key: fs.readFileSync(env.LEMONSEES_TLS_KEY) };
+    if (envVar("TLS_CERT", env) && envVar("TLS_KEY", env)) {
+      return { cert: fs.readFileSync(envVar("TLS_CERT", env)), key: fs.readFileSync(envVar("TLS_KEY", env)) };
     }
-    if (env.LEMONSEES_TLS === "self") {
+    if (envVar("TLS", env) === "self") {
       const dir = path.join(configDir, "tls");
       const cf = path.join(dir, "cert.pem");
       const kf = path.join(dir, "key.pem");

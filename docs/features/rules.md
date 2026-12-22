@@ -5,9 +5,9 @@ opens. The expression runs in the Rust core in linear time; look-around and back
 
 ## Rule sets
 
-Open **Response · SOAR → Detection rules → Rule sets**. Three sets come with LemonSees: web server access logs, `sudo` and `su`,
+Open **Response · SOAR → Detection rules → Rule sets**. Three sets come with Glinko: web server access logs, `sudo` and `su`,
 and the Linux audit log. **View** shows what would be added; nothing changes until you press **Add rules**. The path in the web set
-is `/var/log/nginx/access.log`: change it if your server writes elsewhere. The account that LemonSees uses must be able to read the
+is `/var/log/nginx/access.log`: change it if your server writes elsewhere. The account that Glinko uses must be able to read the
 file. If it cannot, the rule says so.
 
 ## Files

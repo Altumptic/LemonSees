@@ -9,7 +9,7 @@ Small fleets accumulate SSH debt: root logins left enabled, password authenticat
 keys, keys copied between servers and never removed, and keys of people who left the team. Each server looks fine when
 checked alone. The risk is visible only across the fleet.
 
-Agent-based suites can report this, but they need an agent everywhere. LemonSees already connects to every host over SSH,
+Agent-based suites can report this, but they need an agent everywhere. Glinko already connects to every host over SSH,
 so it answers the question with read-only commands.
 
 ## What you get
@@ -112,13 +112,13 @@ normal. The same key under several accounts is **medium**, because logins can no
 ### How "stale" is decided
 
 A key is reported stale only when the available logs reach back at least as far as the threshold. If the logs are shorter,
-LemonSees says so (`LOG_COVERAGE_SHORT`) instead of guessing. "Not seen in the logs" is not proof that a key is unused, and
+Glinko says so (`LOG_COVERAGE_SHORT`) instead of guessing. "Not seen in the logs" is not proof that a key is unused, and
 the finding says that.
 
 ## Expected keys
 
 You keep a list of keys that should exist: fingerprint, owner, purpose, and optionally the hosts where each is allowed. It
-lives in local configuration with the rest of the LemonSees data. With no list, the "unknown key" check is off and the page
+lives in local configuration with the rest of the Glinko data. With no list, the "unknown key" check is off and the page
 says so. The UI offers **Mark as expected** next to every key.
 
 **Import from a file** accepts public keys (`*.pub`, `authorized_keys`), CSV with the columns `fingerprint,owner,purpose`, or
@@ -137,7 +137,7 @@ are not understood are counted and shown. A private key is refused. The file is 
 - The output markers contain that nonce, so the content of a file cannot forge them. A test covers this.
 - No script writes to a server. A test fails if a script gains any write, delete, kill, network or key-generation command.
 - Output is capped per file (256 KiB), per host (24 MiB for keys, 48 MiB for logs) and in the core (hosts, keys, findings).
-- User names and paths come from the host itself and are only treated as data. LemonSees never puts them into a command. The script on the host passes an account name to `sshd -T -C` only if it has nothing but letters, digits, `.`, `_` and `-`, always as one quoted argument.
+- User names and paths come from the host itself and are only treated as data. Glinko never puts them into a command. The script on the host passes an account name to `sshd -T -C` only if it has nothing but letters, digits, `.`, `_` and `-`, always as one quoted argument.
 
 ## HTTP API
 

@@ -44,10 +44,10 @@ page that relies on it says so. This is a technical reading, not legal advice.
 
 | Source | URL | What it supports | Status of the check | Checked |
 |---|---|---|---|---|
-| Strata, the Altumptic Product Security Baseline (ALT-65), version 1.1 | <https://altumptic.com/standards> | Principles P1 to P6; classes PSB-A to PSB-E; labels; release artefacts; versioning and support windows; response targets; MUST/SHOULD and exceptions rule; cryptography table; forbidden wording; standards alignment; self-assessment table (LemonSees class B, last checked 9 December 2026); effective 10 December 2026 | Read | 2026-12-12 |
+| Strata, the Altumptic Product Security Baseline (ALT-65), version 1.1 | <https://altumptic.com/standards> | Principles P1 to P6; classes PSB-A to PSB-E; labels; release artefacts; versioning and support windows; response targets; MUST/SHOULD and exceptions rule; cryptography table; forbidden wording; standards alignment; self-assessment table (Glinko class B, last checked 9 December 2026); effective 10 December 2026 | Read | 2026-12-12 |
 | ALT-101, status of ISO/IEC 27001, GDPR, NIS2 and CRA | <https://altumptic.com/research/altumptic-standards-iso-gdpr-nis2-cra-status-2026> | Altumptic's reading: CRA probably does not cover its free open-source tools but this is uncertain; below the NIS2 thresholds by size; reporting duty since 11 September 2026; general obligations 11 December 2027; support period to be settled before that date. Page published 2026-12-05, updated 2026-12-09 and 2026-12-10; the page itself says its legal reading needs a lawyer's review | Read | 2026-12-12 |
 
 ## Known issues found while checking
 
 - The Strata page names SLSA v1.0 as the build-track reference, while the SLSA site marks v1.0 as retired. This is a
-  question for the standard's author, not a fault in LemonSees.
+  question for the standard's author, not a fault in Glinko.

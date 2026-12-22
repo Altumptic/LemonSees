@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Before you write, check the [roadmap](https://github.com/Altumptic/LemonSees/blob/main/docs/ROADMAP.md) and the
+        Before you write, check the [roadmap](https://github.com/Altumptic/Glinko/blob/main/docs/ROADMAP.md) and the
         "Explicitly out of scope" section. Requests that need a cloud account, telemetry, a mandatory agent on servers or
         automatic changes to servers without the analyst's action will be declined.
   - type: textarea

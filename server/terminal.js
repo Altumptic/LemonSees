@@ -20,7 +20,7 @@ export async function handleTerminal(ws, conn) {
   try {
     stream = await conn.shell({ cols: 120, rows: 32 });
   } catch (e) {
-    if (ws.readyState === 1) ws.send(`\r\n[ШОК] Не вдалося відкрити shell: ${e.message}\r\n`);
+    if (ws.readyState === 1) ws.send(`\r\n[Glinko] Не вдалося відкрити shell: ${e.message}\r\n`);
     ws.close();
     return;
   }

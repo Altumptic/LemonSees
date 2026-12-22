@@ -1,6 +1,6 @@
 # Architecture
 
-How LemonSees is built, why it is built that way, and where to change it. For the file-by-file map read the generated
+How Glinko is built, why it is built that way, and where to change it. For the file-by-file map read the generated
 [ai/REPO_MAP.md](ai/REPO_MAP.md); for the rules a change must respect read [AGENTS.md](../AGENTS.md).
 
 ## In one picture
@@ -22,7 +22,7 @@ How LemonSees is built, why it is built that way, and where to change it. For th
         optional, only if you configure them:  integrations (Datadog, Slack, Wazuh …) · geo-IP · uptime URLs
 ```
 
-LemonSees is **local-first**: the engine, the data and the keys live on the analyst's machine or on a server the analyst
+Glinko is **local-first**: the engine, the data and the keys live on the analyst's machine or on a server the analyst
 runs. There is no Altumptic backend.
 
 ## Components
@@ -55,7 +55,7 @@ request ─► Host/Origin guard ─► security headers + CSP ─► per-IP rat
    every API call **and on WebSocket upgrades**, because browsers do not apply CORS to WebSockets.
 2. **Headers:** a strict CSP (scripts only from self plus the hash of one bootstrap script), `no-store` on API responses.
 3. **Rate limit:** a global per-IP limit, plus a stricter login throttle.
-4. **Auth** (`auth.js`): with `LEMONSEES_TOKEN` every `/api` and `/ws` call needs a session cookie (HttpOnly,
+4. **Auth** (`auth.js`): with `GLINKO_TOKEN` every `/api` and `/ws` call needs a session cookie (HttpOnly,
    SameSite=Strict). Without a token the engine is local-only.
 5. **Routes** read from the SSH pool, call the core, and return JSON. Every state-changing action writes an audit entry.
 
@@ -138,7 +138,7 @@ All in the configuration directory (`config/` next to the program, the user prof
 | `soc.json` | Sweep interval, thresholds, retention, extra files to watch, language of alerts |
 | `metrics-history.json` | Averages and peaks of host load |
 | `*.bak` | The previous version of each file, used if the current one is damaged or missing |
-| `.vault.key`, `vault.key.os` or `.vault.salt` | The vault key, the key sealed by the OS keychain, or the salt for `LEMONSEES_MASTER_KEY` |
+| `.vault.key`, `vault.key.os` or `.vault.salt` | The vault key, the key sealed by the OS keychain, or the salt for `GLINKO_MASTER_KEY` |
 
 All data files are encrypted (`LSENC2`). Writes are atomic: temporary file, `fsync`, rename (`store.js`). A file that
 cannot be read is set aside as `*.locked-<time>` and never overwritten with empty data; the event is shown under
@@ -154,7 +154,7 @@ cannot be read is set aside as `*.locked-<time>` and never overwritten with empt
 | Engine ↔ third parties | Only what you configure | Through the proxy and the kill switch |
 | Build and release | Source → signed artifacts | CI gates, pinned toolchain, Sigstore signature, provenance, SBOM |
 
-The monitored host is **not** trusted. A compromised host can lie about its own files, logs and keys; LemonSees does not
+The monitored host is **not** trusted. A compromised host can lie about its own files, logs and keys; Glinko does not
 claim to see through that (see [security/THREAT-MODEL.md](security/THREAT-MODEL.md)).
 
 ## When something fails
@@ -181,11 +181,11 @@ claim to see through that (see [security/THREAT-MODEL.md](security/THREAT-MODEL.
   rejects when a rule is saved.
 - **Read-only, fixed command templates.** The scans cannot damage a host, and the code that builds commands is small enough
   to review. A test fails if an SSH hygiene script gains a write or delete.
-- **Detection and reporting, not response.** LemonSees shows the change to make; the analyst makes it.
+- **Detection and reporting, not response.** Glinko shows the change to make; the analyst makes it.
 - **Ukrainian string as the translation key.** Source text is the identity, English and Russian are dictionaries, and a
   missing translation falls back to English.
 
-## Extending LemonSees
+## Extending Glinko
 
 | To add… | Touch |
 |---|---|

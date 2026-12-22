@@ -8,7 +8,7 @@ import { GhostButton, Modal, Pill, PrimaryButton } from "@/components/ui";
 
 /** Причини й попередження приходять із сервера англійською: тут вони відповідають локалізованим рядкам. */
 const TEXT: Record<string, string> = {
-  "HostName uses a substitution that LemonSees does not expand": "HostName містить підстановку, яку LemonSees не розкриває",
+  "HostName uses a substitution that Glinko does not expand": "HostName містить підстановку, яку Glinko не розкриває",
   "HostName is not a valid address": "HostName не є коректною адресою",
   "Port is not a valid number": "Port не є коректним числом",
   "IdentityFile is not an absolute path": "IdentityFile не є абсолютним шляхом",
@@ -18,9 +18,9 @@ const TEXT: Record<string, string> = {
   "ProxyJump with several hosts is not supported: set up the bastion manually": "ProxyJump через кілька хостів не підтримується: налаштуй бастіон вручну",
   "ProxyJump points to the host itself": "ProxyJump вказує на сам цей хост",
   "The jump host cannot be imported": "Проміжний хост (бастіон) не можна імпортувати",
-  "Some Match blocks use conditions that LemonSees does not evaluate (for example exec); their settings are ignored.": "Частина блоків Match має умови, які LemonSees не обчислює (наприклад, exec): їхні параметри не враховано.",
+  "Some Match blocks use conditions that Glinko does not evaluate (for example exec); their settings are ignored.": "Частина блоків Match має умови, які Glinko не обчислює (наприклад, exec): їхні параметри не враховано.",
   "Include files are nested too deeply; the rest is not read.": "Файли Include вкладені надто глибоко: решту не прочитано.",
-  "An Include path uses a substitution that LemonSees does not expand.": "Шлях Include містить підстановку, яку LemonSees не розкриває.",
+  "An Include path uses a substitution that Glinko does not expand.": "Шлях Include містить підстановку, яку Glinko не розкриває.",
   "Only the first 64 included files are read.": "Прочитано лише перші 64 файли з Include.",
   "An included file could not be read.": "Один із файлів Include не вдалося прочитати.",
   "Only the first 500 hosts are listed.": "Показано лише перші 500 хостів.",
@@ -102,7 +102,7 @@ export function SshConfigImport({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal title={t("Імпорт з ~/.ssh/config")} onClose={onClose} wide>
-      <p className="mb-4 text-[14px] text-muted-foreground">{t("Хости з файлу ~/.ssh/config на машині, де працює LemonSees. Читаються лише він і файли, які він підключає: вміст ключів не відкривається, нічого не надсилається.")}</p>
+      <p className="mb-4 text-[14px] text-muted-foreground">{t("Хости з файлу ~/.ssh/config на машині, де працює Glinko. Читаються лише він і файли, які він підключає: вміст ключів не відкривається, нічого не надсилається.")}</p>
 
       {err && <div className="mb-3 rounded-xl border border-[var(--danger)]/30 px-4 py-3 text-[14px] text-[var(--danger)]">{err}</div>}
       {!view && !err && <div className="skeleton h-40" />}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Cpu, MemoryStick, HardDrive, ArrowDownToLine, ArrowUpFromLine, Cable } from "lucide-react";
 import { api, useAppState , useHostSelection } from "@/lib/api";
+import { useLive } from "@/lib/period";
 import { useI18n } from "@/lib/i18n";
 import { fmtBps, fmtGb, type HistoryRange, type MetricSample } from "@/lib/types";
 import { PageHeader, Panel, GhostButton, Kpi, AreaChart, SectionHeader, EmptyState, StatusDot, Track } from "@/components/ui";
@@ -23,18 +24,19 @@ export default function MetricsPage() {
   const host = hosts.find((h) => h.id === active) ?? null;
   const m = host?.metrics ?? null;
 
+  const live = useLive(); // «Наживо» вимкнено: дані завантажуються один раз, без автооновлення
   useEffect(() => {
     if (!active) return;
     let alive = true;
     const load = () => api.history(active, range).then((r) => alive && setHist(r.history)).catch(() => {});
     setHist([]);
     load();
-    const t = setInterval(load, REFRESH_MS[range]);
+    const t = live ? setInterval(load, REFRESH_MS[range]) : undefined;
     return () => {
       alive = false;
-      clearInterval(t);
+      if (t) clearInterval(t);
     };
-  }, [active, range]);
+  }, [active, range, live]);
 
   if (hosts.length === 0) {
     return (

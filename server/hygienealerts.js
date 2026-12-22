@@ -52,10 +52,10 @@ function keyIncident(host, k, severity, { prevAt, nextAt }) {
     detail: say(
       `Новий ключ в authorized_keys акаунта ${user} (${clean(k.path, 200)}): ${type}, відбиток ${clean(k.fingerprint, 80)}.${span} ` +
       "Додавання ключа — типовий спосіб закріпитися на сервері. Якщо це не ти чи твоя команда, видали ключ, перевір, як він туди потрапив " +
-      "(журнал входів, історія команд акаунта), і зміни пароль та ключі акаунта. LemonSees нічого не змінює на сервері сам.",
+      "(журнал входів, історія команд акаунта), і зміни пароль та ключі акаунта. Glinko нічого не змінює на сервері сам.",
       `New key in authorized_keys of ${user} (${clean(k.path, 200)}): ${type}, fingerprint ${clean(k.fingerprint, 80)}.${span} ` +
       "Adding a key is a common way to keep access to a server. If this was not you or your team, remove the key, find out how it got there " +
-      "(sign-in log, command history of the account), and change the password and keys of the account. LemonSees never changes anything on the server by itself.",
+      "(sign-in log, command history of the account), and change the password and keys of the account. Glinko never changes anything on the server by itself.",
     ),
   };
 }
@@ -69,8 +69,8 @@ function caIncident(host, c) {
     category: "persistence",
     rule: `ssh-newca:${clean(host.id)}:${clean(c.user)}:${clean(c.fingerprint, 80)}`,
     detail: say(
-      `Сервер тепер довіряє сертифікатам, підписаним ключем ${clean(c.fingerprint, 80)} (${clean(c.path, 200)}), для ${where}. Власник цього ключа може видати собі вхід будь-коли. Якщо це не планова зміна, прибери центр і перевір, хто його додав. LemonSees нічого не змінює на сервері сам.`,
-      `The server now trusts certificates signed by the key ${clean(c.fingerprint, 80)} (${clean(c.path, 200)}) for ${where}. Whoever holds this key can issue a login at any time. If this was not planned, remove the authority and find out who added it. LemonSees never changes anything on the server by itself.`,
+      `Сервер тепер довіряє сертифікатам, підписаним ключем ${clean(c.fingerprint, 80)} (${clean(c.path, 200)}), для ${where}. Власник цього ключа може видати собі вхід будь-коли. Якщо це не планова зміна, прибери центр і перевір, хто його додав. Glinko нічого не змінює на сервері сам.`,
+      `The server now trusts certificates signed by the key ${clean(c.fingerprint, 80)} (${clean(c.path, 200)}) for ${where}. Whoever holds this key can issue a login at any time. If this was not planned, remove the authority and find out who added it. Glinko never changes anything on the server by itself.`,
     ),
   };
 }
@@ -84,8 +84,8 @@ function settingIncident(host, key, from, to) {
     category: "misconfiguration",
     rule: `ssh-setting:${clean(host.id)}:${key}`,
     detail: say(
-      `${name} змінилося з «${clean(from, 32)}» на «${clean(to, 32)}». ${explain[0]} Якщо це не планова зміна, поверни значення в sshd_config і перезавантаж sshd. LemonSees нічого не змінює на сервері сам.`,
-      `${name} changed from “${clean(from, 32)}” to “${clean(to, 32)}”. ${explain[1]} If this was not planned, restore the value in sshd_config and reload sshd. LemonSees never changes anything on the server by itself.`,
+      `${name} змінилося з «${clean(from, 32)}» на «${clean(to, 32)}». ${explain[0]} Якщо це не планова зміна, поверни значення в sshd_config і перезавантаж sshd. Glinko нічого не змінює на сервері сам.`,
+      `${name} changed from “${clean(from, 32)}” to “${clean(to, 32)}”. ${explain[1]} If this was not planned, restore the value in sshd_config and reload sshd. Glinko never changes anything on the server by itself.`,
     ),
   };
 }

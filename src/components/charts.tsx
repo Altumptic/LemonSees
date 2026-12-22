@@ -7,9 +7,9 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "reac
 export const SERIES = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)", "var(--c6)"];
 
 export const SEV_COLOR: Record<string, string> = {
-  critical: "var(--danger)",
-  high: "var(--sev-high)",
-  medium: "var(--warning)",
+  critical: "var(--sev-critical)",
+  high: "var(--sev-high-fill)",
+  medium: "var(--sev-med-fill)",
   low: "var(--info)",
   info: "var(--text-disabled)",
 };
@@ -53,7 +53,7 @@ function Tooltip({ x, y, width, children }: { x: number; y: number; width: numbe
   );
 }
 
-export function Legend({ items }: { items: { name: string; color: string; value?: ReactNode }[] }) {
+function Legend({ items }: { items: { name: string; color: string; value?: ReactNode }[] }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-muted-foreground">
       {items.map((it) => (
@@ -69,7 +69,7 @@ export function Legend({ items }: { items: { name: string; color: string; value?
 
 /* ---------------- Лінійний / area графік ---------------- */
 
-export type Series = { name: string; data: number[]; color?: string; area?: boolean };
+type Series = { name: string; data: number[]; color?: string; area?: boolean };
 
 export function LineChart({
   series,

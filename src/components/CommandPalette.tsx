@@ -12,20 +12,23 @@ export type PaletteItem = {
 };
 
 /** Швидкий перехід між модулями (Ctrl/⌘+K) — як у Wazuh, але з клавіатури. */
-export default function CommandPalette({ items, onClose }: { items: PaletteItem[]; onClose: () => void }) {
+export default function CommandPalette({ items, onClose, queryItems }: { items: PaletteItem[]; onClose: () => void; queryItems?: (q: string) => PaletteItem[] | null }) {
   const { t } = useI18n();
   const [q, setQ] = useState("");
   const [idx, setIdx] = useState(0);
   const list = useRef<HTMLDivElement>(null);
 
   const results = useMemo(() => {
+    // Префікси ip: / host: / user: дають власні результати (див. App.tsx)
+    const special = queryItems?.(q);
+    if (special) return special;
     const terms = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (!terms.length) return items;
     return items.filter((it) => {
       const hay = `${it.label} ${it.hint ?? ""} ${it.keywords ?? ""}`.toLowerCase();
       return terms.every((w) => hay.includes(w));
     });
-  }, [q, items]);
+  }, [q, items, queryItems]);
 
   useEffect(() => setIdx(0), [q]);
 
@@ -72,7 +75,7 @@ export default function CommandPalette({ items, onClose }: { items: PaletteItem[
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={onKey}
-            placeholder={t("Куди перейти? Наприклад: процеси, інциденти, тема")}
+            placeholder={t("Куди перейти? Наприклад: процеси, інциденти, тема. Або ip:185.220.* host:web-prod user:root")}
             className="h-[60px] w-full bg-transparent text-[16.5px] outline-none placeholder:text-muted-foreground"
           />
           <kbd className="rounded-md border border-[var(--hairline)] bg-[var(--surface-raised)] px-1.5 py-0.5 text-[11.5px] text-muted-foreground">Esc</kbd>

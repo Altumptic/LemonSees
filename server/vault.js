@@ -1,11 +1,12 @@
 // Сховище секретів: AES-256-GCM для паролів, passphrase, токенів інтеграцій у конфігу.
 // Джерело ключа (за пріоритетом):
-//   1) LEMONSEES_MASTER_KEY — парольна фраза (scrypt N=2^17, випадкова сіль у <config>/.vault.salt) — зручно для серверів/Docker;
-//   2) LEMONSEES_VAULT_KEY  — 64 hex (передає Electron, ключ захищений ОС через safeStorage);
+//   1) GLINKO_MASTER_KEY (або старе LEMONSEES_MASTER_KEY) — парольна фраза (scrypt N=2^17, випадкова сіль у <config>/.vault.salt) — зручно для серверів/Docker;
+//   2) GLINKO_VAULT_KEY (LEMONSEES_VAULT_KEY) — 64 hex (передає Electron, ключ захищений ОС через safeStorage);
 //   3) файл <config>/.vault.key (32 випадкові байти, права 0600) — створюється автоматично.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { envVar } from "./env.js";
 
 const PREFIX = "enc:v1:";
 let KEY = null;
@@ -49,16 +50,16 @@ function loadOrCreate(file, size, what) {
 }
 
 export function initVault(configDir) {
-  if (process.env.LEMONSEES_MASTER_KEY) {
-    const phrase = process.env.LEMONSEES_MASTER_KEY;
+  if (envVar("MASTER_KEY")) {
+    const phrase = envVar("MASTER_KEY");
     // Сіль не таємна, але своя в кожної інсталяції: той самий пароль на двох серверах дає різні ключі
     KEY = crypto.scryptSync(phrase, loadOrCreate(path.join(configDir, ".vault.salt"), 16, "сіль"), 32, KDF);
     legacyKey = lazy(() => crypto.scryptSync(phrase, LEGACY_SALT, 32));
     SOURCE = "passphrase";
     return;
   }
-  if (/^[0-9a-f]{64}$/i.test(process.env.LEMONSEES_VAULT_KEY || "")) {
-    KEY = Buffer.from(process.env.LEMONSEES_VAULT_KEY, "hex");
+  if (/^[0-9a-f]{64}$/i.test(envVar("VAULT_KEY") || "")) {
+    KEY = Buffer.from(envVar("VAULT_KEY"), "hex");
     SOURCE = "os-keychain";
     return;
   }

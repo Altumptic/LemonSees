@@ -1,18 +1,34 @@
-// Знак LemonSees (by Altumptic): лимон-«око» на глиняному тлі.
+import { useId } from "react";
+
+// Знак Glinko (by Altumptic): глиняна піала, що читається і як око, яке дивиться вниз.
+// Кольори й форми взято з brand/glinko.svg без змін; id градієнта унікальні, бо знак може бути на сторінці не один раз.
 export function BrandMark({ className = "h-8 w-8" }: { className?: string }) {
+  const uid = useId().replace(/:/g, "");
+  const bg = `glinko-bg-${uid}`;
+  const clip = `glinko-clip-${uid}`;
   return (
-    <svg viewBox="0 0 64 64" className={className} role="img" aria-label="LemonSees">
-      <rect width="64" height="64" rx="16" fill="#C15F3C" />
-      <g transform="rotate(-24 32 32)">
-        <path
-          d="M8 32c1.6-.9 3.2-2 4.6-3.2C15 21.4 22.8 17 32 17s17 4.4 19.4 11.8c1.4 1.2 3 2.3 4.6 3.2-1.6.9-3.2 2-4.6 3.2C49 42.6 41.2 47 32 47s-17-4.4-19.4-11.8C11.2 34 9.6 32.9 8 32Z"
-          fill="#FAF9F5"
-        />
-        <circle cx="32" cy="32" r="9" fill="#1F1E1D" />
-        <circle cx="32" cy="32" r="4.2" fill="#C15F3C" />
-        <circle cx="35.2" cy="28.8" r="2.1" fill="#FAF9F5" />
+    <svg viewBox="0 0 512 512" className={className} role="img" aria-label="Glinko">
+      <defs>
+        <linearGradient id={bg} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#3B2D25" />
+          <stop offset="1" stopColor="#1A1310" />
+        </linearGradient>
+        <clipPath id={clip}>
+          <rect width="512" height="512" rx="116" />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clip})`}>
+        <rect width="512" height="512" fill={`url(#${bg})`} />
+        <rect x="181" y="134" width="150" height="20" rx="10" fill="#FBF3EA" />
+        <rect x="202" y="162" width="108" height="20" rx="10" fill="#F6C6A4" />
+        <rect x="195" y="190" width="122" height="20" rx="10" fill="#FBF3EA" />
+        <rect x="163" y="218" width="186" height="20" rx="10" fill="#F6C6A4" />
+        <rect x="138" y="246" width="236" height="20" rx="10" fill="#FBF3EA" />
+        <rect x="125" y="274" width="262" height="20" rx="10" fill="#F6C6A4" />
+        <rect x="130" y="302" width="252" height="20" rx="10" fill="#FBF3EA" />
+        <rect x="149" y="330" width="214" height="20" rx="10" fill="#F6C6A4" />
+        <rect x="181" y="358" width="150" height="20" rx="10" fill="#FBF3EA" />
       </g>
-      <path d="M46 13.5c3.6-1.6 7.4-1 9.5.6-1.5 3-5.3 5-9.7 4.4-.6-1.9-.5-3.6.2-5Z" fill="#FAF9F5" opacity=".92" />
     </svg>
   );
 }

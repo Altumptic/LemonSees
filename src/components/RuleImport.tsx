@@ -16,7 +16,7 @@ const PACK: Record<string, { title: string; text: string }> = {
 
 type Source = { text: string } | { pack: string };
 
-/** Набори правил: вбудовані, імпорт з файлу (YAML LemonSees або Sigma) та експорт. Додається лише те, що підтвердив аналітик. */
+/** Набори правил: вбудовані, імпорт з файлу (YAML Glinko або Sigma) та експорт. Додається лише те, що підтвердив аналітик. */
 export function RuleSharing({ onChanged }: { onChanged: () => void }) {
   const { t } = useI18n();
   const { settings } = useSettings();

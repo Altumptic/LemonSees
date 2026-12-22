@@ -26,4 +26,4 @@ Use the demo mode; no server is needed. Note the screen reader, browser or deskt
 5. Open *Endpoints → SSH hygiene* and read the findings table. Are the column headings announced?
 6. Change the language in *System → Settings*. Is the text then read with the right pronunciation?
 
-Report through [Issues](https://github.com/Altumptic/LemonSees/issues).
+Report through [Issues](https://github.com/Altumptic/Glinko/issues).

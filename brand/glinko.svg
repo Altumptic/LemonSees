@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B2D25"/><stop offset="1" stop-color="#1A1310"/></linearGradient>
+<clipPath id="t"><rect width="512" height="512" rx="116"/></clipPath></defs>
+<g clip-path="url(#t)"><rect width="512" height="512" fill="url(#bg)"/>
+<rect x="181.0" y="134" width="150" height="20" rx="10" fill="#FBF3EA"/><rect x="202.0" y="162" width="108" height="20" rx="10" fill="#F6C6A4"/><rect x="195.0" y="190" width="122" height="20" rx="10" fill="#FBF3EA"/><rect x="163.0" y="218" width="186" height="20" rx="10" fill="#F6C6A4"/><rect x="138.0" y="246" width="236" height="20" rx="10" fill="#FBF3EA"/><rect x="125.0" y="274" width="262" height="20" rx="10" fill="#F6C6A4"/><rect x="130.0" y="302" width="252" height="20" rx="10" fill="#FBF3EA"/><rect x="149.0" y="330" width="214" height="20" rx="10" fill="#F6C6A4"/><rect x="181.0" y="358" width="150" height="20" rx="10" fill="#FBF3EA"/>
+</g></svg>

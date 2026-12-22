@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# LemonSees by Altumptic — web mode launcher for Linux/macOS.
+# Glinko by Altumptic — web mode launcher for Linux/macOS.
 # Local only:   ./lemonsees.sh
 # On a network: LEMONSEES_HOST=0.0.0.0 LEMONSEES_TOKEN="$(openssl rand -hex 24)" ./lemonsees.sh
 set -e

@@ -3,8 +3,9 @@ import type { LucideIcon } from "lucide-react";
 import type { HostStatus, ContainerState } from "@/lib/types";
 import { useI18n } from "@/lib/i18n";
 import { MiniTrend } from "./charts";
-import { WORLD, WORLD_ROWS } from "@/lib/worldDots";
 import { useSettings } from "@/lib/settings";
+import { SeverityTag as KitSeverityTag } from "./kit";
+import SectionNav from "./SectionNav";
 
 /* -------- Каркас -------- */
 
@@ -22,17 +23,17 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={`glass min-w-0 rounded-2xl ${className}`}>
+    <section className={`min-w-0 rounded-[var(--r-card)] border border-[var(--hairline)] bg-[var(--surface)] shadow-[var(--shadow-card)] ${className}`}>
       {(title || eyebrow || action) && (
-        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--hairline)] px-6 py-4">
+        <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-4">
           <div className="min-w-0">
-            {eyebrow && <div className="eyebrow mb-0.5">{eyebrow}</div>}
-            {title && <h2 className="text-[16.5px] font-semibold tracking-tight">{title}</h2>}
+            {title && <h2 className="text-[15px] font-semibold leading-snug text-[var(--fg-display)]">{title}</h2>}
+            {eyebrow && <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">{eyebrow}</p>}
           </div>
           {action}
         </header>
       )}
-      <div className="p-6">{children}</div>
+      <div className="px-5 pb-5 pt-3">{children}</div>
     </section>
   );
 }
@@ -49,11 +50,12 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-5">
-      <div className="max-w-3xl">
-        <div className="eyebrow mb-2 text-[var(--primary)]">{eyebrow}</div>
-        <h1 className="serif text-[32px] font-medium leading-[1.12] tracking-[-0.015em] md:text-[38px]">{title}</h1>
-        {lede && <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-muted-foreground">{lede}</p>}
+    <div className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+      <div className="min-w-0 max-w-3xl">
+        <div className="mb-1 text-[12.5px] text-muted-foreground">{eyebrow}</div>
+        <h1 className="text-[30px] font-semibold leading-[1.15] tracking-[-0.01em] text-[var(--fg-display)]">{title}</h1>
+        {lede && <p className="mt-1.5 max-w-2xl text-[14px] leading-snug text-muted-foreground">{lede}</p>}
+        <SectionNav />
       </div>
       {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}
     </div>
@@ -78,7 +80,7 @@ export function PrimaryButton({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex items-center gap-2 rounded-xl bg-[var(--primary)] px-4.5 py-2.5 text-[14px] font-medium text-[var(--primary-foreground)] shadow-[var(--shadow-card)] transition-colors hover:bg-[var(--primary-hover)] active:translate-y-px disabled:pointer-events-none disabled:opacity-45"
+      className="inline-flex min-h-[36px] items-center gap-2 rounded-[var(--r-btn)] bg-[var(--cta)] px-4 py-2 text-[13.5px] font-semibold text-[var(--cta-foreground)] shadow-[var(--shadow-card)] transition-colors hover:bg-[var(--cta-hover)] active:translate-y-px disabled:pointer-events-none disabled:opacity-45"
     >
       {children}
     </button>
@@ -105,58 +107,6 @@ export function GhostButton({
           ? "border-[color-mix(in_oklab,var(--primary)_45%,transparent)] bg-[var(--accent-subtle)] text-[var(--primary)]"
           : "border-[var(--hairline-strong)] bg-[var(--surface)] text-foreground/80 hover:bg-[var(--surface-raised)] hover:text-foreground"
       }`}
-    >
-      {children}
-    </button>
-  );
-}
-
-/* -------- Hero-картка (глянцевий зелений градієнт з великою цифрою) -------- */
-
-export function HeroStat({
-  label,
-  value,
-  sub,
-  actions,
-  icon: Icon,
-  className = "",
-}: {
-  label: ReactNode;
-  value: ReactNode;
-  sub?: ReactNode;
-  actions?: ReactNode;
-  icon?: LucideIcon;
-  className?: string;
-}) {
-  const ink = "var(--background)";
-  return (
-    <div className={`hero-card relative overflow-hidden rounded-2xl p-6 ${className}`}>
-      <div className="flex items-center justify-between">
-        <span className="text-[13px] font-medium" style={{ color: `color-mix(in oklab, ${ink} 66%, transparent)` }}>
-          {label}
-        </span>
-        {Icon && <Icon className="h-4 w-4" style={{ color: `color-mix(in oklab, ${ink} 55%, transparent)` }} />}
-      </div>
-      <div className="doto mt-3 text-[52px] leading-none" style={{ color: ink }}>
-        {value}
-      </div>
-      {sub && (
-        <div className="mt-2.5 text-[14px]" style={{ color: `color-mix(in oklab, ${ink} 72%, transparent)` }}>
-          {sub}
-        </div>
-      )}
-      {actions && <div className="mt-4 flex flex-wrap gap-2">{actions}</div>}
-    </div>
-  );
-}
-
-/** Дія всередині інвертованої hero-картки. */
-export function HeroAction({ children, onClick }: { children: ReactNode; onClick?: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-medium transition-opacity hover:opacity-85"
-      style={{ background: "color-mix(in oklab, var(--background) 16%, transparent)", color: "var(--background)" }}
     >
       {children}
     </button>
@@ -284,62 +234,6 @@ export function Bar({ value, tint }: { value: number; tint?: string }) {
   );
 }
 
-export function MiniMeter({ label, value }: { label: string; value: number | null }) {
-  return (
-    <div>
-      <div className="mb-1.5 flex items-center justify-between text-[12.5px] text-muted-foreground">
-        <span>{label}</span>
-        <span className="num text-foreground/85">{value === null ? "—" : `${String(Math.round(value)).padStart(2, "0")}%`}</span>
-      </div>
-      <Bar value={value ?? 0} />
-    </div>
-  );
-}
-
-export function RadialMetric({
-  label,
-  value,
-  icon: Icon,
-  unit = "%",
-}: {
-  label: string;
-  value: number;
-  icon: LucideIcon;
-  unit?: string;
-}) {
-  const r = 30;
-  const c = 2 * Math.PI * r;
-  const off = c - (Math.min(100, value) / 100) * c;
-  return (
-    <div className="flex items-center gap-4 rounded-xl border border-[var(--hairline)] bg-[var(--surface-raised)] p-4">
-      <svg viewBox="0 0 72 72" className="h-14 w-14 -rotate-90">
-        <circle cx="36" cy="36" r={r} stroke="var(--hairline)" strokeWidth="3" fill="none" />
-        <circle
-          cx="36"
-          cy="36"
-          r={r}
-          stroke="var(--primary)"
-          strokeWidth="3"
-          strokeLinecap="round"
-          fill="none"
-          strokeDasharray={c}
-          strokeDashoffset={off}
-          style={{ transition: "stroke-dashoffset 800ms cubic-bezier(0.22,1,0.36,1)" }}
-        />
-      </svg>
-      <div>
-        <div className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
-          <Icon className="h-3.5 w-3.5" /> {label}
-        </div>
-        <div className="doto mt-0.5 text-[28px]">
-          {Math.round(value)}
-          <span className="ml-0.5 text-xs font-normal text-muted-foreground">{unit}</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function Sparkline({
   data,
   height = 44,
@@ -370,29 +264,6 @@ export function Sparkline({
 }
 
 /* -------- Статистика -------- */
-
-export function StatCard({
-  label,
-  value,
-  sub,
-  icon: Icon,
-}: {
-  label: string;
-  value: ReactNode;
-  sub?: string;
-  icon: LucideIcon;
-}) {
-  return (
-    <div className="glass rounded-2xl p-6 transition-colors hover:border-[var(--hairline-strong)]">
-      <div className="flex items-center justify-between">
-        <span className="eyebrow">{label}</span>
-        <Icon className="h-4 w-4 text-muted-foreground" />
-      </div>
-      <div className="doto mt-3 text-[40px] leading-none text-[var(--fg-display)]">{value}</div>
-      {sub && <div className="mt-2.5 text-[13px] text-muted-foreground">{sub}</div>}
-    </div>
-  );
-}
 
 /* ==================== Дизайн-система v2 (SOC & GRC) ==================== */
 
@@ -433,24 +304,14 @@ export function Kpi({
     <div
       onClick={onClick}
       role={onClick ? "button" : undefined}
-      className={`glass @container relative min-w-0 overflow-hidden rounded-2xl p-4 transition-colors hover:border-[var(--hairline-strong)] sm:p-6 ${onClick ? "cursor-pointer" : ""}`}
+      className={`@container relative min-w-0 overflow-hidden rounded-[var(--r-card)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] transition-colors hover:border-[var(--hairline-strong)] ${onClick ? "cursor-pointer" : ""}`}
     >
-      <div className="flex items-center justify-between gap-3">
-        <span className="eyebrow flex min-w-0 items-center gap-2">
-          {tone !== "neutral" && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: c }} />}
-          {label}
-        </span>
-        {Icon && (
-          <span
-            className="hidden h-8 w-8 shrink-0 place-items-center rounded-lg @min-[150px]:grid"
-            style={{ background: tone === "neutral" ? "var(--surface-raised)" : `color-mix(in oklab, ${c} 11%, transparent)` }}
-          >
-            <Icon className="h-4 w-4" style={{ color: tone === "neutral" ? "var(--muted-foreground)" : c }} />
-          </span>
-        )}
+      <div className="flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground">
+        {tone !== "neutral" && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: c }} aria-hidden />}
+        <span className="min-w-0">{label}</span>
       </div>
-      <div className={`doto mt-3 ${typeof value === "string" && /^\p{L}{5,}/u.test(value) ? "text-[28px]" : "text-[40px]"} leading-none text-[var(--fg-display)]`}>{value}</div>
-      {sub && <div className="mt-2.5 text-[13px] text-muted-foreground">{sub}</div>}
+      <div className={`mt-1.5 font-semibold leading-none tracking-[-0.015em] tabular-nums text-[var(--fg-display)] ${typeof value === "string" && /^\p{L}{5,}/u.test(value) ? "text-[22px]" : "text-[28px]"}`}>{value}</div>
+      {sub && <div className="mt-2 text-[12.5px] leading-snug text-muted-foreground">{sub}</div>}
       {trend && trend.length > 1 && (
         <div className="mt-3 -mb-1">
           <MiniTrend data={trend} color={tone === "neutral" ? "var(--c2)" : c} />
@@ -508,18 +369,9 @@ export function ScoreRing({
   );
 }
 
-const SEV_MAP: Record<string, { c: string; label: string }> = {
-  critical: { c: "var(--danger)", label: "критичний" },
-  high: { c: "var(--danger)", label: "високий" },
-  medium: { c: "var(--warning)", label: "середній" },
-  low: { c: "var(--info)", label: "низький" },
-  info: { c: "var(--muted-foreground)", label: "інфо" },
-};
-
+// Єдині кольори важливості (токени --sev-*) — той самий тег, що й у нових екранах (kit.tsx)
 export function SeverityBadge({ level, labelText }: { level: string; labelText?: string }) {
-  const { t } = useI18n();
-  const { c, label } = SEV_MAP[level] ?? SEV_MAP.info;
-  return <Pill color={c}>{labelText ?? t(label)}</Pill>;
+  return <KitSeverityTag level={level} label={labelText} />;
 }
 
 const STATUS_MAP: Record<string, { c: string; label: string }> = {
@@ -528,12 +380,6 @@ const STATUS_MAP: Record<string, { c: string; label: string }> = {
   mitigated: { c: "var(--info)", label: "стримано" },
   closed: { c: "var(--success)", label: "закрито" },
 };
-
-export function IncidentStatusBadge({ status, labelText }: { status: string; labelText?: string }) {
-  const { t } = useI18n();
-  const { c, label } = STATUS_MAP[status] ?? STATUS_MAP.open;
-  return <Pill color={c} dot>{labelText ?? t(label)}</Pill>;
-}
 
 const CONTROL_MAP: Record<string, { c: string; label: string }> = {
   pass: { c: "var(--success)", label: "пройдено" },
@@ -587,16 +433,9 @@ export function SectionHeader({
 }) {
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div className="flex items-center gap-3">
-        {Icon && (
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--accent-subtle)]">
-            <Icon className="h-4.5 w-4.5 text-[var(--primary)]" />
-          </span>
-        )}
-        <div>
-          <div className="text-[17px] font-semibold tracking-tight text-[var(--fg-display)]">{title}</div>
-          {sub && <div className="text-[13px] text-muted-foreground">{sub}</div>}
-        </div>
+      <div>
+        <div className="text-[15px] font-semibold leading-snug text-[var(--fg-display)]">{title}</div>
+        {sub && <div className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">{sub}</div>}
       </div>
       {right}
     </div>
@@ -896,51 +735,6 @@ export function Histogram({ buckets, height = 64, color = "var(--primary)" }: { 
           title={String(v)}
         />
       ))}
-    </div>
-  );
-}
-
-/** Геокарта (equirectangular): крапковий світ + джерела атак. */
-const LAND = (() => {
-  const pts: [number, number][] = [];
-  WORLD_ROWS.forEach((hex, r) => {
-    const bits = BigInt("0x" + hex).toString(2).padStart(WORLD.cols, "0");
-    for (let c = 0; c < WORLD.cols; c++) if (bits[c] === "1") pts.push([c, r]);
-  });
-  return pts;
-})();
-
-export function MapPlot({ points }: { points: { lon: number; lat: number; count: number; label: string }[]; height?: number }) {
-  const cell = 6;
-  const w = WORLD.cols * cell;
-  const h = WORLD.rows * cell;
-  const toX = (lon: number) => ((lon + 180) / 360) * w;
-  const toY = (lat: number) => ((WORLD.latTop - lat) / WORLD.latSpan) * h;
-  const max = Math.max(1, ...points.map((p) => p.count));
-  return (
-    <div className="overflow-hidden rounded-xl border border-[var(--hairline)] bg-[var(--surface-raised)]">
-      <svg viewBox={`0 0 ${w} ${h}`} className="h-auto w-full">
-        {LAND.map(([c, r]) => (
-          <circle key={`${c}-${r}`} cx={c * cell + cell / 2} cy={r * cell + cell / 2} r={1.55} fill="var(--hairline-strong)" />
-        ))}
-        {points
-          .filter((p) => p.lat || p.lon)
-          .sort((a, b) => a.count - b.count)
-          .map((p, i) => {
-            const r = 4 + Math.sqrt(p.count / max) * 13;
-            const x = toX(p.lon);
-            const y = toY(Math.max(-56, Math.min(84, p.lat)));
-            return (
-              <g key={i}>
-                <circle cx={x} cy={y} r={r * 1.9} fill="var(--danger)" opacity="0.08" />
-                <circle cx={x} cy={y} r={r} fill="var(--danger)" opacity="0.22" />
-                <circle cx={x} cy={y} r={Math.max(2.5, r * 0.42)} fill="var(--danger)">
-                  <title>{p.label}: {p.count}</title>
-                </circle>
-              </g>
-            );
-          })}
-      </svg>
     </div>
   );
 }

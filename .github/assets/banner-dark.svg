@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-label="Glinko by Altumptic">
+  <defs>
+    <radialGradient id="g" cx="82%" cy="0%" r="70%">
+      <stop offset="0" stop-color="#E78A4E" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#E78A4E" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="400" fill="#141617"/>
+  <rect width="1280" height="400" fill="url(#g)"/>
+  <g transform="translate(96 112) scale(0.34375)"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B2D25"/><stop offset="1" stop-color="#1A1310"/></linearGradient>
+<clipPath id="t"><rect width="512" height="512" rx="116"/></clipPath></defs>
+<g clip-path="url(#t)"><rect width="512" height="512" fill="url(#bg)"/>
+<rect x="181.0" y="134" width="150" height="20" rx="10" fill="#FBF3EA"/><rect x="202.0" y="162" width="108" height="20" rx="10" fill="#F6C6A4"/><rect x="195.0" y="190" width="122" height="20" rx="10" fill="#FBF3EA"/><rect x="163.0" y="218" width="186" height="20" rx="10" fill="#F6C6A4"/><rect x="138.0" y="246" width="236" height="20" rx="10" fill="#FBF3EA"/><rect x="125.0" y="274" width="262" height="20" rx="10" fill="#F6C6A4"/><rect x="130.0" y="302" width="252" height="20" rx="10" fill="#FBF3EA"/><rect x="149.0" y="330" width="214" height="20" rx="10" fill="#F6C6A4"/><rect x="181.0" y="358" width="150" height="20" rx="10" fill="#FBF3EA"/>
+</g></g>
+  <text x="300" y="186" font-family="Georgia, 'Source Serif 4', 'Times New Roman', serif" font-size="78" font-weight="500" fill="#E0CFB0" letter-spacing="-1.5">Glinko</text>
+  <text x="302" y="236" font-family="'DM Sans', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" fill="#B9B3A5">The calm, agentless SOC — SIEM · EDR · FIM · NDR · MITRE ATT&amp;CK · SOAR · GRC</text>
+  <text x="302" y="290" font-family="'DM Sans', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="600" fill="#E78A4E">by Altumptic · formerly LemonSees</text>
+  <text x="1184" y="360" text-anchor="end" font-family="'DM Sans', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" fill="#B9B3A5">Web · Windows · Linux · macOS</text>
+</svg>

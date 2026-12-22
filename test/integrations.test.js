@@ -511,3 +511,23 @@ test("ntfy and Matrix: a redirect is refused and the token never reaches the red
     await target.close();
   }
 });
+
+test("syslog CEF: DeviceProduct defaults to LemonSees, is configurable and validated", async () => {
+  const { cefProductName } = await import("../server/integrations.js");
+  assert.ok(CATALOG.syslog.fields.includes("cefProduct"));
+  assert.equal(cefProductName(undefined), "LemonSees");
+  assert.equal(cefProductName(""), "LemonSees");
+  assert.equal(cefProductName(" Glinko.SOC-1 _x "), "Glinko.SOC-1 _x");
+  for (const bad of ["a|b", "x=y", "a\nb", "é", "x".repeat(41), 5, null]) assert.equal(cefProductName(bad), "LemonSees", String(bad));
+  const dgram = (await import("node:dgram")).default;
+  const srv = dgram.createSocket("udp4");
+  await new Promise((r) => srv.bind(0, "127.0.0.1", r));
+  const got = () => new Promise((r) => srv.once("message", (m) => r(m.toString())));
+  for (const [cefProduct, want] of [[undefined, "|Altumptic|LemonSees|3|"], ["Glinko", "|Altumptic|Glinko|3|"], ["bad|name", "|Altumptic|LemonSees|3|"]]) {
+    const p = got();
+    const i = { type: "syslog", enabled: true, events: ["incident"], minSeverity: "info", config: { host: "127.0.0.1", port: srv.address().port, protocol: "udp", cefProduct } };
+    await dispatch([i], { kind: "incident", title: "t", severity: "high" }, { force: true });
+    assert.ok((await p).includes(want), String(cefProduct));
+  }
+  srv.close();
+});

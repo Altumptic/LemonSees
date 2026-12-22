@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useIntent } from "@/lib/intent";
 import { Globe, Plus, Trash2, RefreshCw, Activity, Gauge, CheckCircle2 } from "lucide-react";
 import { api } from "@/lib/api";
+import { useLive } from "@/lib/period";
 import { useI18n } from "@/lib/i18n";
 import { fmtWhen, type Monitor, type MonitorInput, type MonitorCheck, type MonitorStats } from "@/lib/types";
 import {
@@ -38,11 +39,13 @@ export default function UptimePage() {
   });
 
   const refresh = () => api.listMonitors().then(setMonitors).catch(() => {});
+  const live = useLive();
   useEffect(() => {
     refresh();
+    if (!live) return;
     const t = setInterval(refresh, 10000);
     return () => clearInterval(t);
-  }, []);
+  }, [live]);
 
   const agg = useMemo(() => {
     const withStats = monitors.filter((m) => m.stats && m.stats.checks > 0);
@@ -70,7 +73,7 @@ export default function UptimePage() {
       </div>
 
       {monitors.length === 0 ? (
-        <EmptyState icon={Globe} title={t("Немає моніторів")} hint={t("Додай URL сайту чи API — і LemonSees почне перевіряти його доступність.")} action={<PrimaryButton onClick={() => { setEditId(null); setForm(EMPTY); }}>{t("Додати монітор")}</PrimaryButton>} />
+        <EmptyState icon={Globe} title={t("Немає моніторів")} hint={t("Додай URL сайту чи API — і Glinko почне перевіряти його доступність.")} action={<PrimaryButton onClick={() => { setEditId(null); setForm(EMPTY); }}>{t("Додати монітор")}</PrimaryButton>} />
       ) : (
         <div className="space-y-3">
           {monitors.map((m) => {
@@ -139,12 +142,14 @@ function MonitorDrawer({ id, monitor, onClose }: { id: string; monitor?: Monitor
   const [stats, setStats] = useState<MonitorStats | null>(null);
 
   const load = () => api.monitorHistory(id).then((r) => { setHistory(r.history); setStats(r.stats); }).catch(() => {});
+  const live = useLive();
   useEffect(() => {
     load();
+    if (!live) return;
     const t = setInterval(load, 8000);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [id, live]);
 
   const latency = history.slice(-60).map((c) => c.ms);
   const bars = history.slice(-60).map((c) => ({ ok: c.ok }));
