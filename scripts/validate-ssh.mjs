@@ -197,7 +197,14 @@ await step("terminal", async () => {
 });
 
 await step("a replaced server key is refused", async () => {
-  const key = () => ssh2.utils.generateKeyPairSync("ed25519").private;
+  // ssh2 now and then writes an ed25519 key that it cannot read back (seen once on CI): make another one
+  const key = () => {
+    for (let i = 0; i < 20; i++) {
+      const k = ssh2.utils.generateKeyPairSync("ed25519").private;
+      if (!(ssh2.utils.parseKey(k) instanceof Error)) return k;
+    }
+    throw new Error("ssh2 could not make a readable key");
+  };
   let offered = 0;
   const serve = (port) =>
     new Promise((resolve) => {

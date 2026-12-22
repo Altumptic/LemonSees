@@ -12,7 +12,7 @@ Pre-release: it becomes 3.9.0 after at least 7 days in public if no problem is f
 - The README screenshots show the current interface, including SSH hygiene and the German and French translations.
 
 ### Fixed
-- A test of the rules API no longer fails on a busy machine (it used a fixed port and waited only 20 seconds for the engine).
+- A test of the rules API no longer fails on a busy machine (it used a fixed port and waited only 20 seconds for the engine), and neither does the real-SSH check when the key generator of `ssh2` makes a key it cannot read.
 
 ### Added
 - A **winget manifest** (`packaging/winget`) is validated in CI. It is not in Microsoft's repository yet.
