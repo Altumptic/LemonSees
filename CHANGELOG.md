@@ -1,5 +1,23 @@
 # Changelog
 
+## v3.9.0-rc.4 — 2026-12-22 (release candidate)
+
+Pre-release: it becomes 3.9.0 after at least 7 days in public if no problem is found. The stable version is 3.7.0.
+
+### Changed
+- **Dependencies:** Electron 45.8, MongoDB driver 7.10, ioredis 6.2, Vite 8.4, and js-yaml 5 for rule files. Rule files are still read
+  with the old meaning of values such as `True` or `~`; a test covers it. The Tor image uses Alpine 3.25.
+- **Support period:** security fixes for at least five years, until December 2031 ([SECURITY.md](SECURITY.md#supported-versions),
+  [SUPPORT.md](SUPPORT.md)).
+- The README screenshots show the current interface, including SSH hygiene and the German and French translations.
+
+### Fixed
+- A test of the rules API no longer fails on a busy machine (it used a fixed port and waited only 20 seconds for the engine).
+
+### Added
+- A **winget manifest** (`packaging/winget`) is validated in CI. It is not in Microsoft's repository yet.
+- `docs/OPEN-ITEMS.md`: what only a person can finish (accounts, certificates, reviews), with a screen-reader checklist.
+
 ## v3.9.0-rc.3 — 2026-12-20 (release candidate)
 
 Pre-release: it becomes 3.9.0 after at least 7 days in public if no problem is found. The stable version is 3.7.0.
