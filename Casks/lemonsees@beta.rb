@@ -2,9 +2,9 @@
 cask "lemonsees@beta" do
   arch arm: "arm64", intel: "x64"
 
-  version "3.9.0-rc.3"
-  sha256 arm:   "399ec5b45cc64c19ff07342b6ea3269d668a10f33fbdf487bcd1aa1faaaf0db4",
-         intel: "92e44973bfedc0a1b56177c25e25694be74c26b656e540b054a858a7725d5c3c"
+  version "3.9.0-rc.4"
+  sha256 arm:   "d7673bfe0ac219b874706900783b471e6a046cc2f7d66cef4766e9244d2cf812",
+         intel: "aba6c4b1472ecf0946fba05797d979fc7e9384ba5406ce42e8d1ef685c89cd65"
 
   url "https://github.com/Altumptic/LemonSees/releases/download/v#{version}/LemonSees-#{version}-#{arch}.dmg"
   name "LemonSees"
