@@ -67,7 +67,7 @@ const login = (username, password) =>
   });
 
 const engine = spawn(process.execPath, ["server/index.js"], {
-  env: { ...process.env, SHOK_CONFIG_DIR: dir, GLINKO_PORT: String(PORT), SHOK_NO_OPEN: "1", LS_TEST_PASS: "" },
+  env: { ...process.env, SHOK_CONFIG_DIR: dir, LEMONSEES_PORT: String(PORT), SHOK_NO_OPEN: "1", LS_TEST_PASS: "" },
   stdio: ["ignore", "inherit", "inherit"],
 });
 let crashed = null;
@@ -197,7 +197,14 @@ await step("terminal", async () => {
 });
 
 await step("a replaced server key is refused", async () => {
-  const key = () => ssh2.utils.generateKeyPairSync("ed25519").private;
+  // ssh2 now and then writes an ed25519 key that it cannot read back (seen once on CI): make another one
+  const key = () => {
+    for (let i = 0; i < 20; i++) {
+      const k = ssh2.utils.generateKeyPairSync("ed25519").private;
+      if (!(ssh2.utils.parseKey(k) instanceof Error)) return k;
+    }
+    throw new Error("ssh2 could not make a readable key");
+  };
   let offered = 0;
   const serve = (port) =>
     new Promise((resolve) => {

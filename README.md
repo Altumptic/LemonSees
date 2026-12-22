@@ -113,6 +113,10 @@ Nothing is installed on the host. A value the account is not allowed to read is 
 <td><img src=".github/assets/screens/wazuh.png" alt="Wazuh" /><br/><sub><b>Wazuh</b> agents and alerts</sub></td>
 </tr>
 <tr>
+<td><img src=".github/assets/screens/hygiene.png" alt="SSH hygiene" /><br/><sub><b>SSH hygiene</b> — sshd settings and keys across the fleet, read-only</sub></td>
+<td><img src=".github/assets/screens/overview-de.png" alt="German interface" /><br/><sub><b>Deutsch</b> — also Français, Polski, Українська (German and French not yet read by native speakers)</sub></td>
+</tr>
+<tr>
 <td><img src=".github/assets/screens/compliance.png" alt="Compliance" /><br/><sub><b>Compliance</b> evidence</sub></td>
 <td><img src=".github/assets/screens/overview-dark.png" alt="Ink theme" /><br/><sub><b>Ink</b> (dark) theme</sub></td>
 </tr>

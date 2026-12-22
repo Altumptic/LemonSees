@@ -1,6 +1,6 @@
 // Glinko by Altumptic — генератор графіки через офскрін-рендер Electron.
 //   npx electron scripts/render.cjs icons                 — PNG-іконки з public/logo.svg
-//   npx electron scripts/render.cjs shots [url]           — скриншоти демо (2x) у .github/assets/screens
+//   npx electron scripts/render.cjs shots [url]  — скриншоти демо (2x) у .github/assets/screens (SHOTS_ONLY=name,name — лише названі)
 //   npx electron scripts/render.cjs gallery               — маркетингові зображення 1270×760 (Product Hunt)
 // Для shots має працювати фронт (npm run dev → http://localhost:5198 або зібраний npm start).
 const { app, BrowserWindow } = require("electron");
@@ -94,6 +94,9 @@ const SHOTS = [
   ["rules", "#/soar/rules", "light", 0],
   ["posture-windows", "#/edr/posture", "light", 0, "h_win"],
   ["metrics", "#/infra/metrics", "light", 0, "h_win"],
+  ["hygiene", "#/edr/hygiene", "light", 0, "h_web01", "en", "Scan fleet"],
+  ["overview-de", "#/siem/overview", "light", 0, "h_web01", "de"],
+  ["rules-fr", "#/soar/rules", "light", 0, "h_web01", "fr"],
 ];
 
 async function shots() {
@@ -106,14 +109,19 @@ async function shots() {
   await w.loadURL(base);
   let n = 0;
   const only = process.env.SHOTS_ONLY ? process.env.SHOTS_ONLY.split(",") : null; // напр. SHOTS_ONLY=privacy,rules — лише ці кадри
-  for (const [name, hash, theme, scrollY, hostId = "h_web01"] of SHOTS) {
+  for (const [name, hash, theme, scrollY, hostId = "h_web01", lang = "en", press] of SHOTS) {
     if (only && !only.includes(name)) continue;
     await w.webContents.executeJavaScript(
-      `localStorage.setItem("shok.settings", JSON.stringify({ v: 5, demo: true, theme: ${JSON.stringify(theme)}, scale: 100, lang: "en", sidebar: true, effects: true, geoip: true, refreshSec: 0, notify: false, clock24: true, hostId: ${JSON.stringify(hostId)} })); true`,
+      `localStorage.setItem("shok.settings", JSON.stringify({ v: 5, demo: true, theme: ${JSON.stringify(theme)}, scale: 100, lang: ${JSON.stringify(lang)}, sidebar: true, effects: true, geoip: true, refreshSec: 0, notify: false, clock24: true, hostId: ${JSON.stringify(hostId)} })); true`,
     );
     await w.loadURL(`${base}?r=${n++}${hash}`);
     w.webContents.setZoomFactor(Z);
     await sleep(3500);
+    if (press) {
+      // Кнопка, яку треба натиснути, щоб сторінка показала дані (наприклад, перевірку флоту)
+      await w.webContents.executeJavaScript(`[...document.querySelectorAll("button")].find((b) => b.textContent.includes(${JSON.stringify(press)}))?.click(); true`);
+      await sleep(2500);
+    }
     if (scrollY) {
       await w.webContents.executeJavaScript(`window.scrollTo(0, ${scrollY}); true`);
       await sleep(700);

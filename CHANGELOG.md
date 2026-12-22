@@ -1,10 +1,22 @@
 # Changelog
 
-## Unreleased — 2026-12-21 (rename)
+## v3.9.0-rc.4 — 2026-12-22 (release candidate)
+
+Pre-release: it becomes 3.9.0 after at least 7 days in public if no problem is found. The stable version is 3.7.0.
 
 On 21 December 2026 Altumptic renamed LemonSees to **Glinko** (from the Ukrainian *глина*, clay). The repository is now
-`Altumptic/Glinko`; old addresses redirect. Older entries below keep the name the product shipped under. No release has been
-built under the new name yet.
+`Altumptic/Glinko`; old addresses redirect. Older entries below keep the name the product shipped under. This is the first
+release under the new name and with the new interface.
+
+### Also in this release
+- **Dependencies:** Electron 45.8, MongoDB driver 7.10, ioredis 6.2, Vite 8.4, and js-yaml 5 for rule files (values such as `True`
+  or `~` keep their old meaning; a test covers it). The Tor image uses Alpine 3.25.
+- **Support period:** security fixes for at least five years, until December 2031 ([SECURITY.md](SECURITY.md#supported-versions),
+  [SUPPORT.md](SUPPORT.md)).
+- A **winget manifest** (`packaging/winget`) is validated in CI; it is not in Microsoft's repository yet.
+- `docs/OPEN-ITEMS.md`: what only a person can finish (accounts, certificates, reviews), with a screen-reader checklist.
+- Two tests that failed now and then no longer do: the rules API test (fixed port, short wait) and the real-SSH check (a key that
+  `ssh2` wrote but could not read back).
 
 ### Changed
 - New name and new mark (a clay vessel built from nine rounded bars) in the web interface, the login page, the favicon and
@@ -34,7 +46,9 @@ built under the new name yet.
   only as small grey text. New top bar: search with `ip:`/`host:`/`user:`, period selector, "Наживо" switch, alerts, avatar.
 - Rebuilt screens: Security overview, Incidents, Attacks and threats (map, MITRE matrix, attack profile), Servers and agents.
   Every number comes from the data layer; unknown stays "—", never zero or "ok". Reaction time counts only human actions.
-- All other pages and routes are unchanged and stay reachable through "Ще в цьому розділі". Settings version 5 resets the saved
+- Every other page now uses the same cards (title, one line of what it is, link), page headers with a one-line conclusion, and
+  number tiles with context. The decorative icons in card headings are gone. Charts use one severity palette: critical,
+  high, medium, low and info look the same on every screen. Routes are unchanged and stay reachable through "Ще в цьому розділі". Settings version 5 resets the saved
   interface scale once (new base size 13.5 px).
 - Known deviation (owner's decision): the white label on the primary button, brand terracotta #C4643A, is about 4.0:1, below AA for normal text; hover reaches 4.5:1. Chart colours such as the suspicious-events bar are
   below 3:1 on white; values are always printed as numbers next to them. Recorded in DESIGN.md.
