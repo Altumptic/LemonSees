@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Added
+- **Seven more Linux posture checks**, from the CIS benchmarks for Ubuntu 24.04 and RHEL 9 (31 checks for Linux, was 24). All
+  read-only; the new data is a `stat` of eight fixed files and eight more settings from `sshd -T`:
+  - **Weak SSH algorithms**: CBC ciphers, 64-bit and MD5/RIPEMD MACs, SHA-1 key exchange (the CIS list). On a stock Ubuntu
+    24.04 (OpenSSH 9.6p1) this flags `umac-64` and `umac-64-etm` and nothing else. Unknown when only the config file could be
+    read, because the defaults depend on the OpenSSH version.
+  - **SSH `LogLevel`** INFO or VERBOSE; **host-based login** (`HostbasedAuthentication`, `IgnoreRhosts`); **`LoginGraceTime`**
+    at most 60 seconds; **`PermitUserEnvironment no`**.
+  - **File permissions** of `/etc/passwd`, `/etc/shadow`, `/etc/group`, `/etc/gshadow`, `sshd_config` and the SSH host
+    private keys: owner root, no group or world write, shadow files 640 or stricter, host keys 600 (640 with group `ssh_keys`, as
+    RHEL ships them).
+  - **Unencrypted services** on all interfaces: telnet, FTP, TFTP, rsh, rlogin, rexec.
+  Tests use the real `sshd -T` and `stat` output of Ubuntu 24.04 (`test/hardening-checks.test.js`).
+
 ### Security
 - **Host keys are checked against your own `known_hosts` on the first connection.** Until now the first key a server showed
   was trusted and pinned (trust on first use). Glinko now reads the analyst's `~/.ssh/known_hosts`, `known_hosts2` and
