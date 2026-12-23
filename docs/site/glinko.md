@@ -34,7 +34,9 @@ keys, with nothing installed on the servers and nothing sent to Altumptic.
 6. **Host key protection.** First key checked against your `known_hosts` or a fingerprint you paste; a changed key is blocked
    and always opens an incident.
 7. **Incidents, MITRE ATT&CK, rules.** Incident register with timeline, YAML rules and a Sigma subset, playbooks.
-8. **Privacy routes.** Tor, SOCKS5, HTTP proxy or bastion, with a kill switch.
+8. **Your address stays hidden.** Tor, SOCKS5, HTTP proxy or bastion, with a kill switch. Measured in the lab: through a
+   SOCKS5 proxy the server saw 0 connections from the operator's address, and with the proxy stopped Glinko refused to
+   connect instead of going direct ([COMPARISON.md](../COMPARISON.md) §1.5).
 9. **Encrypted and local.** AES-256-GCM at rest, key in the OS keychain, hash-chained audit log, no telemetry.
 10. **Integrations.** Slack, Teams, Telegram, ntfy, Matrix, webhooks, Splunk, Elastic, Syslog CEF, PagerDuty, Datadog; reads
     Wazuh agents and alerts.
@@ -50,6 +52,7 @@ Do not claim: real-time file monitoring, blocking attackers, Wazuh parity, certi
 | Real file changes found (of 3) | 3 | — | 3 | — |
 | Failed logins counted exactly | yes | — | — | counts log lines (10 for 5 attempts) |
 | Login after failures reported | yes | — | — | no |
+| Operator address hidden from the server (proxy, kill switch) | yes, 0 direct connections | — | — | — |
 
 Required caption: "One Ubuntu 24.04 server in Docker, designed by the Glinko team; Lynis runs 237 tests, Glinko 31. Method and
 raw data: github.com/Altumptic/Glinko/blob/main/docs/COMPARISON.md".

@@ -16,7 +16,7 @@ wrong on my servers, without installing anything on them?*
 | | |
 |---|---|
 | Target | Docker container, Ubuntu 24.04.5 LTS, OpenSSH 9.6p1, rsyslog |
-| Glinko | 3.9.0-rc.4 plus pull requests #92 and #93 (commit `f74f81c`), engine on the same machine, connecting over SSH |
+| Glinko | 3.9.0-rc.4 plus pull requests #92 and #93 (commit `cdbbddf`), engine on the same machine, connecting over SSH |
 | Lynis | 3.0.9 (Ubuntu package), `lynis audit system --quick` |
 | AIDE | 0.18.6 (Ubuntu package), configuration limited to the same files Glinko watches |
 | fail2ban | 1.0.2 (Ubuntu package), `fail2ban-regex` with the stock `sshd` filter |
@@ -81,16 +81,32 @@ hardening index 60.
 | | Glinko | Lynis | AIDE | fail2ban |
 |---|---|---|---|---|
 | Must be installed on the server | nothing (uses sshd) | 1 package, 1.9 MiB | 2 packages, 0.6 MiB | 19 packages, 52.8 MiB (Python) |
-| CPU time on the server for one run | posture 177 ms, FIM 202 ms, logins 56 ms | 29.2 s | 80 ms (check) | 320 ms (`fail2ban-regex`) |
-| Wall time of one run | 133 ms (posture) | 36.6 s | 92 ms | 349 ms |
+| CPU time on the server for one run | posture 167 ms, FIM 187 ms, logins 58 ms | 29.9 s | 88 ms (check) | 222 ms (`fail2ban-regex`) |
+| Wall time of one run | 123 ms (posture) | 36.0 s | 108 ms | 249 ms |
 | Files left on the server | none | report and log in `/var/log`, apt lock touched | its database in `/var/lib/aide` | none for `fail2ban-regex`; the service keeps a state database |
-| Background cost | metric poll every 5 s: 464 ms CPU per minute on the server | none (run on demand or from cron) | none (cron) | resident daemon |
+| Background cost | metric poll every 5 s: 461 ms CPU per minute on the server | none (run on demand or from cron) | none (cron) | resident daemon |
 
 "Files left" was measured with `find / -newer` inside the container around each run, ignoring the login logs that any SSH
 login updates. Package numbers come from installing each tool into a clean `ubuntu:24.04` container with
 `--no-install-recommends`. CPU time is the container's own cgroup counter, so it includes everything that ran inside it.
 
-### 1.5 What the lab says, in one paragraph
+### 1.5 Operator anonymity
+
+A second engine was started with `GLINKO_SOCKS5` pointing at a SOCKS5 server (Dante) on the lab network, which is the
+documented Tor setting: SSH and outbound HTTP go through the proxy and the kill switch is locked on.
+
+| | Result |
+|---|---|
+| Logins the server saw while Glinko scanned it | 1 from the proxy's address, **0 from the engine's own address** |
+| Posture scan through the proxy | worked (16 findings; it ran after the file changes of §1.2, so one more than in §1.3) |
+| Proxy stopped, scan requested | refused: "proxy does not answer — kill switch blocks the direct connection" |
+| Connections from the engine's own address after the proxy stopped (including reconnects for 8 seconds) | **0** |
+
+With Tor in place of the lab proxy the server sees a Tor exit or your onion route instead; see
+[security/TOR.md](security/TOR.md). The same guarantees are covered by unit tests in `test/tor-privacy.test.js` and
+`test/security.test.js` (no direct fallback for SSH, HTTP or syslog; host names resolved by the proxy).
+
+### 1.6 What the lab says, in one paragraph
 
 On this server Glinko counted failed logins exactly, flagged the login after a run of failures, found every real file change
 without the time-stamp noise, and found all eight planted hardening mistakes, while installing nothing and writing nothing on
@@ -110,6 +126,7 @@ Status of the other projects as their documentation describes it on 2026-12-23. 
 | File integrity | SHA-256 sweep over SSH, default every 5 minutes | real time (inotify, who-data) | no | no | **yes**, rich metadata rules | no |
 | Hardening checks | 31 on Linux, mapped to CIS sections; Windows, macOS, BSD checks too | SCA policies (CIS) | **hundreds of tests** | **full SCAP content** (CIS, STIG, PCI-DSS profiles) | no | no |
 | Fleet view, incidents, MITRE mapping | yes, one local program | yes, manager, indexer and dashboard | no (Enterprise version adds a central view) | no (reports per host) | no | CrowdSec console (online service) |
+| Hides the operator's address from the servers | **yes**: Tor, SOCKS5, HTTP proxy or bastion per host, kill switch, names resolved by the proxy (lab §1.5) | the agent connects out to your manager | runs on the server | through your ssh client's own proxy settings | runs on the server | runs on the server |
 | SSH host key verification | pinned, checked against `known_hosts` on first contact (#92) | not applicable (agent) | not applicable | uses your ssh client | — | — |
 | Data leaves the analyst machine | never by default; Tor / SOCKS5 / bastion routes | to the Wazuh manager you run | no | no | no | CrowdSec can send signals to its central service (a setting) |
 | Typical deployment | one process: web, desktop app, Docker | several services | one script | one command | one binary + cron | one daemon |

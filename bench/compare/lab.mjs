@@ -115,6 +115,20 @@ RUN chmod 600 /root/.ssh/authorized_keys && sed -i '/imklog/d' /etc/rsyslog.conf
 CMD ["/bin/sh","-c","rsyslogd; exec /usr/sbin/sshd -D"]
 `,
 );
+fs.writeFileSync(
+  path.join(tmp, "danted.conf"),
+  `logoutput: stderr
+internal: 0.0.0.0 port = 1080
+external: eth0
+socksmethod: none
+clientmethod: none
+user.privileged: root
+user.unprivileged: nobody
+client pass { from: 0.0.0.0/0 to: 0.0.0.0/0 }
+socks pass { from: 0.0.0.0/0 to: 0.0.0.0/0 }
+`,
+);
+fs.writeFileSync(path.join(tmp, "Dockerfile.proxy"), "FROM ubuntu:24.04\nRUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends dante-server >/dev/null && rm -rf /var/lib/apt/lists/*\nCOPY danted.conf /etc/danted.conf\nCMD [\"/usr/sbin/danted\", \"-f\", \"/etc/danted.conf\"]\n");
 fs.writeFileSync(path.join(tmp, "Dockerfile.attacker"), "FROM ubuntu:24.04\nRUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends openssh-client sshpass >/dev/null && rm -rf /var/lib/apt/lists/*\n");
 
 const results = { date: new Date().toISOString(), glinkoCommit: "", target: "", tools: {}, logins: {}, fim: {}, hardening: {}, cost: {} };
@@ -127,6 +141,14 @@ try {
 console.log("building images (ubuntu:24.04)");
 docker("build", "--network", "host", "-q", "-t", "glinko-lab-target", "-f", path.join(tmp, "Dockerfile.target"), tmp);
 docker("build", "--network", "host", "-q", "-t", "glinko-lab-attacker", "-f", path.join(tmp, "Dockerfile.attacker"), tmp);
+docker("build", "--network", "host", "-q", "-t", "glinko-lab-proxy", "-f", path.join(tmp, "Dockerfile.proxy"), tmp);
+for (const old of ["glinko-lab-proxy"]) {
+  try {
+    docker("rm", "-f", old);
+  } catch {
+    /* not there */
+  }
+}
 try {
   docker("rm", "-f", T);
 } catch {
@@ -295,7 +317,63 @@ try {
   engine.kill();
 }
 
-/* ---- 5. what each tool must install on the host ---- */
+/* ---- 5. operator anonymity: the server must see only the proxy, and nothing may go direct when the proxy is down ---- */
+{
+  const PROXY_IP = `${SUBNET}.20`;
+  const ENGINE_IP = `${SUBNET}.1`; // the Docker gateway: what the target sees when the engine connects directly
+  docker("run", "-d", "--name", "glinko-lab-proxy", "--network", NET, "--ip", PROXY_IP, "glinko-lab-proxy");
+  const port2 = PORT + 1;
+  const anon = spawn(process.execPath, [path.join(ROOT, "server/index.js")], {
+    // GLINKO_SOCKS5 is the documented Tor setting: it routes SSH and HTTP through the proxy and locks the kill switch on
+    env: { ...process.env, SHOK_CONFIG_DIR: path.join(tmp, "config-anon"), GLINKO_PORT: String(port2), SHOK_NO_OPEN: "1", HOME: tmp, GLINKO_SOCKS5: `${PROXY_IP}:1080` },
+    stdio: ["ignore", "ignore", "inherit"],
+  });
+  const api2 = async (method, url, body) => {
+    const r = await fetch(`http://127.0.0.1:${port2}${url}`, { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(`${method} ${url}: ${r.status} ${j.error}`);
+    return j;
+  };
+  const accepted = () => {
+    const by = {};
+    for (const m of inside("grep 'Accepted publickey for root' /var/log/auth.log || true").matchAll(/from (\d+\.\d+\.\d+\.\d+)/g)) by[m[1]] = (by[m[1]] ?? 0) + 1;
+    return by;
+  };
+  try {
+    await until(() => api2("GET", "/api/info"), 30000);
+    const before = accepted();
+    const { id: aid } = await api2("POST", "/api/hosts", { name: "via-proxy", host: TARGET_IP, port: 22, user: "root", authType: "key", keyPath: path.join(tmp, "key"), interval: 120 });
+    const online = await until(async () => (await api2("GET", "/api/state")).hosts.find((h) => h.id === aid)?.metrics, 60000);
+    const posture = await api2("POST", `/api/hosts/${aid}/security`, {}).then((r) => r.findings?.length ?? 0, (e) => e.message);
+    await sleep(1500);
+    const mid = accepted();
+    const net = await api2("GET", "/api/network").catch(() => null);
+    docker("stop", "-t", "1", "glinko-lab-proxy");
+    await sleep(1000);
+    const killed = await api2("POST", `/api/hosts/${aid}/security`, {}).then(() => "scan succeeded (unexpected)", (e) => e.message);
+    // reconnect attempts after the proxy went away must not reach the server directly either
+    await sleep(8000);
+    const after = accepted();
+    const delta = (a, b, ip) => (b[ip] ?? 0) - (a[ip] ?? 0);
+    results.anonymity = {
+      route: `GLINKO_SOCKS5=${PROXY_IP}:1080 (Dante SOCKS5 server on the lab network)`,
+      connected: !!online,
+      postureFindingsThroughProxy: posture,
+      loginsSeenByServer: { fromProxy: delta(before, mid, PROXY_IP), fromEngineDirect: delta(before, mid, ENGINE_IP) },
+      killSwitchLocked: net ? { killSwitch: net.killSwitch, locked: net.locked ?? null } : "not read",
+      proxyDown: { scan: killed, newLoginsFromEngineDirect: delta(mid, after, ENGINE_IP), newLoginsFromProxy: delta(mid, after, PROXY_IP) },
+    };
+  } finally {
+    anon.kill();
+    try {
+      docker("rm", "-f", "glinko-lab-proxy");
+    } catch {
+      /* gone */
+    }
+  }
+}
+
+/* ---- 6. what each tool must install on the host ---- */
 function installCost(pkgs) {
   const out = sh("docker", ["run", "--rm", "--network", "host", "ubuntu:24.04", "sh", "-c", `apt-get update -qq >/dev/null && b=$(dpkg-query -W | wc -l) && d=$(du -sxk / 2>/dev/null | cut -f1) && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ${pkgs} >/dev/null 2>&1; a=$(dpkg-query -W | wc -l); e=$(du -sxk / 2>/dev/null | cut -f1); echo "$((a-b)) $((e-d))"`]).trim();
   const [n, kb] = out.split(" ").map(Number);
