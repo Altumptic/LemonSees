@@ -7,7 +7,7 @@ import { osOf, runPsJson, arr, isBsd, SH_PRELUDE } from "./platform.js";
 
 /* ---------------- Linux ---------------- */
 
-const SSHD_KEYS = "permitrootlogin|passwordauthentication|permitemptypasswords|x11forwarding|maxauthtries|clientaliveinterval|clientalivecountmax|kbdinteractiveauthentication|challengeresponseauthentication";
+const SSHD_KEYS = "permitrootlogin|passwordauthentication|permitemptypasswords|x11forwarding|maxauthtries|clientaliveinterval|clientalivecountmax|kbdinteractiveauthentication|challengeresponseauthentication|ciphers|macs|kexalgorithms|loglevel|hostbasedauthentication|ignorerhosts|logingracetime|permituserenvironment";
 
 // Ефективні налаштування (sshd -T, потрібен root), інакше — файли конфігурації.
 const SSHD = String.raw`echo "@@SSHD@@"
@@ -89,6 +89,8 @@ $S test -r /etc/shadow && kv EMPTYPASS "$($S awk -F: '$2==""{printf "%s ", $1}' 
 cnt SUID timeout 15 find /usr/bin /usr/sbin /bin /sbin /usr/local -xdev -perm -4000 -type f
 cnt WW timeout 20 find /etc /usr/local /home /srv /opt -xdev -type f -perm -0002
 cnt WWETC timeout 10 find /etc -xdev -type f -perm -0002
+# Права на файли облікових записів і ключі хоста: лише stat, вміст не читається
+kv FPERM "$(stat -c '%a:%U:%G:%n' /etc/passwd /etc/shadow /etc/group /etc/gshadow /etc/ssh/sshd_config /etc/ssh/ssh_host_*_key 2>/dev/null | tr '\n' ' ')|"
 svc BANNER fail2ban crowdsec sshguard
 svc AUDITD auditd
 svc TIMESVC systemd-timesyncd chronyd chrony ntpd ntp ntpsec openntpd
@@ -229,7 +231,8 @@ const names = (v) => (v === undefined ? null : v.replace(/\|.*$/, "").trim().spl
 const yes = (v, t, f) => (v === t ? true : v === f ? false : null);
 
 // Значення OpenSSH за замовчуванням: мають сенс лише коли файл конфігурації прочитано повністю
-const SSHD_DEFAULTS = { permitrootlogin: "prohibit-password", passwordauthentication: "yes", permitemptypasswords: "no", x11forwarding: "no", maxauthtries: "6", clientaliveinterval: "0", clientalivecountmax: "3" };
+// Алгоритми (Ciphers, MACs, KexAlgorithms) тут свідомо немає: їхні значення за замовчуванням залежать від версії OpenSSH
+const SSHD_DEFAULTS = { permitrootlogin: "prohibit-password", passwordauthentication: "yes", permitemptypasswords: "no", x11forwarding: "no", maxauthtries: "6", clientaliveinterval: "0", clientalivecountmax: "3", loglevel: "info", hostbasedauthentication: "no", ignorerhosts: "yes", logingracetime: "120", permituserenvironment: "no" };
 
 /** Налаштування sshd: перше входження перемагає, усе після Match не глобальне. source: "sshd -T" | "file" | "none". */
 export function parseSshd(lines, source) {
@@ -279,6 +282,17 @@ function push(out, seen, proto, addr, port, process) {
   out.push({ proto, port, addr: `${addr}:${port}`, public: pub, process: String(process || "").slice(0, 64) });
 }
 
+/** `mode:user:group:path …|` → [{ mode, user, group, path }]; немає рядка або жодного файлу — null (невідомо). */
+export function filePerms(v) {
+  if (v === undefined) return null;
+  const out = [];
+  for (const t of String(v).replace(/\|$/, "").trim().split(/\s+/)) {
+    const m = /^([0-7]{3,4}):([^:]+):([^:]+):(\/\S+)$/.exec(t);
+    if (m) out.push({ mode: parseInt(m[1], 8), user: m[2], group: m[3], path: m[4] });
+  }
+  return out.length ? out : null;
+}
+
 function unixFacts(text, os) {
   const s = sections(text);
   if (!s.END) throw new Error("Хост повернув неповний вивід");
@@ -308,6 +322,7 @@ function unixFacts(text, os) {
     suid: int(kv.SUID),
     ww: int(kv.WW),
     wwEtc: int(kv.WWETC),
+    filePerms: filePerms(kv.FPERM),
     banner: yes(kv.BANNER, "active", "inactive"),
     auditd: yes(kv.AUDITD, "active", "inactive"),
     timeSync: kv.NTP === "yes" ? true : kv.TIMESVC === "active" ? true : kv.NTP === "no" || kv.TIMESVC === "inactive" ? false : null,
