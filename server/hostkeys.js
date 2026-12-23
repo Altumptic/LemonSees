@@ -143,7 +143,10 @@ export function loadKnownHosts(files = defaultKnownHostsFiles()) {
 export function normalizeFingerprint(input) {
   const s = String(input ?? "").trim();
   if (!s) return "";
-  const body = s.replace(/^SHA256:/i, "").replace(/=+$/, "");
+  // Довжину обмежено до будь-якого розбору; хвостові «=» знімаються без регулярного виразу
+  if (s.length > 64) throw new Error("Відбиток ключа має вигляд SHA256: і 43 символи base64 (як показує ssh-keygen -lf)");
+  let body = s.slice(0, 7).toUpperCase() === "SHA256:" ? s.slice(7) : s;
+  while (body.endsWith("=")) body = body.slice(0, -1);
   if (!/^[A-Za-z0-9+/]{43}$/.test(body)) throw new Error("Відбиток ключа має вигляд SHA256: і 43 символи base64 (як показує ssh-keygen -lf)");
   return "SHA256:" + body;
 }
