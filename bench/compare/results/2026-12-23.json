@@ -1,9 +1,9 @@
 {
-  "date": "2026-12-23T01:06:41.472Z",
-  "glinkoCommit": "cdbbddf",
+  "date": "2026-12-23T01:36:24.854Z",
+  "glinkoCommit": "ff3e09a",
   "target": "Ubuntu 24.04.5 LTS, OpenSSH_9.6p1 Ubuntu-3ubuntu13.20, OpenSSL 3.0.13 30 Jan 2024",
   "tools": {
-    "glinko": "3.9.0-rc.4",
+    "glinko": "3.9.0",
     "lynis": "3.0.9",
     "aide": "AIDE 0.18.6",
     "fail2ban": "fail2ban-regex 1.0.2"
@@ -42,13 +42,13 @@
     "fail2banSuccessAfterFailures": "not reported (fail2ban counts failures to ban; it has no notion of a later success)",
     "cost": {
       "glinko": {
-        "wallMs": 112,
-        "targetCpuMs": 58,
+        "wallMs": 109,
+        "targetCpuMs": 69,
         "filesWritten": []
       },
       "fail2banRegex": {
-        "wallMs": 249,
-        "targetCpuMs": 222,
+        "wallMs": 297,
+        "targetCpuMs": 262,
         "filesWritten": []
       }
     }
@@ -89,7 +89,7 @@
       }
     ],
     "aideInit": [
-      "End timestamp: 2026-12-23 01:08:29 +0000 (run time: 0m 0s)",
+      "End timestamp: 2026-12-23 01:38:14 +0000 (run time: 0m 0s)",
       "initialised"
     ],
     "aideOutput": [
@@ -100,27 +100,27 @@
     "cost": {
       "glinko": {
         "baseline": {
-          "wallMs": 164,
-          "targetCpuMs": 175,
+          "wallMs": 156,
+          "targetCpuMs": 181,
           "filesWritten": []
         },
         "scan": {
-          "wallMs": 172,
-          "targetCpuMs": 187,
+          "wallMs": 167,
+          "targetCpuMs": 199,
           "filesWritten": []
         }
       },
       "aide": {
         "init": {
-          "wallMs": 128,
-          "targetCpuMs": 92,
+          "wallMs": 104,
+          "targetCpuMs": 75,
           "filesWritten": [
             "/var/lib/aide/lab.db"
           ]
         },
         "check": {
-          "wallMs": 108,
-          "targetCpuMs": 88,
+          "wallMs": 91,
+          "targetCpuMs": 74,
           "filesWritten": []
         }
       }
@@ -206,25 +206,24 @@
         "lynisEvidence": []
       }
     ],
-    "glinkoFindings": 15,
-    "glinkoScore": 46,
-    "lynisWarnings": 4,
-    "lynisSuggestions": 51,
+    "glinkoFindings": 17,
+    "glinkoScore": 48,
+    "lynisWarnings": 3,
+    "lynisSuggestions": 50,
     "lynisHardeningIndex": 60,
     "lynisTestsPerformed": 237,
     "cost": {
       "glinko": {
-        "wallMs": 123,
-        "targetCpuMs": 167,
+        "wallMs": 110,
+        "targetCpuMs": 157,
         "filesWritten": []
       },
       "lynis": {
-        "wallMs": 36049,
-        "targetCpuMs": 29894,
+        "wallMs": 38475,
+        "targetCpuMs": 21638,
         "filesWritten": [
           "/tmp/lynis.out",
           "/var/lib/apt/lists/lock",
-          "/var/log/apt/eipp.log.xz",
           "/var/log/lynis-report.dat",
           "/var/log/lynis.log"
         ]
@@ -234,7 +233,7 @@
   "cost": {
     "glinkoPollPerMinute": {
       "intervalSeconds": 5,
-      "targetCpuMs": 461,
+      "targetCpuMs": 438,
       "filesWritten": []
     },
     "install": {
@@ -260,7 +259,7 @@
   "anonymity": {
     "route": "GLINKO_SOCKS5=172.30.77.20:1080 (Dante SOCKS5 server on the lab network)",
     "connected": true,
-    "postureFindingsThroughProxy": 16,
+    "postureFindingsThroughProxy": 17,
     "loginsSeenByServer": {
       "fromProxy": 1,
       "fromEngineDirect": 0
@@ -270,7 +269,7 @@
       "locked": null
     },
     "proxyDown": {
-      "scan": "POST /api/hosts/h_88856be2/security: 500 Проксі не відповідає (таймаут) — kill switch блокує пряме зʼєднання",
+      "scan": "POST /api/hosts/h_3f32d946/security: 500 Проксі не відповідає (таймаут) — kill switch блокує пряме зʼєднання",
       "newLoginsFromEngineDirect": 0,
       "newLoginsFromProxy": 0
     }

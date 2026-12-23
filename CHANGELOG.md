@@ -24,7 +24,8 @@ The sections below list what changed since 3.9.0-rc.4; the entries of the earlie
   was opened before the proxy settings were read, so it went direct. Every later connection used the proxy. Confirmed in 3.7.0
   and in 3.9.0-rc.4; the strict Docker setup (`docker-compose.tor-strict.yml`) has no direct route, so nothing could leak there. **If you
   rely on hiding your address, update, and assume that your servers' logs contain it** once for every start. Tests now start the
-  real engine and count direct connections: there are none.
+  real engine and count direct connections: there are none. A second check runs it through the
+  real Tor network with a firewall that counts packets going past Tor: 0, also after a restart and with Tor stopped.
 - If the network settings file was damaged, Glinko could fall back to an older copy without the proxy and connect directly. It now
   blocks direct connections until you decide.
 - **Host keys are checked against your own `known_hosts` on the first connection.** Until now the first key a server showed

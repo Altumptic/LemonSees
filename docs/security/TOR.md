@@ -145,5 +145,14 @@ Not a VPN and not anonymity for the monitored servers. No claim of "100% anonymo
 
 Node tests run the proxy code against local fake SOCKS5 and HTTP proxies and a real engine process. CI
 ([`scripts/smoke-tor.sh`](../../scripts/smoke-tor.sh)) builds the Tor image, starts the strict setup and checks that the engine reaches
-the Tor port, cannot open a connection to the internet, publishes no port, and that the onion address exists. **Not tested:** a
-visit through the real Tor network, and client authorization with a real client.
+the Tor port, cannot open a connection to the internet, publishes no port, and that the onion address exists.
+
+The real Tor network is checked by [`scripts/validate-tor.mjs`](../../scripts/validate-tor.mjs) (workflow `tor.yml`). The engine runs
+in its own system group, and a firewall rejects and counts every packet of that group that is not local. An SSH server on the same
+machine is monitored through its onion address. First run that passed: 2026-12-23,
+[GitHub Actions](https://github.com/Altumptic/Glinko/actions/runs/51219540644). First metrics came after 12 seconds; the counter
+stayed at **0 packets** before a proxy was set, during a scan, after a restart with saved servers, and while Tor was stopped. A
+control step first proves that the counter sees a direct connection and a DNS query.
+
+**Not tested:** client authorization with a real client, the web interface opened in Tor Browser, and an SSH server on the open
+internet reached through a Tor exit.

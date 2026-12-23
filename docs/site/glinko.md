@@ -54,7 +54,7 @@ Do not claim: real-time file monitoring, blocking attackers, Wazuh parity, certi
 | Login after failures reported | yes | — | — | no |
 | Operator address hidden from the server (proxy, kill switch) | yes, 0 direct connections | — | — | — |
 
-Required caption: "One Ubuntu 24.04 server in Docker, designed by the Glinko team; Lynis runs 237 tests, Glinko 31. Method and
+Required caption: "One Ubuntu 24.04 server in Docker, designed by the Glinko team; Lynis runs 237 tests, Glinko 36. Method and
 raw data: github.com/Altumptic/Glinko/blob/main/docs/COMPARISON.md".
 
 ## Guides and research

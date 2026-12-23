@@ -16,14 +16,14 @@ wrong on my servers, without installing anything on them?*
 | | |
 |---|---|
 | Target | Docker container, Ubuntu 24.04.5 LTS, OpenSSH 9.6p1, rsyslog |
-| Glinko | 3.9.0-rc.4 plus pull requests #92 and #93 (commit `cdbbddf`), engine on the same machine, connecting over SSH |
+| Glinko | 3.9.0 (the code of commit `90c2461`; the raw file names its parent, because the run started just before that commit), engine on the same machine, connecting over SSH |
 | Lynis | 3.0.9 (Ubuntu package), `lynis audit system --quick` |
 | AIDE | 0.18.6 (Ubuntu package), configuration limited to the same files Glinko watches |
 | fail2ban | 1.0.2 (Ubuntu package), `fail2ban-regex` with the stock `sshd` filter |
 
 **Read this before the numbers.** The lab is small and was designed by the Glinko team. Two of the eight hardening
-problems (weak MAC, `/etc/shadow` permissions) are covered by checks added in pull request #93, written in the same week.
-Lynis ran 237 tests; Glinko has 31 Linux checks, so Lynis looks at far more of the system (kernel, packages, malware
+problems (weak MAC, `/etc/shadow` permissions) are covered by checks written in the same week.
+Lynis ran 237 tests; Glinko has 36 Linux checks, so Lynis looks at far more of the system (kernel, packages, malware
 scanners, PAM, accounting and so on). One run on one container is not a statistical result. Times are from a shared cloud
 machine and are only useful as orders of magnitude.
 
@@ -73,7 +73,7 @@ Eight mistakes were put into the target before the run.
 | H7 | world-writable file in `/etc` | found | found (FILE-7524) |
 | H8 | `PasswordAuthentication yes` | found | not reported |
 
-Totals on this host: Glinko 15 findings from 31 checks, score 46 of 100. Lynis 4 warnings and 51 suggestions from 237 tests,
+Totals on this host: Glinko 17 findings from 36 checks, score 48 of 100. Lynis 3 warnings and 50 suggestions from 237 tests,
 hardening index 60.
 
 ### 1.4 What each tool costs the monitored server
@@ -81,10 +81,10 @@ hardening index 60.
 | | Glinko | Lynis | AIDE | fail2ban |
 |---|---|---|---|---|
 | Must be installed on the server | nothing (uses sshd) | 1 package, 1.9 MiB | 2 packages, 0.6 MiB | 19 packages, 52.8 MiB (Python) |
-| CPU time on the server for one run | posture 167 ms, FIM 187 ms, logins 58 ms | 29.9 s | 88 ms (check) | 222 ms (`fail2ban-regex`) |
-| Wall time of one run | 123 ms (posture) | 36.0 s | 108 ms | 249 ms |
+| CPU time on the server for one run | posture 157 ms, FIM 199 ms, logins 69 ms | 21.6 s | 74 ms (check) | 262 ms (`fail2ban-regex`) |
+| Wall time of one run | 110 ms (posture) | 38.5 s | 91 ms | 297 ms |
 | Files left on the server | none | report and log in `/var/log`, apt lock touched | its database in `/var/lib/aide` | none for `fail2ban-regex`; the service keeps a state database |
-| Background cost | metric poll every 5 s: 461 ms CPU per minute on the server | none (run on demand or from cron) | none (cron) | resident daemon |
+| Background cost | metric poll every 5 s: 438 ms CPU per minute on the server | none (run on demand or from cron) | none (cron) | resident daemon |
 
 "Files left" was measured with `find / -newer` inside the container around each run, ignoring the login logs that any SSH
 login updates. Package numbers come from installing each tool into a clean `ubuntu:24.04` container with
@@ -100,7 +100,7 @@ server went direct. That is fixed in 3.9.0, and `test/tor-privacy.test.js` start
 | | Result |
 |---|---|
 | Logins the server saw while Glinko scanned it | 1 from the proxy's address, **0 from the engine's own address** |
-| Posture scan through the proxy | worked (16 findings; it ran after the file changes of §1.2) |
+| Posture scan through the proxy | worked (17 findings) |
 | Proxy stopped, scan requested | refused: "proxy does not answer — kill switch blocks the direct connection" |
 | Connections from the engine's own address after the proxy stopped (including reconnects for 8 seconds) | **0** |
 
@@ -117,8 +117,7 @@ fail2ban counts matching lines and blocks attackers, which Glinko does not do.
 
 ## 2. Feature comparison
 
-Status of the other projects as their documentation describes it on 2026-12-23. "Glinko" columns describe 3.9.0-rc.4 with
-#92 and #93.
+Status of the other projects as their documentation describes it on 2026-12-23. The "Glinko" column describes 3.9.0.
 
 | | Glinko | Wazuh | Lynis | OpenSCAP (`oscap-ssh`) | AIDE | fail2ban / CrowdSec |
 |---|---|---|---|---|---|---|
@@ -126,18 +125,17 @@ Status of the other projects as their documentation describes it on 2026-12-23. 
 | Failed-login analysis and "success after failures" | yes | yes (rules) | no | no | no | counts failures to ban; no success alert |
 | Blocks attackers | no (detect and report) | yes (active response) | no | no | no | **yes** |
 | File integrity | SHA-256 sweep over SSH, default every 5 minutes | real time (inotify, who-data) | no | no | **yes**, rich metadata rules | no |
-| Hardening checks | 31 on Linux, mapped to CIS sections; Windows, macOS, BSD checks too | SCA policies (CIS) | **hundreds of tests** | **full SCAP content** (CIS, STIG, PCI-DSS profiles) | no | no |
+| Hardening checks | 36 on Linux, mapped to CIS sections; Windows, macOS, BSD checks too | SCA policies (CIS) | **hundreds of tests** | **full SCAP content** (CIS, STIG, PCI-DSS profiles) | no | no |
 | Fleet view, incidents, MITRE mapping | yes, one local program | yes, manager, indexer and dashboard | no (Enterprise version adds a central view) | no (reports per host) | no | CrowdSec console (online service) |
 | Hides the operator's address from the servers | **yes**: Tor, SOCKS5, HTTP proxy or bastion per host, kill switch, names resolved by the proxy (lab §1.5) | the agent connects out to your manager | runs on the server | through your ssh client's own proxy settings | runs on the server | runs on the server |
-| SSH host key verification | pinned, checked against `known_hosts` on first contact (#92) | not applicable (agent) | not applicable | uses your ssh client | — | — |
+| SSH host key verification | pinned, checked against `known_hosts` on first contact | not applicable (agent) | not applicable | uses your ssh client | — | — |
 | Data leaves the analyst machine | never by default; Tor / SOCKS5 / bastion routes | to the Wazuh manager you run | no | no | no | CrowdSec can send signals to its central service (a setting) |
 | Typical deployment | one process: web, desktop app, Docker | several services | one script | one command | one binary + cron | one daemon |
 
 ## 3. Where Glinko is behind, and what we do about it
 
 - **Depth of hardening checks.** Lynis and OpenSCAP check far more. Glinko adds checks only when the result can be read
-  without writing on the server and without a false "ok"; #93 added seven. Next candidates, in order: PAM password quality,
-  `/etc/cron*` permissions, core dumps for SUID programs, `/tmp` mount options.
+  without writing on the server and without a false "ok"; 3.9.0 added twelve.
 - **Real-time file integrity.** Glinko sweeps on a schedule; an attacker who changes a file and restores it between sweeps is
   not seen. Wazuh's agent sees it as it happens. This is the cost of having nothing on the server.
 - **Blocking.** Glinko will not block or change servers on its own ([product principles](ROADMAP.md#out-of-scope)). Use
