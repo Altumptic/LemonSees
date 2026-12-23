@@ -16,7 +16,7 @@ wrong on my servers, without installing anything on them?*
 | | |
 |---|---|
 | Target | Docker container, Ubuntu 24.04.5 LTS, OpenSSH 9.6p1, rsyslog |
-| Glinko | 3.9.0-rc.4 plus pull requests #92 and #93 (commit `f74ace9`), engine on the same machine, connecting over SSH |
+| Glinko | 3.9.0-rc.4 plus pull requests #92 and #93 (commit `f74f81c`), engine on the same machine, connecting over SSH |
 | Lynis | 3.0.9 (Ubuntu package), `lynis audit system --quick` |
 | AIDE | 0.18.6 (Ubuntu package), configuration limited to the same files Glinko watches |
 | fail2ban | 1.0.2 (Ubuntu package), `fail2ban-regex` with the stock `sshd` filter |
@@ -81,10 +81,10 @@ hardening index 60.
 | | Glinko | Lynis | AIDE | fail2ban |
 |---|---|---|---|---|
 | Must be installed on the server | nothing (uses sshd) | 1 package, 1.9 MiB | 2 packages, 0.6 MiB | 19 packages, 52.8 MiB (Python) |
-| CPU time on the server for one run | posture 160 ms, FIM 186 ms, logins 58 ms | 26.2 s | 95 ms (check) | 219 ms (`fail2ban-regex`) |
-| Wall time of one run | 115 ms (posture) | 34.5 s | 106 ms | 235 ms |
+| CPU time on the server for one run | posture 177 ms, FIM 202 ms, logins 56 ms | 29.2 s | 80 ms (check) | 320 ms (`fail2ban-regex`) |
+| Wall time of one run | 133 ms (posture) | 36.6 s | 92 ms | 349 ms |
 | Files left on the server | none | report and log in `/var/log`, apt lock touched | its database in `/var/lib/aide` | none for `fail2ban-regex`; the service keeps a state database |
-| Background cost | metric poll every 5 s: 440 ms CPU per minute on the server | none (run on demand or from cron) | none (cron) | resident daemon |
+| Background cost | metric poll every 5 s: 464 ms CPU per minute on the server | none (run on demand or from cron) | none (cron) | resident daemon |
 
 "Files left" was measured with `find / -newer` inside the container around each run, ignoring the login logs that any SSH
 login updates. Package numbers come from installing each tool into a clean `ubuntu:24.04` container with

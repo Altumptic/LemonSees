@@ -251,7 +251,9 @@ try {
   for (const c of FIM) inside(c.script);
   const gScan = await measure("glinko fim", () => api("POST", `/api/hosts/${id}/fim`, {}));
   const aScan = await measure("aide check", async () => insideOk("aide --config /etc/aide/lab.conf --check 2>&1").out);
-  const aideHit = (p) => new RegExp(`^[fdl][^:\\n]*: ${p.replace(/[.]/g, "\\.")}$`, "m").test(aScan.value) || aScan.value.includes(`${p}\n`);
+  // AIDE lists each entry as "<type and flags>: <path>" (summary) and again in the detail section; no pattern built from a path
+  const aideLines = aScan.value.split("\n").map((l) => l.trim());
+  const aideHit = (p) => aideLines.some((l) => l.endsWith(`: ${p}`) || l === `File: ${p}` || l.endsWith(` ${p}`));
   const gFile = (p) => gScan.value.files?.find((x) => x.path === p);
   results.fim = {
     changes: FIM.map((c) => ({ id: c.id, path: c.path, change: c.change, expected: c.expect, glinko: gFile(c.path)?.status ?? "not reported", aide: aideHit(c.path) ? "reported" : "not reported" })),

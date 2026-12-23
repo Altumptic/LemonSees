@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-23T00:31:38.859Z",
-  "glinkoCommit": "f74ace9",
+  "date": "2026-12-23T00:49:17.586Z",
+  "glinkoCommit": "f74f81c",
   "target": "Ubuntu 24.04.5 LTS, OpenSSH_9.6p1 Ubuntu-3ubuntu13.20, OpenSSL 3.0.13 30 Jan 2024",
   "tools": {
     "glinko": "3.9.0-rc.4",
@@ -42,13 +42,13 @@
     "fail2banSuccessAfterFailures": "not reported (fail2ban counts failures to ban; it has no notion of a later success)",
     "cost": {
       "glinko": {
-        "wallMs": 109,
-        "targetCpuMs": 58,
+        "wallMs": 110,
+        "targetCpuMs": 56,
         "filesWritten": []
       },
       "fail2banRegex": {
-        "wallMs": 235,
-        "targetCpuMs": 219,
+        "wallMs": 349,
+        "targetCpuMs": 320,
         "filesWritten": []
       }
     }
@@ -89,7 +89,7 @@
       }
     ],
     "aideInit": [
-      "End timestamp: 2026-12-23 00:33:06 +0000 (run time: 0m 0s)",
+      "End timestamp: 2026-12-23 00:50:52 +0000 (run time: 0m 0s)",
       "initialised"
     ],
     "aideOutput": [
@@ -100,27 +100,27 @@
     "cost": {
       "glinko": {
         "baseline": {
-          "wallMs": 116,
-          "targetCpuMs": 174,
+          "wallMs": 125,
+          "targetCpuMs": 187,
           "filesWritten": []
         },
         "scan": {
-          "wallMs": 125,
-          "targetCpuMs": 186,
+          "wallMs": 174,
+          "targetCpuMs": 202,
           "filesWritten": []
         }
       },
       "aide": {
         "init": {
-          "wallMs": 100,
-          "targetCpuMs": 89,
+          "wallMs": 114,
+          "targetCpuMs": 91,
           "filesWritten": [
             "/var/lib/aide/lab.db"
           ]
         },
         "check": {
-          "wallMs": 106,
-          "targetCpuMs": 95,
+          "wallMs": 92,
+          "targetCpuMs": 80,
           "filesWritten": []
         }
       }
@@ -214,13 +214,13 @@
     "lynisTestsPerformed": 237,
     "cost": {
       "glinko": {
-        "wallMs": 115,
-        "targetCpuMs": 160,
+        "wallMs": 133,
+        "targetCpuMs": 177,
         "filesWritten": []
       },
       "lynis": {
-        "wallMs": 34485,
-        "targetCpuMs": 26192,
+        "wallMs": 36648,
+        "targetCpuMs": 29200,
         "filesWritten": [
           "/tmp/lynis.out",
           "/var/lib/apt/lists/lock",
@@ -234,7 +234,7 @@
   "cost": {
     "glinkoPollPerMinute": {
       "intervalSeconds": 5,
-      "targetCpuMs": 440,
+      "targetCpuMs": 464,
       "filesWritten": []
     },
     "install": {
