@@ -11,13 +11,48 @@ import { getNetConfig, sshAlgorithms, sshSocket } from "./netproxy.js";
 
 const { Client } = ssh2;
 
-// Хуки від двигуна: бастіон (jump host) за id та збереження відбитка ключа хоста (TOFU)
-const hooks = { jump: () => null, onHostKey: () => {} };
+// Хуки від двигуна: бастіон (jump host) за id, known_hosts аналітика, закріплення ключа хоста і подія про змінений ключ
+const hooks = { jump: () => null, knownHosts: () => ({ status: "unknown", line: 0 }), onHostKey: () => {}, onHostKeyChange: () => {} };
 export function setSshHooks(h) {
   Object.assign(hooks, h);
 }
 
 export const fingerprint = (key) => "SHA256:" + crypto.createHash("sha256").update(key).digest("base64").replace(/=+$/, "");
+
+/**
+ * Рішення щодо ключа, який показав сервер. Чиста функція: тестується без мережі.
+ *   - known_hosts позначає ключ @revoked → блок завжди, навіть якщо ключ закріплено;
+ *   - закріплений ключ збігся → дозволити;
+ *   - закріплений ключ інший → суворий режим: заблокувати; несуворий: дозволити, але повідомити (аудит + інцидент);
+ *   - ключ ще не закріплено → known_hosts: інший ключ того ж типу — як вище, і такий ключ НЕ закріплюється;
+ *     збіг — закріпити з позначкою known_hosts; немає запису — закріпити з позначкою tofu (довіра при першому контакті).
+ */
+export function verifyHostKey(c, key, strict, knownHosts) {
+  const fp = fingerprint(key);
+  const base = { fingerprint: fp, pin: false, source: "", change: null };
+  let v;
+  try {
+    v = knownHosts(c, key) || { status: "unknown" };
+  } catch {
+    v = { status: "unknown" };
+  }
+  const where = v.file ? `${v.file}:${v.line}` : "known_hosts";
+  if (v.status === "revoked") {
+    return { ...base, allow: false, change: { expected: "", got: fp, source: "revoked", blocked: true }, message: `Ключ хоста ${fp} позначено як відкликаний (@revoked) у ${where}. Зʼєднання заблоковано.` };
+  }
+  if (c.hostKey) {
+    if (c.hostKey === fp) return { ...base, allow: true };
+    const change = { expected: c.hostKey, got: fp, source: "pinned", blocked: !!strict };
+    if (!strict) return { ...base, allow: true, change };
+    return { ...base, allow: false, change, message: `Ключ хоста змінився (очікувався ${c.hostKey}, отримано ${fp}). Можлива MITM-атака — зʼєднання заблоковано.` };
+  }
+  if (v.status === "mismatch") {
+    const change = { expected: where, got: fp, source: "known_hosts", blocked: !!strict };
+    if (!strict) return { ...base, allow: true, change };
+    return { ...base, allow: false, change, message: `Ключ хоста ${fp} не збігається із записом у ${where}. Можлива MITM-атака — зʼєднання заблоковано. Якщо ключ змінили навмисно, онови known_hosts (ssh-keygen -R) або вкажи очікуваний відбиток у налаштуваннях хоста.` };
+  }
+  return { ...base, allow: true, pin: true, source: v.status === "match" ? "known_hosts" : "tofu" };
+}
 
 function expandHome(p) {
   if (!p) return p;
@@ -67,19 +102,15 @@ export class HostConnection {
     const algorithms = sshAlgorithms();
     if (algorithms) opts.algorithms = algorithms;
 
-    // Закріплення ключа хоста: перший раз запамʼятовуємо, далі — лише збіг (захист від MITM)
+    // Ключ хоста (захист від MITM). Перший раз: звірка з known_hosts аналітика, тоді закріплення; далі — лише збіг.
     this.hostKeyMismatch = "";
     opts.hostVerifier = (key) => {
-      const fp = fingerprint(key);
-      this.seenHostKey = fp;
-      if (!c.hostKey) {
-        hooks.onHostKey(c.id, fp);
-        return true;
-      }
-      if (c.hostKey === fp) return true;
-      if (!getNetConfig().strictHostKeys) return true;
-      this.hostKeyMismatch = `Ключ хоста змінився (очікувався ${c.hostKey}, отримано ${fp}). Можлива MITM-атака — зʼєднання заблоковано.`;
-      return false;
+      const decision = verifyHostKey(c, key, getNetConfig().strictHostKeys, hooks.knownHosts);
+      this.seenHostKey = decision.fingerprint;
+      if (decision.pin) hooks.onHostKey(c.id, decision.fingerprint, decision.source);
+      if (decision.change) hooks.onHostKeyChange(c.id, decision.change);
+      if (!decision.allow) this.hostKeyMismatch = decision.message;
+      return decision.allow;
     };
 
     // Маршрут: бастіон → проксі/Tor → напряму

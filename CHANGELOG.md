@@ -13,16 +13,52 @@ the old name LemonSees.
   real engine and count direct connections: there are none.
 - If the network settings file was damaged, Glinko could fall back to an older copy without the proxy and connect directly. It now
   blocks direct connections until you decide.
+- **Host keys are checked against your own `known_hosts` on the first connection.** Until now the first key a server showed
+  was trusted and pinned (trust on first use). Glinko now reads the analyst's `~/.ssh/known_hosts`, `known_hosts2` and
+  `/etc/ssh/ssh_known_hosts` (plain and hashed entries, `[host]:port`, wildcards and `!` exceptions, as OpenSSH reads them;
+  the files are never written). A matching entry pins the key with the source `known_hosts`; a different key of the same type
+  blocks the connection in strict mode and names the file and line; a key marked `@revoked` is refused in every mode. With no
+  entry, behaviour is as before and the audit log records the pin as `tofu`. Code: `server/hostkeys.js`; tests:
+  `test/hostkeys.test.js` (vectors from `ssh-keygen` 9.6 and a real SSH handshake).
+- **Expected fingerprint when adding a host.** *Route and privacy* has an optional field for the `SHA256:` fingerprint from
+  `ssh-keygen -lf` on the server; it is pinned before the first connection. A malformed value is refused.
+- **A changed host key is never accepted silently.** With *Strict host keys* turned off, a changed key used to be let through
+  without a trace. It is still let through (that is what the setting means), but it is now written to the audit log and opens a
+  critical incident; a blocked change opens a high one. Repeated reconnects record one event per new key.
+- Manual pinning and resetting of a host key are written to the audit log.
+- **Build tools:** `npm audit` reported 8 advisories in packages used only to build the installers (`plist` in
+  `electron-builder`, `semver` 7). Overrides move them to `plist` 5.2.2 and `semver` 7.8.6; `npm audit` now reports none. The
+  installed program was not affected (`npm audit --omit=dev` was already clean).
 
 ### Added
 - **Only through a proxy** (*Security & network*): nothing goes direct, even before a proxy is set. Turn it on before you add the
   first server. With `GLINKO_SOCKS5` it is always on.
 - [A guide to the first hour](docs/GUIDE.md), with pictures from a real run.
 - `npm run lab up | attack | down`: three test servers in Docker that you can attack safely.
+- **Comparison lab** (`bench/compare/lab.mjs`, results in [docs/COMPARISON.md](docs/COMPARISON.md)): one Ubuntu 24.04 server
+  in Docker with known failed logins, file changes and hardening mistakes, scored for Glinko, Lynis, AIDE and fail2ban, with
+  the cost to the server (packages, CPU time, files left behind). Raw results are in `bench/compare/results/`.
+- [A guide to your first real server](docs/FIRST-SERVER.md): a least-privilege monitoring account, what each level of access can and
+  cannot see, and how to pin the server key.
+- **Seven more Linux posture checks**, from the CIS benchmarks for Ubuntu 24.04 and RHEL 9 (31 checks for Linux, was 24). All
+  read-only; the new data is a `stat` of eight fixed files and eight more settings from `sshd -T`:
+  - **Weak SSH algorithms**: CBC ciphers, 64-bit and MD5/RIPEMD MACs, SHA-1 key exchange (the CIS list). On a stock Ubuntu
+    24.04 (OpenSSH 9.6p1) this flags `umac-64` and `umac-64-etm` and nothing else. Unknown when only the config file could be
+    read, because the defaults depend on the OpenSSH version.
+  - **SSH `LogLevel`** INFO or VERBOSE; **host-based login** (`HostbasedAuthentication`, `IgnoreRhosts`); **`LoginGraceTime`**
+    at most 60 seconds; **`PermitUserEnvironment no`**.
+  - **File permissions** of `/etc/passwd`, `/etc/shadow`, `/etc/group`, `/etc/gshadow`, `sshd_config` and the SSH host
+    private keys: owner root, no group or world write, shadow files 640 or stricter, host keys 600 (640 with group `ssh_keys`, as
+    RHEL ships them).
+  - **Unencrypted services** on all interfaces: telnet, FTP, TFTP, rsh, rlogin, rexec.
+  Tests use the real `sshd -T` and `stat` output of Ubuntu 24.04 (`test/hardening-checks.test.js`).
 
 ### Changed
 - Connections through a proxy may take up to a minute, because a new Tor circuit can be slow.
 - The switch "DNS via proxy" is gone. It did nothing: names always go to the proxy when one is set, and they still do.
+- The last places that still said LemonSees under the new name: three German interface texts, the file name of exported
+  host reports (`Glinko-report-…html`), the command-line help (`glinko`, `glinko-check`; the old command names still work)
+  and the demo update link.
 
 ### Fixed
 

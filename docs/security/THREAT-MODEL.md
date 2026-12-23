@@ -14,7 +14,7 @@ PSB-B · version 3.8 · reviewed 2026-12-18
 | # | Threat | Mitigation | Status |
 |---|---|---|---|
 | T1 | Malicious website talks to the local engine (CSRF, cross-site WebSocket, DNS rebinding) | Host allow-list (loopback in local mode), Origin check on API + WebSocket, `SameSite=Strict`, CSP `frame-ancestors 'none'` | ✅ tested |
-| T2 | Network attacker between engine and server (MITM) | SSH host-key pinning (TOFU) with hard block on change; modern SSH algorithms | ✅ |
+| T2 | Network attacker between engine and server (MITM) | SSH host-key pinning: the first key is checked against the analyst's `known_hosts` (or an expected fingerprint entered by the analyst) and pinned; trust on first use only when neither exists; hard block on change, `@revoked` always refused, and a change let through in non-strict mode still opens an incident; modern SSH algorithms | ✅ |
 | T3 | Attacker on the LAN reaches web mode | Bind to 127.0.0.1 by default; non-loopback requires token; rate-limited login; HTTPS + HSTS available | ✅ tested |
 | T4 | Theft of the config directory / backup file | Secrets AES-256-GCM with key in OS keychain or passphrase; backups scrypt + AES-256-GCM | ✅ tested · operational data encrypted with the same key (key file beside the data is a limit) |
 | T5 | Proxy/Tor failure leaks the analyst's IP or DNS | Kill switch (no direct fallback), optional *Only through a proxy*, nothing connects before the settings are read, remote DNS via SOCKS5 | ✅ tested |

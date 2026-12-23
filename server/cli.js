@@ -13,10 +13,10 @@ const SEV = ["critical", "high", "medium", "low", "info"];
 const CHECK = "check <host-name-or-id|all> [--fail-on critical|high|medium|low|info|never]";
 const COMMON = `Options: --json, --url http://127.0.0.1:5199
 Env: GLINKO_TOKEN (needed when the engine requires it), GLINKO_URL (old LEMONSEES_TOKEN / LEMONSEES_URL still work)`;
-const USAGE_CHECK = `Usage: lemonsees-${CHECK}
+const USAGE_CHECK = `Usage: glinko-${CHECK}   (old name: lemonsees-check)
 ${COMMON}
 Exit: 0 clean at the threshold, 1 findings at or above it, 2 error`;
-const USAGE = `Usage: lemonsees <command>
+const USAGE = `Usage: glinko <command>   (old name: lemonsees)
 
   status                          engine, hosts and open incidents
   hosts                           list hosts and their state

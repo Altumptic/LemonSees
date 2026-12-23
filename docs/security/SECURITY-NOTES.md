@@ -45,7 +45,7 @@ Plain language, no marketing. If something here is wrong, please report it — s
 | Vault key | 256-bit random key; stored by **Electron safeStorage** (DPAPI / Keychain / libsecret) on desktop, derived with **scrypt** (N=2¹⁷, r=8, p=1, random 16-byte salt per installation) from `GLINKO_MASTER_KEY` on servers, or a 0600 key file as fallback | `server/vault.js`, `electron/main.js` |
 | Encrypted backups | **scrypt** (N=2¹⁵, r=8, p=1) → **AES-256-GCM**, versioned format | `server/vault.js` |
 | Integrity monitoring (FIM) | **SHA-256** of file content + mode/owner | `server/fim.js` |
-| Host-key pinning | **SHA-256** fingerprint, trust on first use | `server/ssh.js` |
+| Host-key pinning | **SHA-256** fingerprint; first key checked against `known_hosts` or an expected fingerprint, trust on first use only without either. Hashed `known_hosts` entries are compared with HMAC-SHA1 because that is the OpenSSH file format | `server/ssh.js`, `server/hostkeys.js` |
 | Webhook signatures | **HMAC-SHA256** (`X-LemonSees-Signature`) | `server/integrations.js` |
 | SSH transport (default “modern” mode) | kex: curve25519 / ECDH / DH-group14+ (SHA-2) · ciphers: chacha20-poly1305 (when the runtime supports it), AES-GCM, AES-CTR · MAC: HMAC-SHA2 (ETM) · host keys: Ed25519, ECDSA, RSA-SHA2. The list is intersected with what the SSH library supports at runtime, so a missing optional cipher never breaks the connection and weaker algorithms are never added. | `server/netproxy.js` |
 | Web TLS | TLS ≥ 1.2 (Node defaults, modern suites); certificate supplied by you or auto self-signed RSA-2048/SHA-256 | `server/index.js` |

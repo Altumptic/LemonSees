@@ -46,7 +46,7 @@ export default function AuditPage() {
     const blob = new Blob([header + body], { type: "text/csv" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `lemonsees-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `glinko-audit-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   };

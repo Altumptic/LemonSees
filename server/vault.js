@@ -138,18 +138,6 @@ export function needsReseal(value, aad) {
   }
 }
 
-/** Шифрує / розшифровує вказані поля обʼєкта. */
-export const sealFields = (obj, keys) => {
-  const o = { ...obj };
-  for (const k of keys) if (o[k]) o[k] = seal(o[k]);
-  return o;
-};
-export const openFields = (obj, keys) => {
-  const o = { ...obj };
-  for (const k of keys) if (o[k]) o[k] = open(o[k]);
-  return o;
-};
-
 /* ---------------- Шифрований бекап (PSB §2.2) ---------------- */
 // scrypt (N=2^15, r=8, p=1) → AES-256-GCM. Формат версіонований.
 const BK = { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };

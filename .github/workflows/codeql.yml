@@ -11,6 +11,11 @@ permissions:
   contents: read
   security-events: write
 
+# A newer push to the same pull request makes the older run useless; runs on main are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   analyze:
     runs-on: ubuntu-latest

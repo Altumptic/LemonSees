@@ -5,7 +5,6 @@
 // через stdin у base64. Тому не має значення, яка оболонка стоїть за замовчуванням (cmd, PowerShell, bash), немає ліміту 8191 символ
 // cmd.exe і нема чого екранувати. Значення від аналітика потрапляють у скрипт лише через psArg() (base64-літерал), ніколи текстом.
 
-export const OS_LIST = ["linux", "darwin", "freebsd", "openbsd", "netbsd", "windows"];
 export const OS_LABEL = { linux: "Linux", darwin: "macOS", freebsd: "FreeBSD", openbsd: "OpenBSD", netbsd: "NetBSD", windows: "Windows" };
 export const isBsd = (os) => os === "freebsd" || os === "openbsd" || os === "netbsd";
 

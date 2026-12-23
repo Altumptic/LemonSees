@@ -129,7 +129,7 @@ export default function SettingsPage() {
       const file = new Blob([JSON.stringify(blob, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(file);
-      a.download = `lemonsees-${backupFull ? "full-" : ""}backup-${new Date().toISOString().slice(0, 10)}.lsbackup.json`;
+      a.download = `glinko-${backupFull ? "full-" : ""}backup-${new Date().toISOString().slice(0, 10)}.lsbackup.json`;
       a.click();
       URL.revokeObjectURL(a.href);
       flash(t("Зашифровану резервну копію збережено. Без пароля її не відкрити."));

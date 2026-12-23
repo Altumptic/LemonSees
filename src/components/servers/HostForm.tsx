@@ -187,6 +187,10 @@ export default function HostForm({
                 )}
               </>
             )}
+            <div>
+              <TextInput label={t("Очікуваний відбиток ключа сервера (необовʼязково)")} value={form.expectedHostKey ?? ""} onChange={(v) => set("expectedHostKey", v)} placeholder="SHA256:…" />
+              <p className="mt-1.5 text-[12.5px] text-muted-foreground">{t("Виконай на сервері ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub. Без відбитка перше підключення звіряється з твоїм known_hosts, а якщо запису немає — ключ закріплюється при першому контакті.")}</p>
+            </div>
             {hostKey && (
               <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
                 <span className="text-muted-foreground">
