@@ -79,7 +79,7 @@ Nothing is installed on the host. A value the account is not allowed to read is 
 - **File integrity (FIM)** — SHA-256 + mode/owner of the critical files of each system, plus up to 50 paths of your own; checked on every sweep (default 5 min); drift opens an incident.
 - **Detection rules** — your own regex + threshold + time window over the system log, a Windows event log or any log file, with MITRE technique,
   severity and host scope; templates and a live *test on host*. Ready-made sets, YAML files and a subset of Sigma: [details](docs/features/rules.md).
-- **Command line** — `lemonsees status | hosts | incidents | check | rules | audit` for scripts, cron and CI, with JSON output and exit codes.
+- **Command line** — `glinko status | hosts | incidents | check | rules | audit` (the old `lemonsees` command still works) for scripts, cron and CI, with JSON output and exit codes.
 - **Threat intel** — brute-force sources on a world map (geo-IP is opt-in), targeted usernames, IP investigation. A successful login after a run of failures from the same address raises an incident and a notification.
 - **EDR / NDR** — processes, persistence, posture with a hardening radar, configuration vulnerabilities with
   remediation, live traffic and sockets.
