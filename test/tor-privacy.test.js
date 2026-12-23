@@ -420,27 +420,29 @@ test("env-locked network: the proxy, kill switch and routing flags cannot be wea
 
 /* ---------------- Відбиток веб-режиму (справжній двигун) ---------------- */
 
+/** Запущеним вважаємо двигун, що надрукував власну адресу: вибраний порт міг встигнути зайняти двигун з іншого тесту. */
 async function startEngine(env) {
-  const port = await new Promise((res) => {
-    const s = net.createServer().listen(0, "127.0.0.1", () => {
-      const p = s.address().port;
-      s.close(() => res(p));
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const port = await new Promise((res) => {
+      const s = net.createServer().listen(0, "127.0.0.1", () => {
+        const p = s.address().port;
+        s.close(() => res(p));
+      });
     });
-  });
-  const child = spawn(process.execPath, ["server/index.js", "--no-open"], {
-    cwd: ROOT,
-    env: { ...process.env, LEMONSEES_PORT: String(port), LEMONSEES_HOST: "127.0.0.1", SHOK_CONFIG_DIR: fs.mkdtempSync(path.join(os.tmpdir(), "ls-tor-cfg-")), NODE_TEST_CONTEXT: undefined, ...env },
-    stdio: ["ignore", "ignore", "inherit"],
-  });
-  closers.push(() => child.kill());
-  const base = `http://127.0.0.1:${port}`;
-  let ok = false;
-  for (let i = 0; i < 200 && !ok; i++) {
-    await new Promise((r) => setTimeout(r, 200));
-    ok = await fetch(base + "/api/info").then((r) => r.status > 0, () => false);
+    const child = spawn(process.execPath, ["server/index.js", "--no-open"], {
+      cwd: ROOT,
+      env: { ...process.env, LEMONSEES_PORT: String(port), LEMONSEES_HOST: "127.0.0.1", SHOK_CONFIG_DIR: fs.mkdtempSync(path.join(os.tmpdir(), "ls-tor-cfg-")), NODE_TEST_CONTEXT: undefined, ...env },
+      stdio: ["ignore", "pipe", "inherit"],
+    });
+    closers.push(() => child.kill());
+    const started = await new Promise((res) => {
+      let out = "";
+      child.stdout.on("data", (b) => { out += b; if (out.includes(`:${port}`)) res(true); });
+      child.once("exit", () => res(false));
+    });
+    if (started) return { base: `http://127.0.0.1:${port}`, child };
   }
-  assert.ok(ok, "engine started");
-  return { base, child };
+  throw new Error("engine did not start on a free port in 5 attempts");
 }
 
 test("engine fingerprint: no X-Powered-By, version only after sign-in, generic 404 and error bodies", async () => {
