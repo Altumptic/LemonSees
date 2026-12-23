@@ -8,7 +8,7 @@ import dgram from "node:dgram";
 import net from "node:net";
 import os from "node:os";
 import { Agent, fetch as ufetch } from "undici";
-import { netFetch, getNetConfig, proxyEnabled, outboundViaProxy, connectOutbound } from "./netproxy.js";
+import { netFetch, proxyEnabled, outboundViaProxy, connectOutbound } from "./netproxy.js";
 
 const SEV_RANK = { info: 0, low: 1, medium: 2, high: 3, critical: 4 };
 
@@ -424,8 +424,3 @@ export async function wazuhPull(c, { pageSize = WZ_PAGE, maxAgents = WZ_MAX_AGEN
   }
   return result;
 }
-
-export const netSummary = () => {
-  const n = getNetConfig();
-  return { proxy: proxyEnabled() ? `${n.proxy.type}://${n.proxy.host}:${n.proxy.port}` : "direct", killSwitch: n.killSwitch };
-};

@@ -183,16 +183,6 @@ function useRuleCountLoader() {
   }, [connected, demo]);
 }
 
-/** Індекс форми множини для uk/pl: 0 — «1 сервер», 1 — «2 сервери», 2 — «5 серверів». */
-export function pluralIdx(n: number): 0 | 1 | 2 {
-  const a = Math.abs(Math.trunc(n));
-  const m10 = a % 10;
-  const m100 = a % 100;
-  if (m10 === 1 && m100 !== 11) return 0;
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 1;
-  return 2;
-}
-
 /** «2,1 тис.» / «840» — коротко для лічильника в меню. */
 export function fmtRateShort(perMinute: number): string {
   return compactNumber(perMinute, 1000);

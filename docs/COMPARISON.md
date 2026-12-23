@@ -98,7 +98,7 @@ documented Tor setting: SSH and outbound HTTP go through the proxy and the kill 
 | | Result |
 |---|---|
 | Logins the server saw while Glinko scanned it | 1 from the proxy's address, **0 from the engine's own address** |
-| Posture scan through the proxy | worked (16 findings; it ran after the file changes of §1.2, so one more than in §1.3) |
+| Posture scan through the proxy | worked (16 findings; it ran after the file changes of §1.2) |
 | Proxy stopped, scan requested | refused: "proxy does not answer — kill switch blocks the direct connection" |
 | Connections from the engine's own address after the proxy stopped (including reconnects for 8 seconds) | **0** |
 

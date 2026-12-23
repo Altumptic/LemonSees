@@ -158,7 +158,6 @@ export const publicIntegration = (i) => ({
   ...i,
   config: Object.fromEntries(Object.entries(i.config || {}).map(([k, v]) => [k, SECRET_KEYS.includes(k) ? (v ? "••••••" : "") : v])),
 });
-export const isSecretKey = (k) => SECRET_KEYS.includes(k);
 
 export const loadRules = () => readJson(RULES_FILE, { rules: [] }).rules || [];
 export const saveRules = (rules) => writeJson(RULES_FILE, { rules });
