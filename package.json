@@ -198,7 +198,7 @@
     "electron-builder": "^26.18.0",
     "tailwindcss": "^4.2.1",
     "topojson-client": "^3.1.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "world-atlas": "^2.0.2"
   },
