@@ -19,7 +19,7 @@ vault.initVault(tmp);
 const netp = await import("../server/netproxy.js");
 const { dispatch } = await import("../server/integrations.js");
 
-const DIRECT = { proxy: { type: "none", host: "", port: 0, user: "", pass: "" }, applySsh: true, applyOutbound: true, killSwitch: true, remoteDns: true, isolateStreams: true };
+const DIRECT = { proxy: { type: "none", host: "", port: 0, user: "", pass: "" }, applySsh: true, applyOutbound: true, killSwitch: true, requireProxy: false, isolateStreams: true };
 const reset = () => netp.setNetConfig(DIRECT);
 after(reset);
 
@@ -342,6 +342,59 @@ test("inventory: only the audited files open sockets or use fetch", () => {
   assert.ok(!/http\.request\(\s*\{\s*host:(?![\s"]*127\.0\.0\.1)/.test(db));
 });
 
+/* ---------------- «Лише через проксі» і зависання ---------------- */
+
+test("only through a proxy: without a proxy nothing goes direct (SSH, HTTP, syslog TCP and UDP, self-signed integrations)", async () => {
+  const t = await target();
+  netp.setNetConfig({ ...DIRECT, requireProxy: true });
+  await assert.rejects(netp.sshSocket({ host: "127.0.0.1", port: t.port }), /Пряме зʼєднання заборонено/);
+  await assert.rejects(netp.netFetch(`http://127.0.0.1:${t.port}/`), /Пряме зʼєднання заборонено/);
+  await assert.rejects(netp.connectOutbound("127.0.0.1", t.port), /Пряме зʼєднання заборонено/);
+  const event = { id: "e1", kind: "test", title: "t", text: "x", host: "h", severity: "critical", at: Date.now() };
+  const udp = dgram.createSocket("udp4");
+  let datagrams = 0;
+  udp.on("message", () => datagrams++);
+  await new Promise((r) => udp.bind(0, "127.0.0.1", r));
+  closers.push(() => udp.close());
+  const all = [
+    { type: "syslog", config: { host: "127.0.0.1", port: udp.address().port, protocol: "udp" } },
+    { type: "elastic", config: { url: `http://127.0.0.1:${t.port}`, index: "x", insecure: true } },
+  ].map((i, n) => ({ id: String(n), name: i.type, enabled: true, minSeverity: "info", events: [], ...i }));
+  const results = [];
+  await dispatch(all, event, { force: true, onStatus: (id, st) => results.push(st) });
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(results.length, 2);
+  assert.ok(results.every((r) => r.ok === false), JSON.stringify(results));
+  assert.equal(t.hits + datagrams, 0);
+  reset();
+});
+
+test("only through a proxy: a dead proxy blocks SSH even with the kill switch off", async () => {
+  const port = await deadPort();
+  via(port, { killSwitch: false, requireProxy: true });
+  await assert.rejects(netp.sshSocket({ host: "127.0.0.1", port: 22 }));
+  via(port, { killSwitch: true, applySsh: false, requireProxy: true });
+  await assert.rejects(netp.sshSocket({ host: "127.0.0.1", port: 22 }), /Пряме зʼєднання заборонено/);
+  reset();
+});
+
+test("before the network settings are read nothing connects", () => {
+  const code = 'const n = await import("./server/netproxy.js"); for (const f of [() => n.sshSocket({ host: "127.0.0.1", port: 9 }), () => n.netFetch("http://127.0.0.1:9/"), () => n.connectOutbound("127.0.0.1", 9)]) console.log(await f().then(() => "open", (e) => e.message));';
+  const r = spawnSync(process.execPath, ["--input-type=module", "-e", code], { cwd: ROOT, encoding: "utf8" });
+  assert.equal(r.stdout.match(/маршрут ще не завантажено/g)?.length, 3, r.stdout + r.stderr);
+});
+
+test("a proxy that closes the connection halfway gives an error, not an endless wait", async () => {
+  const srv = net.createServer((c) => c.once("data", () => c.end()));
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  closers.push(() => srv.close());
+  for (const type of ["socks5", "http"]) {
+    const p = { type, host: "127.0.0.1", port: srv.address().port };
+    const late = new Promise((r) => setTimeout(r, 3000, "still waiting").unref());
+    assert.match(await Promise.race([netp.dial("srv.invalid", 22, p, 1000).catch((e) => e.message), late]), /Проксі закрив зʼєднання/, type);
+  }
+});
+
 /* ---------------- Сідінг із середовища ---------------- */
 
 test("LEMONSEES_SOCKS5 parsing: host:port, brackets for IPv6, optional scheme; garbage fails closed", () => {
@@ -357,9 +410,9 @@ test("LEMONSEES_SOCKS5 parsing: host:port, brackets for IPv6, optional scheme; g
 
 test("env-locked network: the proxy, kill switch and routing flags cannot be weakened at runtime", () => {
   const p = netp.parseEnvProxy({ LEMONSEES_SOCKS5: "tor:9050" });
-  const locked = netp.lockNetwork({ ...DIRECT, applySsh: false, applyOutbound: false, killSwitch: false, remoteDns: false, hardenedCrypto: false }, p);
+  const locked = netp.lockNetwork({ ...DIRECT, applySsh: false, applyOutbound: false, killSwitch: false, requireProxy: false, hardenedCrypto: false }, p);
   assert.equal(locked.proxy.host, "tor");
-  assert.deepEqual([locked.applySsh, locked.applyOutbound, locked.killSwitch, locked.remoteDns], [true, true, true, true]);
+  assert.deepEqual([locked.applySsh, locked.applyOutbound, locked.killSwitch, locked.requireProxy], [true, true, true, true]);
   assert.equal(locked.hardenedCrypto, false, "unrelated settings stay the analyst's choice");
   assert.equal(locked.lockedByEnv, true);
   assert.equal(netp.lockNetwork({ ...DIRECT }, null).lockedByEnv, undefined);
@@ -458,4 +511,39 @@ test("engine: a malformed LEMONSEES_SOCKS5 stops the engine instead of running u
   const r = spawnSync(process.execPath, ["server/index.js", "--no-open"], { cwd: ROOT, env: { ...process.env, LEMONSEES_PORT: "0", SHOK_CONFIG_DIR: fs.mkdtempSync(path.join(os.tmpdir(), "ls-tor-bad-")), LEMONSEES_SOCKS5: "not a proxy", NODE_TEST_CONTEXT: undefined }, encoding: "utf8", timeout: 20000 });
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /LEMONSEES_SOCKS5/);
+});
+
+/** Двигун із одним збереженим сервером; повертає кількість прямих підключень до нього. */
+async function directHits({ network, env = {}, damage }) {
+  let hits = 0;
+  const srv = net.createServer((c) => (hits++, c.destroy()));
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  closers.push(() => srv.close());
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ls-tor-boot-"));
+  fs.writeFileSync(path.join(dir, "network.json"), JSON.stringify(network));
+  damage?.(dir);
+  fs.writeFileSync(path.join(dir, "hosts.json"), JSON.stringify({ hosts: [{ id: "h_1", name: "a", host: "127.0.0.1", port: srv.address().port, user: "u", authType: "password", password: "x", interval: 5 }] }));
+  const { base } = await startEngine({ SHOK_CONFIG_DIR: dir, ...env });
+  // чекаємо, доки двигун справді спробує підключитися: інакше нуль нічого не доводить
+  let host;
+  for (let i = 0; i < 50 && !["error", "offline"].includes(host?.status); i++) {
+    await new Promise((r) => setTimeout(r, 100));
+    host = (await (await fetch(base + "/api/state")).json()).hosts?.[0];
+  }
+  assert.ok(["error", "offline"].includes(host?.status), JSON.stringify(host));
+  return { hits, network: await (await fetch(base + "/api/network")).json() };
+}
+const DEAD = { ...DIRECT, proxy: { type: "socks5", host: "127.0.0.1", port: 1, user: "", pass: "" } };
+
+test("engine start: with a saved proxy or GLINKO_SOCKS5 not even the first connection goes direct", async () => {
+  const [saved, env, plain] = await Promise.all([directHits({ network: DEAD }), directHits({ network: DIRECT, env: { LEMONSEES_SOCKS5: "127.0.0.1:1" } }), directHits({ network: DIRECT })]);
+  assert.equal(saved.hits, 0, "saved proxy");
+  assert.equal(env.hits, 0, "proxy from the environment");
+  assert.ok(plain.hits > 0, "control: without a proxy the server is reached, so the zeros above mean something");
+});
+
+test("engine start: damaged network settings block direct connections instead of forgetting the proxy", async () => {
+  const r = await directHits({ network: DEAD, damage: (dir) => fs.writeFileSync(path.join(dir, "network.json"), "{ not json") });
+  assert.equal(r.hits, 0);
+  assert.equal(r.network.requireProxy, true);
 });

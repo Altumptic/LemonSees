@@ -4,8 +4,8 @@
 
 ## Route Glinko through Tor (outbound)
 
-*Settings → Privacy → Network*: proxy type SOCKS5, host `127.0.0.1`, port `9050` (Tor daemon) or `9150` (Tor Browser).
-Leave the kill switch **on** (default). Then:
+*Settings → Security & network*: proxy type SOCKS5, host `127.0.0.1`, port `9050` (Tor daemon) or `9150` (Tor Browser).
+Leave the kill switch **on** (default) and turn **Only through a proxy** on, best before you add the first server. Then:
 
 - SSH to your servers, the update check, geo-IP, uptime monitors, HTTP integrations and TCP/TLS syslog all go through the proxy.
 - Hostnames are sent to the proxy as names (SOCKS5 address type 3), so this machine does not resolve your servers' names.
@@ -25,7 +25,7 @@ destination port: one host, one circuit.
 ### Seeding from the environment (Docker, headless)
 
 `GLINKO_SOCKS5=host:port` (optional `socks5://` or `socks5h://` prefix, IPv6 as `[::1]:9050`) sets the proxy at start and
-turns the kill switch, "SSH through proxy" and "outbound through proxy" on. These fields are then locked: `PUT /api/network`
+turns the kill switch, "Only through a proxy", "SSH through proxy" and "outbound through proxy" on. These fields are then locked: `PUT /api/network`
 keeps them, the UI shows them as managed by the environment, and a malformed value stops the engine at start instead of
 running unprotected. The start is written to the audit log (`network.env`).
 
@@ -81,6 +81,9 @@ outside the audited files, so a new path cannot be added silently.
 | Path | Verdict | Test |
 |---|---|---|
 | SSH to a host (`ssh.js` → `sshSocket`) | Through the proxy; name sent as SOCKS5 domain; no clearnet fallback with the kill switch on. With the kill switch **off** a failing proxy falls back to direct: that is the explicit opt-out | `SOCKS5: a hostname reaches the proxy…`, `proxy down: SSH socket is refused…` |
+| First connection after a start | **Leak found and fixed in 3.9.0-rc.5:** hosts were started before the proxy settings were read, so each start opened one direct connection per host. Now nothing connects before the settings are read | `engine start: … not even the first connection goes direct` |
+| No proxy set yet, or a proxy that covers only one host | Direct by design, unless *Only through a proxy* is on. An uptime monitor uses the global proxy, not the one of a single host | `only through a proxy: …` |
+| Damaged network settings | **Fixed in 3.9.0-rc.5:** *Only through a proxy* turns itself on | `engine start: damaged network settings…` |
 | SSH per-host proxy | Same dialer and kill switch | `proxy down: SSH socket is refused…` |
 | SSH through a bastion | The bastion connection itself uses the first two rows; the final hop is opened by the bastion (it resolves the name, not this machine). Not separately tested | covered by the rows above only |
 | Update check (`updates.js`) | `netFetch`; only on a button press; proxy failure is an error | `proxy down: outbound HTTP never reaches…` |

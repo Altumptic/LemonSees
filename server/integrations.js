@@ -8,7 +8,7 @@ import dgram from "node:dgram";
 import net from "node:net";
 import os from "node:os";
 import { Agent, fetch as ufetch } from "undici";
-import { netFetch, getNetConfig, proxyEnabled, outboundViaProxy, connectOutbound } from "./netproxy.js";
+import { netFetch, assertDirectAllowed, getNetConfig, proxyEnabled, outboundViaProxy, connectOutbound } from "./netproxy.js";
 
 const SEV_RANK = { info: 0, low: 1, medium: 2, high: 3, critical: 4 };
 
@@ -122,6 +122,7 @@ async function http(url, init, insecure, opts = {}) {
   const o = { ...init, signal: AbortSignal.timeout(opts.timeout || 15000), ...(opts.noRedirect ? { redirect: "manual" } : {}) };
   try {
     // Самопідписані сертифікати (типово для Wazuh/Elastic у LAN) — лише якщо явно дозволено і без проксі
+    if (insecure && !proxyEnabled()) assertDirectAllowed();
     const r = insecure && !proxyEnabled() ? await ufetch(url, { ...o, dispatcher: insecureAgent }) : await netFetch(url, o);
     if (opts.noRedirect && r.status >= 300 && r.status < 400) {
       r.body?.cancel().catch(() => {});
@@ -189,6 +190,7 @@ const SENDERS = {
     if (protocol === "udp") {
       // UDP не проходить через SOCKS5/HTTP-проксі й Tor: з активним проксі він був би прямим витоком (і локальним DNS-запитом)
       if (outboundViaProxy()) return Promise.reject(new Error("UDP syslog не можна провести через проксі/Tor: обери TCP або TLS"));
+      assertDirectAllowed();
       return new Promise((resolve, reject) => {
         const s = dgram.createSocket(net.isIPv6(c.host) ? "udp6" : "udp4");
         s.send(Buffer.from(msg), port, c.host, (err) => (s.close(), err ? reject(err) : resolve()));

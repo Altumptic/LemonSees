@@ -338,8 +338,6 @@ setSshHooks({
   },
 });
 
-for (const h of hosts) startHost(h);
-
 /** Створити інцидент із дедуплікацією за правилом (поки попередній не закрито). */
 function addIncident(input) {
   if (input.rule && incidents.some((i) => i.rule === input.rule && i.hostId === (input.hostId ?? "") && i.status !== "closed")) return null;
@@ -468,6 +466,9 @@ ext = mountExtensions(app, {
   storage: () => ({ events: storageEvents(), auditFailures: auditFailures() }),
   monitorCount: () => monitors.length,
 });
+
+// Лише тепер, коли mountExtensions прочитав проксі й kill switch: раніше перше підключення кожного запуску йшло напряму
+for (const h of hosts) startHost(h);
 
 
 app.get("/api/state", (req, res) => res.json(snapshot()));

@@ -16,7 +16,7 @@ let network: NetworkConfig = {
   applySsh: true,
   applyOutbound: true,
   killSwitch: true,
-  remoteDns: true,
+  requireProxy: true,
   isolateStreams: true,
   hardenedCrypto: true,
   strictHostKeys: true,

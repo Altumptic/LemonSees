@@ -89,7 +89,10 @@ export class HostConnection {
       opts.sock = await jump.forwardOut(c.host, c.port || 22);
     } else {
       const sock = await sshSocket(c);
-      if (sock) opts.sock = sock;
+      if (sock) {
+        opts.sock = sock;
+        opts.readyTimeout = 45000; // рукостискання SSH через Tor повільніше
+      }
     }
     if (c.authType === "password") {
       opts.password = c.password || "";

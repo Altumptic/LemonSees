@@ -221,7 +221,7 @@ Production setup (reverse proxy with TLS, backups, upgrade and rollback, systemd
 
 1. Start Tor (or your VPN, or `ssh -D 1080 bastion`).
 2. *System → Security & network* → **Tor** preset (SOCKS5 `127.0.0.1:9050`) → **Apply route**.
-3. Keep **Kill switch** and **DNS via proxy** on, press **Which IP do servers see?** — it should show the exit IP.
+3. Keep **Kill switch** on and turn on **Only through a proxy**, so that nothing goes direct even by mistake. Press **Which IP do servers see?** — it should show the exit IP.
 
 Per-host routes (own proxy or **bastion**) are in the host form under *Route & privacy*. This hides your IP from servers
 and services; it is not a guarantee of anonymity — see the [threat model](docs/security/THREAT-MODEL.md).

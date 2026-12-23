@@ -5,9 +5,30 @@
 Pre-release: it becomes 3.9.0 after at least 7 days in public if no problem is found. The stable version is 3.7.0, which still has
 the old name LemonSees.
 
-Found by using Glinko on three real servers and attacking them ([docs/VALIDATION.md](docs/VALIDATION.md)).
+### Security
+- **Your IP address leaked at every start, even with Tor or a proxy and the kill switch on.** The first connection to each server
+  was opened before the proxy settings were read, so it went direct. Every later connection used the proxy. Confirmed in 3.7.0
+  and in 3.9.0-rc.4; the strict Docker setup (`docker-compose.tor-strict.yml`) has no direct route, so nothing could leak there. **If you
+  rely on hiding your address, update, and assume that your servers' logs contain it** once for every start. Tests now start the
+  real engine and count direct connections: there are none.
+- If the network settings file was damaged, Glinko could fall back to an older copy without the proxy and connect directly. It now
+  blocks direct connections until you decide.
+
+### Added
+- **Only through a proxy** (*Security & network*): nothing goes direct, even before a proxy is set. Turn it on before you add the
+  first server. With `GLINKO_SOCKS5` it is always on.
+- [A guide to the first hour](docs/GUIDE.md), with pictures from a real run.
+- `npm run lab up | attack | down`: three test servers in Docker that you can attack safely.
+
+### Changed
+- Connections through a proxy may take up to a minute, because a new Tor circuit can be slow.
+- The switch "DNS via proxy" is gone. It did nothing: names always go to the proxy when one is set, and they still do.
 
 ### Fixed
+
+Most of these were found by using Glinko on three real servers and attacking them ([docs/VALIDATION.md](docs/VALIDATION.md)).
+
+- **A server could stay "connecting" until a restart** when the proxy closed the connection halfway. It now fails and tries again.
 - **The whole window went white after the first real attack** when geo-IP was off, which is the default. In 3.9.0-rc.4 this affects
   the Overview page. A page that fails now shows a message, and the rest of the program keeps working.
 - **File integrity incidents named files that had not changed.** Files that never existed on the server were listed too, and that also
@@ -19,10 +40,6 @@ Found by using Glinko on three real servers and attacking them ([docs/VALIDATION
 - Mean time to acknowledge no longer counts entries that the engine writes itself; without a human reaction it is "—".
 - Numbers use one format, that of the interface language. Labels of the hardening chart are no longer cut off.
 - **The commands to verify a release** name the right repository for 3.9.0-rc.4 and later. With the old name they fail.
-
-### Added
-- [A guide to the first hour](docs/GUIDE.md), with pictures from a real run.
-- `npm run lab up | attack | down`: three test servers in Docker that you can attack safely.
 
 ## v3.9.0-rc.4 — 2026-12-22 (release candidate)
 

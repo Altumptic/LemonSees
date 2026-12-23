@@ -96,8 +96,12 @@ files are encrypted and the key is destroyed, what remains is unreadable without
 * **Remote DNS:** with SOCKS5 the hostname is sent to the proxy; the analyst's machine does not resolve server names.
 * **Kill switch (default on):** when a proxy is configured and unreachable, SSH and outbound HTTP **fail**; there is no
   direct fallback. Covered by tests in `test/security.test.js`.
+* **Only through a proxy (off by default):** no direct connection at all, also when no proxy is set or the kill switch is off.
+  Always on with `GLINKO_SOCKS5`. It also turns itself on when the network settings file was damaged.
+* **At start** nothing connects before the network settings are read (`assertDirectAllowed` in `server/netproxy.js`). Up to
+  3.9.0-rc.4 the first connection of every start went direct.
 * **Host keys:** pinned on first connect; a changed key blocks the connection until an operator resets it.
-* **Limits:** the kill switch only applies when a proxy is configured. Glinko does not route traffic of other apps and
+* **Limits:** the kill switch only applies when a proxy is configured; use *Only through a proxy* to close that gap. Glinko does not route traffic of other apps and
   is not a VPN. Tor is supported (`TOR-CAPABLE`), not enabled by default.
 
 ## 5. Web & desktop hardening (Strata: P4 Fail closed)

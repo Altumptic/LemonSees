@@ -531,7 +531,7 @@ export type NetworkConfig = {
   applySsh: boolean;
   applyOutbound: boolean;
   killSwitch: boolean;
-  remoteDns: boolean;
+  requireProxy: boolean;
   isolateStreams?: boolean;
   lockedByEnv?: boolean;
   hardenedCrypto: boolean;

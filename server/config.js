@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
 import { ENGINES } from "./engines.js";
 import { initVault, seal, open, sealBlob, openBlob, isSealedBlob, needsReseal } from "./vault.js";
-import { readStore, writeStore, writeAtomic, noteStorage } from "./store.js";
+import { readStore, writeStore, writeAtomic, noteStorage, storageEvents } from "./store.js";
 import { cleanFimPaths } from "./fim.js";
 import { cleanHealth, HEALTH_DEFAULTS } from "./health.js";
 import { ALERT_LANGS, setAlertLang } from "./alertlang.js";
@@ -115,14 +115,17 @@ const NET_DEFAULTS = {
   applySsh: true,
   applyOutbound: true,
   killSwitch: true,
-  remoteDns: true,
+  requireProxy: false,
   isolateStreams: true,
   hardenedCrypto: true,
   strictHostKeys: true,
 };
 export function loadNetwork() {
   const d = readJson(NETWORK_FILE, {});
-  return { ...NET_DEFAULTS, ...d, proxy: openProxy({ ...NET_DEFAULTS.proxy, ...(d.proxy || {}) }) };
+  const n = { ...NET_DEFAULTS, ...d, proxy: openProxy({ ...NET_DEFAULTS.proxy, ...(d.proxy || {}) }) };
+  // Файл був пошкоджений або зник: попередня копія чи типові значення могли б не мати проксі. Тому напряму не йде нічого, доки аналітик не вирішить.
+  if (storageEvents().some((e) => e.file === path.basename(NETWORK_FILE) && ["recovered", "locked"].includes(e.kind))) return saveNetwork({ ...n, requireProxy: true }, n);
+  return n;
 }
 export function saveNetwork(input, existing) {
   const n = {
@@ -130,7 +133,7 @@ export function saveNetwork(input, existing) {
     applySsh: input.applySsh !== false,
     applyOutbound: input.applyOutbound !== false,
     killSwitch: input.killSwitch !== false,
-    remoteDns: input.remoteDns !== false,
+    requireProxy: input.requireProxy === true,
     isolateStreams: input.isolateStreams !== false,
     hardenedCrypto: input.hardenedCrypto !== false,
     strictHostKeys: input.strictHostKeys !== false,
