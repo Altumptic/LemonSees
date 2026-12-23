@@ -152,6 +152,10 @@ test("expected fingerprint: accepted from ssh-keygen output, refused when malfor
   assert.equal(normalizeFingerprint(""), "");
   assert.throws(() => normalizeFingerprint("SHA256:short"));
   assert.throws(() => normalizeFingerprint("MD5:aa:bb"));
+  assert.equal(normalizeFingerprint(ED_FP + "="), ED_FP, "base64 padding is accepted");
+  const t0 = Date.now();
+  assert.throws(() => normalizeFingerprint("SHA256:" + "=".repeat(100000) + "x"));
+  assert.ok(Date.now() - t0 < 200, "long input is refused before any parsing");
 });
 
 test("a host saved with an expected fingerprint is pinned before the first connection; reset clears it", () => {
