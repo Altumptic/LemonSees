@@ -7,9 +7,10 @@ release announcement: 3.9.0 is still a release candidate.
 
 - **Stable:** 3.7.0 (18 Dec 2026), Linux hosts only. **Release candidate:** 3.9.0-rc.4 (22 Dec 2026): Windows, macOS,
   FreeBSD and OpenBSD hosts, new interface, new name. Beta, `AUDIT:NONE`. Source: [CHANGELOG.md](../../CHANGELOG.md).
-- **Next (merged to `main`, not released):** host key check against `known_hosts`, expected fingerprint field, an incident for
-  every host key change, seven more Linux checks (31 in total), comparison lab, guide. Source: `CHANGELOG.md`, section
-  *Unreleased*.
+- **Next candidate 3.9.0-rc.5 (prepared in pull requests #92 to #95, not merged or released yet):** the desktop app no longer
+  contacts Google on start (a spell-check dictionary download that went around the proxy), host key check against
+  `known_hosts`, expected fingerprint field, an incident for every host key change, seven more Linux checks (31 in total),
+  comparison lab, guide. Source: `CHANGELOG.md`, section *v3.9.0-rc.5*. Stable 3.9.0: not before 7 days after rc.5 is public.
 - Validation: two real hosts by hand (Kali Linux, Windows 11) and CI on Windows Server, macOS, FreeBSD, OpenBSD, Ubuntu and
   eight more distributions in containers with real failed logins. Not yet a production fleet. Source:
   [VALIDATION.md](../VALIDATION.md). The product page says "one real host"; the repository says two.

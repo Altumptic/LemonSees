@@ -1,6 +1,6 @@
 {
   "name": "lemonsees",
-  "version": "3.9.0-rc.4",
+  "version": "3.9.0-rc.5",
   "description": "Glinko by Altumptic — agentless SOC platform over SSH: SIEM, EDR, FIM, NDR, MITRE ATT&CK, SOAR, GRC, Wazuh/Datadog integrations, optional agents, proxy/Tor routing with kill switch and encrypted secrets. Web app or portable desktop app for Windows and Linux.",
   "author": {
     "name": "Altumptic",
@@ -87,7 +87,17 @@
       "grantFileProtocolExtraPrivileges": false,
       "resetAdHocDarwinSignature": true
     },
-    "electronLanguages": ["en", "en-US", "uk", "pl", "de", "fr", "ru", "zh-CN", "zh_CN"],
+    "electronLanguages": [
+      "en",
+      "en-US",
+      "uk",
+      "pl",
+      "de",
+      "fr",
+      "ru",
+      "zh-CN",
+      "zh_CN"
+    ],
     "toolsets": {
       "appimage": "1.0.3"
     },

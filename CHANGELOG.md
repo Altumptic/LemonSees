@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## v3.9.0-rc.5 — 2026-12-23 (release candidate)
+
+Pre-release: it becomes 3.9.0 after at least 7 days in public if no problem is found ([RELEASE.md](docs/RELEASE.md)). The stable
+version is 3.7.0. This candidate fixes a privacy leak in the desktop builds (below), so anyone testing rc.4 on the desktop
+should move to it.
 
 ### Added
 - **Comparison lab** (`bench/compare/lab.mjs`, results in [docs/COMPARISON.md](docs/COMPARISON.md)): one Ubuntu 24.04 server
