@@ -82,7 +82,7 @@ function famOf(cfg) {
 export function declarativeOnly(v) {
   if (v && typeof v === "object") {
     for (const k of Object.keys(v)) {
-      if (["$where", "$function", "$accumulator"].includes(k)) throw new Error("Оператор " + k + " заборонено");
+      if (["$where", "$function", "$accumulator"].includes(k)) throw new Error(`Оператор ${k} заборонено`);
       declarativeOnly(v[k]);
     }
   }

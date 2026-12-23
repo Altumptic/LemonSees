@@ -79,8 +79,8 @@ export default function ServerTable({
                 <td className={tdCls}>
                   <HostStatusLabel id={status.id} label={t(status.label)} />
                   {status.id === "offline" && h.error && (
-                    <div className="mt-0.5 max-w-[150px] truncate text-[12px] text-muted-foreground" title={h.error}>
-                      {h.error}
+                    <div className="mt-0.5 max-w-[150px] truncate text-[12px] text-muted-foreground" title={t(h.error)}>
+                      {t(h.error)}
                     </div>
                   )}
                   {alerts.length > 0 && status.id !== "offline" && (

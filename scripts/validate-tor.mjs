@@ -52,8 +52,9 @@ for (const t of ["iptables", "ip6tables"]) {
 const refused = () =>
   ["iptables", "ip6tables"].flatMap((t) => sudo(t, "-L", "OUTPUT", "-v", "-n", "-x").split("\n")).filter((l) => /REJECT/.test(l) && /owner GID match/.test(l)).reduce((a, l) => a + Number(l.trim().split(/\s+/)[0]), 0);
 const zero = () => ["iptables", "ip6tables"].forEach((t) => sudo(t, "-Z", "OUTPUT"));
-/** node у групі, за якою стежить фаєрвол */
-const inGroup = (args, options) => spawn("sudo", ["--preserve-env", "setpriv", `--reuid=${process.getuid()}`, `--regid=${GROUP}`, "--init-groups", process.execPath, ...args], options);
+/** node у групі, за якою стежить фаєрвол; змінні передаються явно, бо sudo-rs не підтримує --preserve-env */
+const inGroup = (args, { env = {}, ...options }) =>
+  spawn("sudo", ["setpriv", `--reuid=${process.getuid()}`, `--regid=${GROUP}`, "--init-groups", "env", ...Object.entries({ HOME: process.env.HOME, PATH: process.env.PATH, ...env }).map(([k, v]) => `${k}=${v}`), process.execPath, ...args], options);
 
 // The control: without it a zero below would prove nothing
 await new Promise((r) => inGroup(["-e", 'const n=require("net");n.connect(443,"1.1.1.1").on("error",()=>{});require("dns").resolve("example.com",()=>{});setTimeout(()=>process.exit(),2000)'], { stdio: "inherit" }).on("exit", r));
@@ -72,7 +73,7 @@ check("Tor is connected to its network", !!booted);
 
 let engine;
 function start() {
-  engine = inGroup(["server/index.js", "--no-open"], { env: { ...process.env, SHOK_CONFIG_DIR: dir, GLINKO_PORT: String(PORT), SHOK_NO_OPEN: "1" }, stdio: ["ignore", "inherit", "inherit"] });
+  engine = inGroup(["server/index.js", "--no-open"], { env: { SHOK_CONFIG_DIR: dir, GLINKO_PORT: String(PORT), SHOK_NO_OPEN: "1" }, stdio: ["ignore", "inherit", "inherit"] });
 }
 async function stop() {
   const gone = new Promise((r) => engine.on("exit", r));

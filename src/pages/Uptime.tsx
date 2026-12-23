@@ -189,7 +189,7 @@ function MonitorDrawer({ id, monitor, onClose }: { id: string; monitor?: Monitor
           <div key={i} className="mono flex items-center justify-between gap-2 text-[12.5px]">
             <span className="flex items-center gap-2">
               <span className="h-1.5 w-1.5 rounded-full" style={{ background: c.ok ? "var(--success)" : "var(--danger)" }} />
-              {c.ok ? `HTTP ${c.status}` : c.error || `HTTP ${c.status}`}
+              {c.ok ? `HTTP ${c.status}` : (c.error && t(c.error)) || `HTTP ${c.status}`}
             </span>
             <span className="text-muted-foreground">{c.ms} ms · {fmtWhen(c.at)}</span>
           </div>

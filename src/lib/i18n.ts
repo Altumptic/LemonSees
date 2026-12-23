@@ -1,6 +1,7 @@
 // Легка i18n: ключ — український рядок, словники — переклади.
 // Якщо перекладу немає, показується український оригінал.
 import { useSettings, type Lang, settingsStore } from "./settings";
+import { engineText } from "./engineText";
 
 const EN: Record<string, string> = {
   "Новий ключ або права акаунта": "New key or account rights",
@@ -9379,12 +9380,13 @@ const FR: Record<string, string> = {
 const DICTS: Partial<Record<Lang, Record<string, string>>> = { en: EN, ru: RU, pl: PL, de: DE, fr: FR, zh: ZH };
 
 // Одна стабільна функція перекладу на мову — без нових замикань на кожен рендер
+const CYRILLIC = /[а-яіїєґ]/i;
 const T_CACHE = new Map<Lang, (s: string) => string>();
-function translator(lang: Lang) {
+function translator(lang: Lang): (s: string) => string {
   let t = T_CACHE.get(lang);
   if (!t) {
     const d = DICTS[lang];
-    t = lang === "uk" ? (s: string) => s : (s: string) => d?.[s] ?? EN[s] ?? s;
+    t = lang === "uk" ? (s: string) => s : (s: string) => d?.[s] ?? EN[s] ?? (CYRILLIC.test(s) ? engineText(s, lang, translator(lang)) : null) ?? s;
     T_CACHE.set(lang, t);
   }
   return t;

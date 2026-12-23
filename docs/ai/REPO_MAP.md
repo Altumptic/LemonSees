@@ -6,14 +6,11 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 |---|---|
 | `.github/workflows/ci.yml` | A newer push to the same pull request makes the older run useless; runs on main are never cancelled. |
 | `.github/workflows/codeql.yml` |  |
-| `.github/workflows/datadog-synthetics.yml` | This workflow will trigger Datadog Synthetic tests within your Datadog organisation |
 | `.github/workflows/installers.yml` | Installs every desktop build on a clean machine, starts it, restarts it and removes it (scripts/smoke-desktop.mjs). |
 | `.github/workflows/packages.yml` | The Homebrew cask, the AUR package and the Scoop manifest in this repository really install and start the published release; |
 | `.github/workflows/release.yml` | Тег v* → портативні збірки Windows/Linux + веб-архів, а також докази автентичності (Altumptic PSB §3): |
 | `.github/workflows/tor.yml` | The real engine through the real Tor network, with a firewall that counts every packet that tries to go past Tor |
 | `AGENTS.md` | AGENTS.md — Glinko (read this first, then stop exploring) |
-| `CHANGELOG.md` | Changelog |
-| `CHANGELOG.md` | Changelog |
 | `CHANGELOG.md` | Changelog |
 | `CLAUDE.md` |  |
 | `CONTRIBUTING.md` | Contributing to Glinko |
@@ -42,7 +39,6 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `docs/COMPARISON.md` | Glinko compared with Lynis, AIDE, fail2ban, Wazuh and OpenSCAP |
 | `docs/DEVELOPMENT.md` | Development |
 | `docs/FIRST-SERVER.md` | Monitor your first Linux server |
-| `docs/GUIDE.md` | Your first hour with Glinko |
 | `docs/GUIDE.md` | Your first hour with Glinko |
 | `docs/INSTALL.md` | Install Glinko |
 | `docs/OPEN-ITEMS.md` | Open items: what a person has to do |
@@ -126,8 +122,6 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `server/hygieneextra.js` | SSH-гігієна: те, чого не видно з глобальних налаштувань — перевизначення з блоків `Match` для окремих акаунтів, центри сертифікації, |
 | `server/index.js` | Glinko by Altumptic — двигун SOC-платформи. |
 | `server/integrations.js` | Інтеграції Glinko — повністю опційні: без них продукт працює автономно. |
-| `server/integrations.js` | Інтеграції Glinko — повністю опційні: без них продукт працює автономно. |
-| `server/integrations.js` | Інтеграції Glinko — повністю опційні: без них продукт працює автономно. |
 | `server/lemonsees.js` | `lemonsees <команда>`: стан, хости, інциденти, правила, перевірка журналу аудиту. Уся логіка — у cli.js. |
 | `server/logs.js` | Журнали хоста: перегляд хвоста (сторінка «Події») і рядки для власних правил виявлення. Лише читання. |
 | `server/netops.js` | NDR та утиліти аналітика: активні зʼєднання, мережеві інструменти (dig/whois/ping/…), |
@@ -171,8 +165,6 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/components/incidents/logic.js` | Чиста логіка сторінки «Інциденти»: строк реакції, вкладки, висновок-підзаголовок, пояснення простими словами, |
 | `src/components/incidents/shared.tsx` | Спільне для частин сторінки «Інциденти»: підписи станів, строк реакції (з перекладом), форма імені аналітика. |
 | `src/components/kit.tsx` | ============================================================================ |
-| `src/components/kit.tsx` | ============================================================================ |
-| `src/components/kit.tsx` | ============================================================================ |
 | `src/components/overview/EventsChart.tsx` | Великий графік «Події безпеки» по годинах: три шари (дії в системі, підозрілі входи, інциденти), позначка піку, підказка при наведенні й з к |
 | `src/components/overview/LiveFeed.tsx` | «Події наживо»: останні записи з усіх серверів із кольоровою смужкою важливості, сервером і часом. |
 | `src/components/overview/MetricRow.tsx` | П'ять показників угорі «Огляду»: число, зміна проти попереднього періоду, міні-графік і пояснення людською мовою. |
@@ -198,6 +190,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/lib/cspNonce.ts` | Одноразовий nonce для <style>, який створює бібліотека термінала (xterm). CSP сторінки не має 'unsafe-inline' для стилів: |
 | `src/lib/demo.ts` | Демо-режим: повністю локальний «двигун» з правдоподібними даними. |
 | `src/lib/demoExt.ts` | Демо-дані для модулів 3.1: мережа/приватність, інтеграції, Wazuh, правила, агенти. |
+| `src/lib/engineText.ts` | Повідомлення двигуна, яких немає серед рядків інтерфейсу (i18n.ts): помилки SSH, проксі, файлів та інтеграцій. |
 | `src/lib/engines.ts` | Клієнтський реєстр рушіїв БД (дзеркало server/engines.js). |
 | `src/lib/health.ts` | Назва активної тривоги про стан хоста: "disk:/data" → «Диск /data». |
 | `src/lib/hostStatus.d.ts` | Ключ i18n (українською). |
@@ -205,8 +198,6 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/lib/i18n.ts` | Легка i18n: ключ — український рядок, словники — переклади. |
 | `src/lib/intent.ts` | Наміри через хеш: #/infra/hosts?new — сторінка відкриває форму створення. |
 | `src/lib/lang.ts` | Мова першого запуску: перша з мов браузера, яку Glinko має; інакше англійська. Далі діє вибір користувача в налаштуваннях. |
-| `src/lib/numfmt.ts` | Числа з одиницями мовою інтерфейсу (інваріант 8): «1,2 млн» / «1.2M» / «1,2 Mio.» без вбудованих українських слів. |
-| `src/lib/numfmt.ts` | Числа з одиницями мовою інтерфейсу (інваріант 8): «1,2 млн» / «1.2M» / «1,2 Mio.» без вбудованих українських слів. |
 | `src/lib/numfmt.ts` | Числа з одиницями мовою інтерфейсу (інваріант 8): «1,2 млн» / «1.2M» / «1,2 Mio.» без вбудованих українських слів. |
 | `src/lib/overviewCore.d.ts` |  |
 | `src/lib/overviewCore.js` | Огляд безпеки: чиста логіка (без DOM і React), щоб її можна було перевірити в Node (test/overview.test.js). |
@@ -269,6 +260,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/core.test.js` | Тести Rust-ядра (WASM) та його інтеграції. Якщо .wasm не зібрано (npm run build:core) — тести ядра пропускаються, |
 | `test/csp.test.js` | CSP (PSB §5.1): жодного 'unsafe-inline' ні для скриптів, ні для стилів; nonce для стилів випадковий на кожну відповідь. |
 | `test/deploy.test.js` | Web deployment: invariants of the Dockerfile, docker-compose.yml, the release workflow and docs/deploy/WEB.md, |
+| `test/engine-text.test.js` | Кожне повідомлення про помилку, яке двигун пише українською, інтерфейс уміє показати мовою користувача. |
 | `test/env.test.js` | GLINKO_* — основні змінні середовища, LEMONSEES_* — старі імена (працюють і далі); GLINKO_* має пріоритет. |
 | `test/erase.test.js` | «Стерти всі дані» (CRA Annex I 2(m), GDPR ст. 17) і видалення старих закритих інцидентів (GDPR ст. 5(1)(e)). |
 | `test/hardening-checks.test.js` | Нові перевірки Linux (SSH-алгоритми, журнал, hostbased, LoginGraceTime, PermitUserEnvironment, права файлів, сервіси без шифрування). |

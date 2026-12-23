@@ -52,7 +52,8 @@ export async function runPsJson(conn, script, opts = {}) {
   const r = await runPsText(conn, script, opts);
   const from = r.text.indexOf("{");
   const to = r.text.lastIndexOf("}");
-  if (from < 0 || to < from) throw new Error(`Windows-хост не повернув даних${r.stderr ? `: ${r.stderr.trim().slice(0, 200)}` : ""}`);
+  const why = (r.stderr || "").trim().slice(0, 200);
+  if (from < 0 || to < from) throw new Error(why ? `Windows-хост не повернув даних: ${why}` : "Windows-хост не повернув даних");
   try {
     return JSON.parse(r.text.slice(from, to + 1));
   } catch {

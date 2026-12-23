@@ -108,7 +108,7 @@ export default function StatusPage() {
                   </span>
                 </span>
                 <span className="mono shrink-0 text-[12.5px] text-muted-foreground">
-                  {e.ok ? `HTTP ${e.status} · ${e.ms}ms` : e.error || `HTTP ${e.status}`} · {fmtWhen(e.at)}
+                  {e.ok ? `HTTP ${e.status} · ${e.ms}ms` : (e.error && t(e.error)) || `HTTP ${e.status}`} · {fmtWhen(e.at)}
                 </span>
               </li>
             ))}

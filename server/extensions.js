@@ -83,7 +83,7 @@ function sanitizeRule(r, existing) {
     }
   } else {
     const t = core.rules("", [{ id: "check", pattern: rule.pattern, threshold: 1, window_min: rule.windowMin }]);
-    if (t?.error) throw new Error("Шаблон не підтримується рушієм (лінійні регулярні вирази): " + String(t.error.message).split("\n").pop());
+    if (t?.error) throw new Error(`Шаблон не підтримується рушієм (лінійні регулярні вирази): ${String(t.error.message).split("\n").pop()}`);
   }
   if (rule.source === "file" && !rule.path.startsWith("/")) throw new Error("Вкажи абсолютний шлях до файлу журналу");
   if (rule.source === "eventlog" && rule.path && !EVENTLOG_RE.test(rule.path)) throw new Error("Некоректна назва журналу");

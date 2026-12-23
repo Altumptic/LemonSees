@@ -56,6 +56,8 @@ the old name LemonSees.
 ### Changed
 - Connections through a proxy may take up to a minute, because a new Tor circuit can be slow.
 - The switch "DNS via proxy" is gone. It did nothing: names always go to the proxy when one is set, and they still do.
+- Backups and audit exports are named `glinko-…`; old backup files still open.
+- A manual Datadog workflow that Glinko never needed is gone from the repository.
 - The last places that still said LemonSees under the new name: three German interface texts, the file name of exported
   host reports (`Glinko-report-…html`), the command-line help (`glinko`, `glinko-check`; the old command names still work)
   and the demo update link.
@@ -72,6 +74,8 @@ Most of these were found by using Glinko on three real servers and attacking the
 - A file in a folder that the account may not open (such as `/root/.ssh/authorized_keys`) was shown as missing. It is now unknown.
 - The interface starts in the language of the browser or system, or in English. Before, everyone started in Ukrainian, and the
   engine wrote incidents in Ukrainian even when the interface was in another language.
+- **Error messages of the engine came out in Ukrainian in every language**, for example why a server is offline or why the proxy
+  refused. They are now translated (English, Polish, German, French), and a test fails when a new message has no translation.
 - MITRE ATT&CK: a suspicious sign-in is now T1110 (Brute Force), a new SSH key T1098 (Account Manipulation).
 - Mean time to acknowledge no longer counts entries that the engine writes itself; without a human reaction it is "—".
 - Numbers use one format, that of the interface language. Labels of the hardening chart are no longer cut off.

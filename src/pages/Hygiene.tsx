@@ -238,7 +238,7 @@ export default function HygienePage() {
                         ))}
                       </td>
                       {h.error ? (
-                        <td colSpan={6} className="px-3 py-2.5 text-[13px] text-muted-foreground">{t("Хост не було перевірено")}: {h.error}</td>
+                        <td colSpan={6} className="px-3 py-2.5 text-[13px] text-muted-foreground">{t("Хост не було перевірено")}: {t(h.error)}</td>
                       ) : (
                         <>
                           {["permitrootlogin", "passwordauthentication", "permitemptypasswords", "maxauthtries", "x11forwarding"].map((k) => (
