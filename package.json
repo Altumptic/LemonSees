@@ -207,7 +207,9 @@
     "tar": "^8.0.5",
     "app-builder-lib": {
       "minimatch": "^11.0.10"
-    }
+    },
+    "semver@^7": "^7.8.6",
+    "plist": "^5.2.2"
   },
   "engines": {
     "node": ">=22.12"

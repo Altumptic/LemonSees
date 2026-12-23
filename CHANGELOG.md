@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+### Security
+- **Host keys are checked against your own `known_hosts` on the first connection.** Until now the first key a server showed
+  was trusted and pinned (trust on first use). Glinko now reads the analyst's `~/.ssh/known_hosts`, `known_hosts2` and
+  `/etc/ssh/ssh_known_hosts` (plain and hashed entries, `[host]:port`, wildcards and `!` exceptions, as OpenSSH reads them;
+  the files are never written). A matching entry pins the key with the source `known_hosts`; a different key of the same type
+  blocks the connection in strict mode and names the file and line; a key marked `@revoked` is refused in every mode. With no
+  entry, behaviour is as before and the audit log records the pin as `tofu`. Code: `server/hostkeys.js`; tests:
+  `test/hostkeys.test.js` (vectors from `ssh-keygen` 9.6 and a real SSH handshake).
+- **Expected fingerprint when adding a host.** *Route and privacy* has an optional field for the `SHA256:` fingerprint from
+  `ssh-keygen -lf` on the server; it is pinned before the first connection. A malformed value is refused.
+- **A changed host key is never accepted silently.** With *Strict host keys* turned off, a changed key used to be let through
+  without a trace. It is still let through (that is what the setting means), but it is now written to the audit log and opens a
+  critical incident; a blocked change opens a high one. Repeated reconnects record one event per new key.
+- Manual pinning and resetting of a host key are written to the audit log.
+- **Build tools:** `npm audit` reported 8 advisories in packages used only to build the installers (`plist` in
+  `electron-builder`, `semver` 7). Overrides move them to `plist` 5.2.2 and `semver` 7.8.6; `npm audit` now reports none. The
+  installed program was not affected (`npm audit --omit=dev` was already clean).
+
 ## v3.9.0-rc.4 — 2026-12-22 (release candidate)
 
 Pre-release: it becomes 3.9.0 after at least 7 days in public if no problem is found. The stable version is 3.7.0.

@@ -66,7 +66,7 @@ WebSockets: `/ws/state` pushes host state to the UI (payload limit 64 KiB); `/ws
 
 1. **Connection** (`ssh.js`): one long-lived SSH connection per host, reused for every command, with back-off on failure.
    It can go through a SOCKS5/Tor/HTTP proxy or a bastion. With the **kill switch** on and a proxy configured but down,
-   connections fail instead of going out directly. Host keys are pinned on first use; a changed key blocks the host.
+   connections fail instead of going out directly. Host keys are checked against the analyst's `known_hosts` (or an expected fingerprint) on first contact and then pinned; a changed key blocks the host in strict mode and opens an incident in either mode.
 2. **Platform** (`platform.js`): the first command finds out which system answers. Unix hosts get POSIX `sh` scripts;
    Windows hosts get PowerShell 5.1 through a short constant command line, with the script sent over standard input, so
    no value ever becomes part of a command line. An unknown system is an error, never silently treated as Linux.

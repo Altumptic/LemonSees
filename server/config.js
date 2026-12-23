@@ -1,4 +1,5 @@
 // Дані й налаштування Glinko у каталозі конфігурації: усі файли зашифровані й записуються атомарно (server/store.js).
+import { normalizeFingerprint } from "./hostkeys.js";
 import { cleanList as cleanAllowList } from "./allowlist.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -75,7 +76,8 @@ export function sanitizeHost(input, existing = null) {
     interval: Math.max(2, Math.min(120, parseInt(input.interval, 10) || 5)),
     jumpHostId: String(input.jumpHostId ?? "").trim(),
     proxy: sanitizeProxy(input.proxy, existing?.proxy),
-    hostKey: input.resetHostKey ? "" : existing?.hostKey ?? "",
+    // Очікуваний відбиток, який аналітик ввів сам, має перевагу; скидання стирає закріплення (наступне підключення: known_hosts або TOFU)
+    hostKey: normalizeFingerprint(input.expectedHostKey) || (input.resetHostKey ? "" : existing?.hostKey ?? ""),
     tags: Array.isArray(input.tags) ? input.tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 12) : existing?.tags ?? [],
     // Власні пороги сповіщень хоста; порожнє поле — діє загальне налаштування
     health: cleanHealth(input.health === undefined ? existing?.health : input.health, { partial: true }),
