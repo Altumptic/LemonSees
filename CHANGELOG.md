@@ -42,6 +42,11 @@
   without a trace. It is still let through (that is what the setting means), but it is now written to the audit log and opens a
   critical incident; a blocked change opens a high one. Repeated reconnects record one event per new key.
 - Manual pinning and resetting of a host key are written to the audit log.
+- **The desktop app no longer contacts Google on start.** A Chromium net log of the installed 3.9.0-rc.4 `.deb` showed one
+  request to `redirector.gvt1.com` for a spell-check dictionary, made by Electron although every window has spell checking
+  off. It went around the proxy and the kill switch and told Google the computer's address. The shell now clears the
+  spell-checker languages before the first window opens; the same net log then shows no request outside `127.0.0.1`.
+  Affects the desktop builds only (Windows, Linux; the macOS checker is the system's own); the web mode never did this.
 - **Build tools:** `npm audit` reported 8 advisories in packages used only to build the installers (`plist` in
   `electron-builder`, `semver` 7). Overrides move them to `plist` 5.2.2 and `semver` 7.8.6; `npm audit` now reports none. The
   installed program was not affected (`npm audit --omit=dev` was already clean).
