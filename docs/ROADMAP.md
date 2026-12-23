@@ -23,7 +23,7 @@ Principles: agentless first, local-first, no telemetry, calm UI, privacy by defa
 
 ## Shipped (v3.2 to v3.8)
 
-- **Windows, macOS and BSD hosts** (v3.8, release candidate), host health alerts, 90 days of metric history, all data files encrypted and written atomically, full backup.
+- **Windows, macOS and BSD hosts** (v3.8, first stable in v3.9), host health alerts, 90 days of metric history, all data files encrypted and written atomically, full backup.
 - **Strata 1.1** self-assessment, headless check, Docker Compose with a Tor onion-service sidecar (v3.8).
 - **Standards and regulations** (v3.7): CRA, GDPR, NIS2, ISO/IEC 27001 and WCAG pages with evidence and gaps ([compliance/](compliance/README.md)); erase all data; manual update check; retention for closed incidents; support e-mail.
 - **Altumptic brand design and accessibility** (v3.7): brand palette and typefaces; no WCAG 2.2 A/AA violation found by axe-core on 36 pages in both themes; Polish translation complete.
@@ -45,7 +45,12 @@ Principles: agentless first, local-first, no telemetry, calm UI, privacy by defa
 - **CI:** Rust formatting, clippy, tests, wasm build and `cargo audit`; Node tests; CodeQL; a drift check for the
   generated repository map.
 
-## Shipped in v3.9 (release candidate)
+## Shipped in v3.9
+
+- **Operator anonymity:** no connection before the proxy settings are read, *Only through a proxy*, and a check through the real Tor
+  network in CI that counts every packet around it ([security/TOR.md](security/TOR.md)).
+- **Host keys** checked against the analyst's `known_hosts`; an incident for every change.
+- **31 Linux posture checks** (24 before) and a [comparison lab](COMPARISON.md) with Lynis, AIDE and fail2ban.
 
 - **SSH hygiene follow-ups:** expected keys from a file; `Match` per account; custom `AuthorizedKeysFile`, `AuthorizedKeysCommand`
   and certificate authorities; changes between scans ([details](features/ssh-hygiene.md)).

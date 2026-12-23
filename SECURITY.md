@@ -47,11 +47,9 @@ Built to Strata 1.1 (the Altumptic Product Security Baseline), class **PSB-B**, 
 
 | Version | Supported |
 |---|---|
-| 3.9.0-rc.5 (pre-release) | ✅ fixes go into the next candidate |
-| 3.9.0-rc.3 (pre-release) | ❌ superseded by 3.9.0-rc.5: pre-releases get no backports |
-| 3.8.0-rc.3 (pre-release) — stable not before 2026-12-26 | ✅ fixes go into the next candidate |
-| 3.7.x — stable from 2026-12-18 | ✅ latest stable: all fixes |
-| 3.6.0-rc.1 (pre-release) | ❌ superseded by 3.7.0-rc.1: pre-releases get no backports |
+| 3.9.x — stable from 2026-12-23 | ✅ latest stable: all fixes |
+| 3.8.0 and 3.9.0 release candidates | ❌ superseded by 3.9.0: pre-releases get no backports |
+| 3.7.x | ⚠️ security and data-loss fixes until 2027-03-23 (90 days after 3.9.0). It has the address leak fixed in 3.9.0: update if you use Tor or a proxy |
 | 3.4.x | ⚠️ security and data-loss fixes until 2027-03-18 (90 days after 3.7.0) |
 | < 3.4 | ❌ please upgrade |
 

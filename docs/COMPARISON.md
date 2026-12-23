@@ -95,7 +95,7 @@ login updates. Package numbers come from installing each tool into a clean `ubun
 A second engine was started with `GLINKO_SOCKS5` pointing at a SOCKS5 server (Dante) on the lab network, which is the
 documented Tor setting: SSH and outbound HTTP go through the proxy and the kill switch is locked on. The server was added
 after the engine started. A restart with servers already saved did leak in 3.9.0-rc.4 and earlier: the first connection to each
-server went direct. That is fixed in 3.9.0-rc.5, and `test/tor-privacy.test.js` starts the real engine to check it.
+server went direct. That is fixed in 3.9.0, and `test/tor-privacy.test.js` starts the real engine to check it.
 
 | | Result |
 |---|---|

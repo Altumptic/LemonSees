@@ -51,7 +51,7 @@ A label links to what proves it. If a proof stops working, the label is removed.
 | Semantic Versioning, `-rc.N`; one version across tag, files, `--version`, About, README | `test/version.test.js`; the build fails if they differ | Met for `--version` and package; package-lock, CHANGELOG and the tag are checked by `scripts/check-version.mjs` in CI |
 | Pre-releases never marked Latest | `release.yml` (`--prerelease --latest=false`) | Met |
 | Signed tag, nothing uploaded by hand | CI builds from the tag; tag signing depends on the maintainer's key | Partly: commits and tags are not yet all signed |
-| Stable gates: RC public 14 / 7 / 1 day, no open Critical/High, data formats frozen and migration-tested | [RELEASE.md](../RELEASE.md) | Process written; applied to 3.7.0 (nine days public before it became stable). 3.8.0 changes data files, with a tested migration from 3.7 (`test/reliability.test.js`), and needs its own 7 days |
+| Stable gates: RC public 14 / 7 / 1 day, no open Critical/High, data formats frozen and migration-tested | [RELEASE.md](../RELEASE.md) | Process written; applied to 3.7.0 (nine days public before it became stable). 3.8.0 changes data files, with a tested migration from 3.7 (`test/reliability.test.js`), and was never released as stable. **Exception for 3.9.0:** stable on 2026-12-23, one day after rc.4 instead of 7, decided by the owner, because the stable 3.7.0 leaks the operator's address and a security fix has no soak time ([SECURITY.md](../../SECURITY.md#if-a-vulnerability-is-being-exploited)) |
 | Nothing published is changed or deleted | policy in RELEASE.md | Met |
 
 ## Support windows

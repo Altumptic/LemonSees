@@ -81,9 +81,9 @@ outside the audited files, so a new path cannot be added silently.
 | Path | Verdict | Test |
 |---|---|---|
 | SSH to a host (`ssh.js` → `sshSocket`) | Through the proxy; name sent as SOCKS5 domain; no clearnet fallback with the kill switch on. With the kill switch **off** a failing proxy falls back to direct: that is the explicit opt-out | `SOCKS5: a hostname reaches the proxy…`, `proxy down: SSH socket is refused…` |
-| First connection after a start | **Leak found and fixed in 3.9.0-rc.5:** hosts were started before the proxy settings were read, so each start opened one direct connection per host. Now nothing connects before the settings are read | `engine start: … not even the first connection goes direct` |
+| First connection after a start | **Leak found and fixed in 3.9.0:** hosts were started before the proxy settings were read, so each start opened one direct connection per host. Now nothing connects before the settings are read | `engine start: … not even the first connection goes direct` |
 | No proxy set yet, or a proxy that covers only one host | Direct by design, unless *Only through a proxy* is on. An uptime monitor uses the global proxy, not the one of a single host | `only through a proxy: …` |
-| Damaged network settings | **Fixed in 3.9.0-rc.5:** *Only through a proxy* turns itself on | `engine start: damaged network settings…` |
+| Damaged network settings | **Fixed in 3.9.0:** *Only through a proxy* turns itself on | `engine start: damaged network settings…` |
 | SSH per-host proxy | Same dialer and kill switch | `proxy down: SSH socket is refused…` |
 | SSH through a bastion | The bastion connection itself uses the first two rows; the final hop is opened by the bastion (it resolves the name, not this machine). Not separately tested | covered by the rows above only |
 | Update check (`updates.js`) | `netFetch`; only on a button press; proxy failure is an error | `proxy down: outbound HTTP never reaches…` |
@@ -98,7 +98,7 @@ outside the audited files, so a new path cannot be added silently.
 | DB adapters (`db.js`) | Listen on `127.0.0.1` and reach the database through an SSH tunnel; the only HTTP request goes to `127.0.0.1` | inventory test |
 | Agents (`agent.js`) | Pull mode runs over SSH. Push mode is the monitored host calling the engine: inbound, not an engine connection (the host must be able to reach the engine; with Tor that means the onion address, which the host cannot resolve without Tor) | n/a |
 | Headless check (`cli.js`) | Talks to the local engine only | inventory test |
-| Electron shell | Loads `127.0.0.1` only. A link the analyst clicks opens in the system browser, outside Glinko and outside its proxy | n/a |
+| Electron shell | Loads `127.0.0.1` only. **Leak found and fixed in 3.9.0:** Electron asked Google for a spell-check dictionary at start (`test/electron-privacy.test.js`). A link the analyst clicks opens in the system browser, outside Glinko and outside its proxy | n/a |
 | "SSH/outbound through proxy" switched off | Direct by design when the analyst turns it off. With `GLINKO_SOCKS5` these switches are locked on | `env-locked network…`, `engine: GLINKO_SOCKS5 seeds Tor routing…` |
 | Proxy host name itself | If the proxy is configured by name (for example `tor`), this machine resolves that one name. It is the proxy's address, not a target | n/a |
 | DNS for targets | Never resolved here while a proxy is active: there is no `dns.lookup` in the engine; names go to the proxy | `SOCKS5: a hostname reaches the proxy…` (`.invalid` names would fail locally) |

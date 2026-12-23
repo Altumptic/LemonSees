@@ -39,8 +39,9 @@ server; no data is sent to Altumptic.
 > testers ([what was validated](docs/VALIDATION.md), [help us test](docs/TESTING.md)). There is **no independent security audit yet**
 > (`AUDIT:NONE`), and the Windows and macOS builds are not code-signed by a certificate authority.
 
-> **Which version to download.** Glinko, as shown here, is the newest **3.9.0 pre-release** (`-rc`). The latest *stable* release,
-> 3.7.0, is the older LemonSees with the previous name and interface. 3.9.0 becomes stable after at least seven days in public.
+> **Which version to download.** The latest [stable release](https://github.com/Altumptic/Glinko/releases/latest). If you have 3.7.0
+> (it still has the old name LemonSees) or a 3.9.0 candidate, please update: they [show your IP address to your servers](CHANGELOG.md)
+> at every start, even with Tor or a proxy.
 
 ## Who it is for
 

@@ -1,9 +1,23 @@
 # Changelog
 
-## v3.9.0-rc.5 — 2026-12-23 (release candidate)
+## v3.9.0 — 2026-12-23 (stable)
 
-Pre-release: it becomes 3.9.0 after at least 7 days in public if no problem is found. The stable version is 3.7.0, which still has
-the old name LemonSees.
+**LemonSees is now Glinko.** This is the first stable version with the new name. It installs over 3.7.0 and keeps your servers,
+settings and history. **If you use 3.7.0 with Tor or a proxy, update now**: see *Security* below.
+
+This version did not wait the usual 7 days after a release candidate (3.9.0-rc.4 was public for one day). The reason is the address
+leak below: 3.7.0 has it, and a security fix has no waiting time.
+
+### New since 3.7.0
+- **Windows, macOS, FreeBSD and OpenBSD servers**, not only Linux.
+- **A new interface** on every page, in English, Ukrainian, Polish, German and French.
+- **Alerts about server health** and 90 days of metric history.
+- **All data files are encrypted** and written so that a crash cannot damage them; full backup and restore.
+- **Rules as files** (YAML, a subset of Sigma) with three ready sets, and the `glinko` command line.
+- **SSH hygiene**: changes between scans, certificate authorities, `Match` rules, expected keys from a file.
+- **ntfy and Matrix** notifications, a complete Wazuh reader, a separate Tor circuit for each server.
+
+The sections below list what changed since 3.9.0-rc.4; the entries of the earlier candidates follow.
 
 ### Security
 - **Your IP address leaked at every start, even with Tor or a proxy and the kill switch on.** The first connection to each server
