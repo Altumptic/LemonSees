@@ -73,15 +73,29 @@ test("TLS: GLINKO_TLS=self works like LEMONSEES_TLS=self", async () => {
 
 const freePort = () => new Promise((res) => { const s = net.createServer().listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => res(p)); }); });
 
-async function withEngine(extraEnv, fn) {
+// Other test files start engines of their own on ports picked the same way, so a picked port
+// can be taken again before this engine binds it; it then dies and the other engine answers.
+// So an engine counts as started only once it prints its own address; if it exits first, the
+// port was taken and it is started again on a new one.
+async function withEngine(makeEnv, fn) {
   const base = { ...process.env, SHOK_CONFIG_DIR: fs.mkdtempSync(path.join(os.tmpdir(), "ls-env-cfg-")), SHOK_NO_OPEN: "1", NODE_TEST_CONTEXT: undefined };
   for (const k of Object.keys(base)) if (/^(GLINKO|LEMONSEES)_/.test(k)) delete base[k];
-  const child = spawn(process.execPath, ["server/index.js", "--no-open"], { cwd: ROOT, env: { ...base, ...extraEnv }, stdio: "ignore" });
-  try {
-    await fn(child);
-  } finally {
-    child.kill();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const port = await freePort();
+    const child = spawn(process.execPath, ["server/index.js", "--no-open"], { cwd: ROOT, env: { ...base, ...makeEnv(port) }, stdio: ["ignore", "pipe", "ignore"] });
+    const started = await new Promise((res) => {
+      let out = "";
+      child.stdout.on("data", (b) => { out += b; if (out.includes(`:${port}`)) res(true); });
+      child.once("exit", () => res(false));
+    });
+    if (!started) continue;
+    try {
+      return await fn(port);
+    } finally {
+      child.kill();
+    }
   }
+  throw new Error("engine did not start on a free port in 5 attempts");
 }
 async function waitUp(port) {
   for (let i = 0; i < 200; i++) {
@@ -95,8 +109,7 @@ const login = (port, token) => fetch(`http://127.0.0.1:${port}/api/auth/login`, 
 
 for (const prefix of ["GLINKO", "LEMONSEES"]) {
   test(`engine honours ${prefix}_PORT, ${prefix}_HOST and ${prefix}_TOKEN`, async () => {
-    const port = await freePort();
-    await withEngine({ [`${prefix}_PORT`]: String(port), [`${prefix}_HOST`]: "127.0.0.1", [`${prefix}_TOKEN`]: "tok-" + prefix }, async () => {
+    await withEngine((port) => ({ [`${prefix}_PORT`]: String(port), [`${prefix}_HOST`]: "127.0.0.1", [`${prefix}_TOKEN`]: "tok-" + prefix }), async (port) => {
       assert.ok(await waitUp(port), "engine started on the configured port");
       assert.equal((await fetch(`http://127.0.0.1:${port}/api/info`).then((r) => r.json())).auth, true);
       assert.equal(await login(port, "tok-" + prefix), 200);
@@ -106,9 +119,8 @@ for (const prefix of ["GLINKO", "LEMONSEES"]) {
 }
 
 test("engine: when both are set, GLINKO_PORT and GLINKO_TOKEN win", async () => {
-  const port = await freePort();
   const other = await freePort();
-  await withEngine({ GLINKO_PORT: String(port), LEMONSEES_PORT: String(other), GLINKO_TOKEN: "new-token", LEMONSEES_TOKEN: "old-token" }, async () => {
+  await withEngine((port) => ({ GLINKO_PORT: String(port), LEMONSEES_PORT: String(other), GLINKO_TOKEN: "new-token", LEMONSEES_TOKEN: "old-token" }), async (port) => {
     assert.ok(await waitUp(port));
     assert.equal(await login(port, "new-token"), 200);
     assert.equal(await login(port, "old-token"), 401);
