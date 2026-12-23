@@ -1,7 +1,7 @@
 // Glinko by Altumptic — десктопна SOC-оболонка для Windows і Linux.
 // Двигун (Express + SSH) живе в цьому ж процесі: закрив вікно — все зупинилось.
 // Портативний режим: дані лежать поруч із LemonSees-*-portable.exe / AppImage у теці LemonSees-data.
-import { app, BrowserWindow, Menu, shell, Notification, safeStorage, dialog } from "electron";
+import { app, BrowserWindow, Menu, shell, Notification, safeStorage, dialog, session } from "electron";
 import crypto from "node:crypto";
 import path from "node:path";
 import fs from "node:fs";
@@ -131,6 +131,12 @@ if (!gotLock) {
       return;
     }
     await waitForServer(`http://127.0.0.1:${PORT}/api/state`);
+
+    // Chromium downloads a Hunspell dictionary for the system language from redirector.gvt1.com when the first window
+    // opens, even with spellcheck: false in webPreferences: a request outside the proxy and the kill switch that tells
+    // Google this computer's address. No languages, no download (on macOS the native checker is used and this is a no-op).
+    session.defaultSession.setSpellCheckerEnabled(false);
+    session.defaultSession.setSpellCheckerLanguages([]);
 
     Menu.setApplicationMenu(null);
     win = new BrowserWindow({
