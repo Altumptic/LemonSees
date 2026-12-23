@@ -91,6 +91,13 @@ cnt WW timeout 20 find /etc /usr/local /home /srv /opt -xdev -type f -perm -0002
 cnt WWETC timeout 10 find /etc -xdev -type f -perm -0002
 # Права на файли облікових записів і ключі хоста: лише stat, вміст не читається
 kv FPERM "$(stat -c '%a:%U:%G:%n' /etc/passwd /etc/shadow /etc/group /etc/gshadow /etc/ssh/sshd_config /etc/ssh/ssh_host_*_key 2>/dev/null | tr '\n' ' ')|"
+# Планувальник і sudo: хто може змінити те, що виконує root; ім'я шляху з пробілом пропускається
+kv SCHEDP "$($S stat -c '%a:%U:%G:%n' /etc/crontab /etc/cron.d /etc/cron.hourly /etc/cron.daily /etc/cron.weekly /etc/cron.monthly /etc/cron.d/* /etc/sudoers /etc/sudoers.d 2>/dev/null | head -n 60 | tr '\n' ' ')|"
+if [ -d /etc/pam.d ]; then
+  if cat /etc/pam.d/common-password /etc/pam.d/system-auth /etc/pam.d/password-auth 2>/dev/null | grep -qE '^[^#]*pam_(pwquality|passwdqc|cracklib)\.so'; then kv PAMQ yes
+  elif cat /etc/pam.d/common-password /etc/pam.d/system-auth /etc/pam.d/password-auth 2>/dev/null | grep -q pam_unix; then kv PAMQ no; fi
+fi
+[ -r /proc/mounts ] && kv MNT "$(awk '$2=="/tmp" || $2=="/var/tmp" || $2=="/dev/shm" {printf "%s:%s ", $2, $4}' /proc/mounts)|"
 svc BANNER fail2ban crowdsec sshguard
 svc AUDITD auditd
 svc TIMESVC systemd-timesyncd chronyd chrony ntpd ntp ntpsec openntpd
@@ -102,7 +109,7 @@ if command -v systemctl >/dev/null 2>&1 && systemctl list-units >/dev/null 2>&1;
   kv AUTOUPD "$A"
 fi
 if command -v getenforce >/dev/null 2>&1; then kv MAC "selinux $(getenforce)"; elif [ -r /sys/module/apparmor/parameters/enabled ]; then kv MAC "apparmor $(cat /sys/module/apparmor/parameters/enabled)"; else kv MAC "none -"; fi
-kv SYSCTL "$(for k in kernel/randomize_va_space net/ipv4/tcp_syncookies net/ipv4/conf/all/accept_redirects net/ipv4/conf/all/accept_source_route kernel/dmesg_restrict fs/protected_symlinks; do printf '%s=%s ' "$k" "$(cat /proc/sys/$k 2>/dev/null)"; done)"
+kv SYSCTL "$(for k in kernel/randomize_va_space net/ipv4/tcp_syncookies net/ipv4/conf/all/accept_redirects net/ipv4/conf/all/accept_source_route kernel/dmesg_restrict kernel/kptr_restrict kernel/yama/ptrace_scope fs/protected_symlinks fs/suid_dumpable; do printf '%s=%s ' "$k" "$(cat /proc/sys/$k 2>/dev/null)"; done)"
 if o=$(docker ps --format '{{.Names}} {{.Ports}}' 2>/dev/null); then kv PUBDB "$(printf '%s\n' "$o" | grep -E '(0\.0\.0\.0|\[::\]):[0-9-]+->(5432|3306|6379|27017|9200|5984|8123|9042|1433|11211)/' | awk '{printf "%s ", $1}')|"; fi
 ${SSHD}
 echo "@@PORTS@@"
@@ -293,6 +300,17 @@ export function filePerms(v) {
   return out.length ? out : null;
 }
 
+/** `/tmp:rw,nosuid /dev/shm:rw|` → [{ path, opts }]; якщо каталог змонтовано двічі, діє останнє. */
+export function tmpMounts(v) {
+  if (v === undefined) return null;
+  const last = new Map();
+  for (const t of v.replace(/\|$/, "").trim().split(/\s+/).filter(Boolean)) {
+    const i = t.indexOf(":");
+    if (i > 0) last.set(t.slice(0, i), t.slice(i + 1).split(","));
+  }
+  return [...last].map(([path, opts]) => ({ path, opts }));
+}
+
 function unixFacts(text, os) {
   const s = sections(text);
   if (!s.END) throw new Error("Хост повернув неповний вивід");
@@ -323,6 +341,9 @@ function unixFacts(text, os) {
     ww: int(kv.WW),
     wwEtc: int(kv.WWETC),
     filePerms: filePerms(kv.FPERM),
+    schedPerms: filePerms(kv.SCHEDP),
+    pamQuality: yes(kv.PAMQ, "yes", "no"),
+    tmpMounts: tmpMounts(kv.MNT),
     banner: yes(kv.BANNER, "active", "inactive"),
     auditd: yes(kv.AUDITD, "active", "inactive"),
     timeSync: kv.NTP === "yes" ? true : kv.TIMESVC === "active" ? true : kv.NTP === "no" || kv.TIMESVC === "inactive" ? false : null,

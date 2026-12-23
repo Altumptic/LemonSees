@@ -203,7 +203,7 @@ export function demoExtRequest(method: string, p: string, body: unknown): unknow
   if (p === "/api/backup/export") {
     const b = body as { passphrase?: string };
     if (!b.passphrase || b.passphrase.length < 10) throw new Error("Пароль бекапу — щонайменше 10 символів");
-    return { format: "lemonsees-backup", version: 1, kdf: { name: "scrypt", N: 32768, r: 8, p: 1, salt: "ZGVtby1zYWx0" }, cipher: "aes-256-gcm", iv: "ZGVtby1pdg==", tag: "ZGVtby10YWc=", data: "ZGVtbyBiYWNrdXAgKGVuY3J5cHRlZCBieSB0aGUgcmVhbCBlbmdpbmUp", demo: true };
+    return { format: "lemonsees-backup", version: 1, kdf: { name: "scrypt", N: 131072, r: 8, p: 1, salt: "ZGVtby1zYWx0" }, cipher: "aes-256-gcm", iv: "ZGVtby1pdg==", tag: "ZGVtby10YWc=", data: "ZGVtbyBiYWNrdXAgKGVuY3J5cHRlZCBieSB0aGUgcmVhbCBlbmdpbmUp", demo: true };
   }
   if (p === "/api/backup/import") throw new Error("Імпорт бекапу недоступний у демо-режимі");
   if (p === "/api/integrations" && method === "GET") return { catalog: CATALOG, integrations };

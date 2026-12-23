@@ -85,3 +85,47 @@ test("plaintext services: only on all interfaces, telnet and FTP named, syslog o
 test("sshd -T values keep the order and case rules of parseSshd", () => {
   assert.equal(parseSshd(["LogLevel VERBOSE"], "sshd -T").set.loglevel, "verbose");
 });
+
+/* ---------- cron і sudoers, PAM, монтування, ядро, API Docker ---------- */
+const kvFacts = (kv, ports = "tcp 0.0.0.0:22 sshd") => _test.unixFacts(`@@KV@@\n${kv}\n@@PORTS@@\n${ports}\n@@END@@\n`, "linux");
+const status = (kv, id, ports) => check(kvFacts(kv, ports), id).status;
+
+test("cron and sudoers: stock Ubuntu modes pass; a writable job or a foreign owner fails; nothing read is unknown", () => {
+  const stock = "644:root:root:/etc/crontab 755:root:root:/etc/cron.d 755:root:root:/etc/cron.daily 644:root:root:/etc/cron.d/e2scrub_all 440:root:root:/etc/sudoers 750:root:root:/etc/sudoers.d";
+  assert.equal(status(`SCHEDP ${stock} |`, "sched-perms"), "ok");
+  const c = check(kvFacts(`SCHEDP ${stock} 666:root:root:/etc/cron.d/backup 644:deploy:deploy:/etc/cron.d/app |`), "sched-perms");
+  assert.equal(c.status, "bad");
+  assert.match(c.evidence, /cron\.d\/backup 666.*cron\.d\/app 644 deploy/);
+  assert.equal(status("SCHEDP |", "sched-perms"), "unknown");
+  assert.equal(status("ADMIN no", "sched-perms"), "unknown");
+});
+
+test("PAM password quality: yes, no, and unknown when there is no PAM", () => {
+  assert.equal(status("PAMQ yes", "pam-quality"), "ok");
+  assert.equal(status("PAMQ no", "pam-quality"), "bad");
+  assert.equal(status("ADMIN no", "pam-quality"), "unknown");
+});
+
+test("temporary folders: missing options are named; the last mount over a path is the one that counts", () => {
+  assert.equal(status("MNT /tmp:rw,nosuid,nodev /dev/shm:rw,nosuid,nodev |", "tmp-mounts"), "ok");
+  const c = check(kvFacts("MNT /dev/shm:rw,nosuid,nodev /dev/shm:rw,relatime |"), "tmp-mounts");
+  assert.equal(c.status, "bad");
+  assert.match(c.evidence, /\/dev\/shm without nosuid, nodev/);
+  assert.equal(status("MNT |", "tmp-mounts"), "bad");
+  assert.equal(status("ADMIN no", "tmp-mounts"), "unknown");
+});
+
+test("kernel: each weak value is named; suid_dumpable 2 is allowed; a value that could not be read is not counted", () => {
+  const c = check(kvFacts("SYSCTL kernel/dmesg_restrict=0 kernel/kptr_restrict=1 kernel/yama/ptrace_scope= fs/suid_dumpable=2 "), "kernel-leaks");
+  assert.equal(c.status, "bad");
+  assert.equal(c.evidence, "kernel.dmesg_restrict=0");
+  assert.equal(status("SYSCTL kernel/dmesg_restrict=1 kernel/kptr_restrict=2 kernel/yama/ptrace_scope=1 fs/suid_dumpable=0 ", "kernel-leaks"), "ok");
+  assert.equal(status("SYSCTL kernel/dmesg_restrict= ", "kernel-leaks"), "unknown");
+});
+
+test("Docker API: 2375 on all interfaces is critical, on loopback it is fine", () => {
+  const c = check(kvFacts("ADMIN no", "tcp 0.0.0.0:2375 dockerd"), "docker-api");
+  assert.deepEqual([c.status, c.severity], ["bad", "critical"]);
+  assert.equal(status("ADMIN no", "docker-api", "tcp 127.0.0.1:2375 dockerd"), "ok");
+  assert.equal(status("ADMIN no", "docker-api", "NONE"), "unknown");
+});

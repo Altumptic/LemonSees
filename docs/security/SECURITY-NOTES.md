@@ -43,7 +43,7 @@ Plain language, no marketing. If something here is wrong, please report it — s
 |---|---|---|
 | Secrets at rest | **AES-256-GCM**, 96-bit random IV, 128-bit tag, versioned `enc:v1:` format | `server/vault.js` |
 | Vault key | 256-bit random key; stored by **Electron safeStorage** (DPAPI / Keychain / libsecret) on desktop, derived with **scrypt** (N=2¹⁷, r=8, p=1, random 16-byte salt per installation) from `GLINKO_MASTER_KEY` on servers, or a 0600 key file as fallback | `server/vault.js`, `electron/main.js` |
-| Encrypted backups | **scrypt** (N=2¹⁵, r=8, p=1) → **AES-256-GCM**, versioned format | `server/vault.js` |
+| Encrypted backups | **scrypt** (N=2¹⁷, r=8, p=1; files made before 3.9.0 use N=2¹⁵ and still open) → **AES-256-GCM**, versioned format | `server/vault.js` |
 | Integrity monitoring (FIM) | **SHA-256** of file content + mode/owner | `server/fim.js` |
 | Host-key pinning | **SHA-256** fingerprint; first key checked against `known_hosts` or an expected fingerprint, trust on first use only without either. Hashed `known_hosts` entries are compared with HMAC-SHA1 because that is the OpenSSH file format | `server/ssh.js`, `server/hostkeys.js` |
 | Webhook signatures | **HMAC-SHA256** (`X-LemonSees-Signature`) | `server/integrations.js` |

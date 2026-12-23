@@ -8,7 +8,7 @@ check that 3.9.0 is on the releases page.
 - **Stable once released:** 3.9.0 (check [the latest release](https://github.com/Altumptic/Glinko/releases/latest) first; before it: 3.7.0, Linux hosts only): Windows, macOS,
   FreeBSD and OpenBSD hosts, new interface, new name. Beta, `AUDIT:NONE`. Source: [CHANGELOG.md](../../CHANGELOG.md).
 - **New in 3.9.0 since the last candidate:** no direct connection before the proxy settings are read, *Only through a proxy*,
-  host key check against `known_hosts`, an incident for every host key change, seven more Linux checks (31 in total),
+  host key check against `known_hosts`, an incident for every host key change, twelve more Linux checks (36 in total),
   comparison lab, two guides. Source: `CHANGELOG.md`, section *v3.9.0*.
 - Validation: two real hosts by hand (Kali Linux, Windows 11) and CI on Windows Server, macOS, FreeBSD, OpenBSD, Ubuntu and
   eight more distributions in containers with real failed logins. Not yet a production fleet. Source:
@@ -27,7 +27,7 @@ keys, with nothing installed on the servers and nothing sent to Altumptic.
    opens an incident. Exact counts in the lab: 12, 5 and 6 of 12, 5 and 6.
 3. **File integrity.** SHA-256, size, mode and owner of the critical files of each system plus up to 50 of your own paths;
    new files in `sudoers.d`, cron and systemd directories; every 5 minutes by default. Time-stamp-only changes are not noise.
-4. **Posture.** 31 Linux checks mapped to CIS sections (SSH algorithms, logging, permissions of account files and host
+4. **Posture.** 36 Linux checks mapped to CIS sections (SSH algorithms, logging, permissions of account files and host
    keys, plaintext services, firewall, updates, UID 0, MAC, kernel settings…), plus Windows, macOS and BSD checks. Unknown is
    never shown as passed.
 5. **SSH hygiene.** Effective sshd settings and every key that can log in, with fingerprint and last use, across the fleet.

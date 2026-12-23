@@ -45,6 +45,8 @@ The sections below list what changed since 3.9.0-rc.4; the entries of the earlie
   off. It went around the proxy and the kill switch and told Google the computer's address. The shell now clears the
   spell-checker languages before the first window opens; the same net log then shows no request outside `127.0.0.1`.
   Affects the desktop builds only (Windows, Linux; the macOS checker is the system's own); the web mode never did this.
+- **Backups are harder to guess:** the key of a backup now costs four times more memory to compute (scrypt N=2¹⁷, the same as the vault).
+  Old backups still open here; a backup made by 3.9.0 does not open in 3.7.0. A changed file cannot raise the cost or shorten the check.
 - **Build tools:** `npm audit` reported 8 advisories in packages used only to build the installers (`plist` in
   `electron-builder`, `semver` 7). Overrides move them to `plist` 5.2.2 and `semver` 7.8.6; `npm audit` now reports none. The
   installed program was not affected (`npm audit --omit=dev` was already clean).
@@ -59,8 +61,8 @@ The sections below list what changed since 3.9.0-rc.4; the entries of the earlie
   the cost to the server (packages, CPU time, files left behind). Raw results are in `bench/compare/results/`.
 - [A guide to your first real server](docs/FIRST-SERVER.md): a least-privilege monitoring account, what each level of access can and
   cannot see, and how to pin the server key.
-- **Seven more Linux posture checks**, from the CIS benchmarks for Ubuntu 24.04 and RHEL 9 (31 checks for Linux, was 24). All
-  read-only; the new data is a `stat` of eight fixed files and eight more settings from `sshd -T`:
+- **Twelve more Linux posture checks**, most of them from the CIS benchmarks (36 checks for Linux, was 24). All
+  read-only: more settings from `sshd -T`, and the owner and mode of fixed files, never their contents:
   - **Weak SSH algorithms**: CBC ciphers, 64-bit and MD5/RIPEMD MACs, SHA-1 key exchange (the CIS list). On a stock Ubuntu
     24.04 (OpenSSH 9.6p1) this flags `umac-64` and `umac-64-etm` and nothing else. Unknown when only the config file could be
     read, because the defaults depend on the OpenSSH version.
@@ -70,6 +72,9 @@ The sections below list what changed since 3.9.0-rc.4; the entries of the earlie
     private keys: owner root, no group or world write, shadow files 640 or stricter, host keys 600 (640 with group `ssh_keys`, as
     RHEL ships them).
   - **Unencrypted services** on all interfaces: telnet, FTP, TFTP, rsh, rlogin, rexec.
+  - **Docker API** on port 2375 open to the network (critical: whoever reaches it is root; also on Windows, macOS and BSD).
+  - **Who can change cron jobs and `sudoers`**; **`nosuid`, `nodev`** on `/tmp`, `/var/tmp` and `/dev/shm`; a **password quality**
+    module in PAM; kernel settings that hide internals (`dmesg_restrict`, `kptr_restrict`, `ptrace_scope`, `suid_dumpable`).
   Tests use the real `sshd -T` and `stat` output of Ubuntu 24.04 (`test/hardening-checks.test.js`).
 
 ### Changed

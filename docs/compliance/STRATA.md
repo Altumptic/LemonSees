@@ -66,7 +66,7 @@ major for 6 months. Glinko follows this from 3.7.0: the previous stable minor ge
 | Use | In Glinko | Allowed by Strata |
 |---|---|---|
 | Secrets and all data files at rest | AES-256-GCM | yes |
-| Key derivation | scrypt: vault N=2¹⁷, r=8, p=1 with a random salt per installation; backups N=2¹⁵, r=8, p=1 with a random salt | yes (Argon2id is preferred; **gap**: no Argon2id yet) |
+| Key derivation | scrypt: vault N=2¹⁷, r=8, p=1 with a random salt per installation; backups the same (N=2¹⁵ before 3.9.0; old files still open) | yes (Argon2id is preferred; **gap**: no Argon2id yet) |
 | Hashes | SHA-256 (FIM, host keys), HMAC-SHA256 (webhooks) | yes |
 | Signatures | Sigstore (ECDSA P-256 through cosign, a stated reason: the Sigstore ecosystem) | yes with reason |
 | Transport | TLS ≥ 1.2; the app does not offer SSL/TLS 1.0/1.1 | yes (1.3 where the runtime negotiates it) |

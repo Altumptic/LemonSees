@@ -50,7 +50,7 @@ Principles: agentless first, local-first, no telemetry, calm UI, privacy by defa
 - **Operator anonymity:** no connection before the proxy settings are read, *Only through a proxy*, and a check through the real Tor
   network in CI that counts every packet around it ([security/TOR.md](security/TOR.md)).
 - **Host keys** checked against the analyst's `known_hosts`; an incident for every change.
-- **31 Linux posture checks** (24 before) and a [comparison lab](COMPARISON.md) with Lynis, AIDE and fail2ban.
+- **36 Linux posture checks** (24 before) and a [comparison lab](COMPARISON.md) with Lynis, AIDE and fail2ban.
 
 - **SSH hygiene follow-ups:** expected keys from a file; `Match` per account; custom `AuthorizedKeysFile`, `AuthorizedKeysCommand`
   and certificate authorities; changes between scans ([details](features/ssh-hygiene.md)).

@@ -147,6 +147,10 @@ export const CHECKS = [
     }),
   },
   {
+    id: "docker-api", os: [...UNIX, "windows"], cat: "exposure", severity: "critical", framework: "CIS Docker 2.7", title: "API Docker не відкрито в мережу без шифрування",
+    run: (f) => known(f.ports, (ports) => (ports.some((p) => p.public && p.proto === "tcp" && p.port === 2375) ? bad("tcp/2375 listens on all interfaces: anyone who reaches it is root on this host", "Remove -H tcp://0.0.0.0:2375 from dockerd; use SSH (docker -H ssh://host) or TLS with client certificates") : ok("tcp/2375 is not on all interfaces"))),
+  },
+  {
     id: "pub-db", os: ALL, cat: "exposure", severity: "critical", framework: null, title: "Бази даних не виставлені в мережу",
     run: (f) => {
       const open = (f.ports ?? []).filter((p) => p.public && p.proto === "tcp" && DB_PORTS.has(p.port)).map((p) => `:${p.port}${p.process ? ` (${p.process})` : ""}`);
@@ -160,9 +164,20 @@ export const CHECKS = [
   { id: "uid0", os: UNIX, cat: "accounts", severity: "critical", framework: "CIS 5.4.2", title: "Єдиний обліковий запис з UID 0 (root)", run: (f) => known(f.uid0, (a) => (a.length ? bad(`extra UID 0 accounts: ${LIST(a)}`, "Remove them or change their UID: each one is a hidden root") : ok("only root"))) },
   { id: "passmax", os: LINUX, cat: "accounts", severity: "low", framework: "CIS 5.4.1.1", title: "Макс. вік пароля ≤ 365 днів", run: (f) => known(f.passMax, (n) => (n > 0 && n <= 365 ? ok(`PASS_MAX_DAYS ${n}`) : bad(`PASS_MAX_DAYS ${n}`, "/etc/login.defs: PASS_MAX_DAYS 365"))) },
 
+  { id: "pam-quality", os: LINUX, cat: "accounts", severity: "low", framework: "CIS 5.4.1", title: "Якість нових паролів перевіряється (PAM)", run: (f) => onOff(f.pamQuality, "pam_pwquality or an equivalent is in use", "no password quality module in PAM", "apt install libpam-pwquality, or authselect enable-feature with-pwquality; set minlen = 14 in /etc/security/pwquality.conf") },
+
   { id: "file-perms", os: LINUX, cat: "filesystem", severity: "high", framework: "CIS 6.1, 5.2.1-2", title: "Права на файли облікових записів і ключі SSH-сервера", run: (f) => known(f.filePerms, (files) => {
     const bad_ = files.map(permProblem).filter(Boolean);
     return bad_.length ? bad(LIST(bad_, 6), "chown root and chmod as shown for each file (stat -c '%a %U %G %n' <file> to check)") : ok(`${files.length} files: owner and mode as expected`);
+  }) },
+  { id: "sched-perms", os: LINUX, cat: "filesystem", severity: "high", framework: "CIS 5.1, 5.3", title: "Лише root може змінювати cron і sudoers", run: (f) => known(f.schedPerms, (files) => {
+    const bad_ = files.map(permProblem).filter(Boolean);
+    return bad_.length ? bad(LIST(bad_, 6), "chown root:root <path>; chmod go-w <path>") : ok(`${files.length} files and folders: only root can write`);
+  }) },
+  { id: "tmp-mounts", os: LINUX, cat: "filesystem", severity: "low", framework: "CIS 1.1.2", title: "Тимчасові каталоги змонтовано з nosuid і nodev", run: (f) => known(f.tmpMounts, (m) => {
+    if (!m.length) return bad("/tmp, /var/tmp and /dev/shm are not separate mounts", "Mount /tmp and /dev/shm as tmpfs with nosuid,nodev");
+    const weak = m.map((x) => [x.path, ["nosuid", "nodev"].filter((o) => !x.opts.includes(o))]).filter(([, o]) => o.length);
+    return weak.length ? bad(weak.map(([p, o]) => `${p} without ${o.join(", ")}`).join("; "), "Add nosuid,nodev to the mount options in /etc/fstab") : ok(`${m.map((x) => x.path).join(", ")}: nosuid, nodev`);
   }) },
   { id: "ww-files", os: LINUX, cat: "filesystem", severity: "medium", framework: null, title: "Немає world-writable файлів", run: (f) => known(f.ww, (n) => (n ? bad(`${n} world-writable files in /etc /usr/local /home /srv /opt`, "chmod o-w <file>") : ok("none"))) },
   { id: "ww-etc", os: UNIX, cat: "filesystem", severity: "high", framework: "CIS 6.1", title: "Немає world-writable файлів у /etc", run: (f) => known(f.wwEtc, (n) => (n ? bad(`${n} world-writable files in /etc`, "chmod o-w <file>") : ok("none"))) },
@@ -181,6 +196,14 @@ export const CHECKS = [
       return off.length ? bad(off.join(", "), "Set the values in /etc/sysctl.d/ and run sysctl --system") : ok("kernel protections on");
     }),
   },
+
+  { id: "kernel-leaks", os: LINUX, cat: "protection", severity: "low", framework: "CIS 1.5", title: "Ядро не видає зайвого звичайним користувачам", run: (f) => known(f.sysctl, (s) => {
+    const rules = { "kernel/dmesg_restrict": (v) => v >= 1, "kernel/kptr_restrict": (v) => v >= 1, "kernel/yama/ptrace_scope": (v) => v >= 1, "fs/suid_dumpable": (v) => v !== 1 };
+    const seen = Object.keys(rules).filter((k) => /^\d+$/.test(s[k] ?? ""));
+    if (!seen.length) return unknown();
+    const off = seen.filter((k) => !rules[k](Number(s[k]))).map((k) => `${k.replaceAll("/", ".")}=${s[k]}`);
+    return off.length ? bad(off.join(", "), "In /etc/sysctl.d/: kernel.dmesg_restrict=1, kernel.kptr_restrict=1, kernel.yama.ptrace_scope=1, fs.suid_dumpable=0; then sysctl --system") : ok(seen.map((k) => `${k.replaceAll("/", ".")}=${s[k]}`).join(", "));
+  }) },
 
   { id: "mac-sip", os: MAC, cat: "protection", severity: "critical", framework: "CIS macOS", title: "System Integrity Protection увімкнено", run: (f) => onOff(f.sip, "enabled", "disabled", "csrutil enable (from Recovery)") },
   { id: "mac-gatekeeper", os: MAC, cat: "protection", severity: "high", framework: "CIS macOS", title: "Gatekeeper увімкнено", run: (f) => onOff(f.gatekeeper, "enabled", "disabled", "spctl --master-enable") },
