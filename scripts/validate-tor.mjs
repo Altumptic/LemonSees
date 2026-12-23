@@ -61,15 +61,22 @@ await new Promise((r) => inGroup(["-e", 'const n=require("net");n.connect(443,"1
 check("control: the firewall sees a direct connection and a DNS query", refused() >= 2, `${refused()} packets`);
 zero();
 
-/* ---------- Tor with an onion service for the local sshd ---------- */
-fs.writeFileSync("/tmp/torrc-add", "SocksPort 127.0.0.1:9050\nHiddenServiceDir /var/lib/tor/ls-check\nHiddenServicePort 22 127.0.0.1:22\n");
-sudo("sh", "-c", "cat /tmp/torrc-add >> /etc/tor/torrc");
+/* ---------- the analyst's Tor, and a second one with an onion service for the local sshd ---------- */
+// Two processes, as in life: the analyst's Tor stops below, the server's does not. With one process for both, a restarted Tor can
+// fetch the outdated descriptor of its own service, and then it does not ask the same directory again for 15 minutes.
 const tor = (what) => sudo("systemctl", what, "tor@default");
 tor("restart");
-const onion = await until(async () => sudo("cat", "/var/lib/tor/ls-check/hostname").trim(), 60000);
+const own = fs.mkdtempSync(path.join(nodeOs.tmpdir(), "ls-onion-"));
+const onionLog = path.join(own, "log");
+fs.writeFileSync(path.join(own, "torrc"), `DataDirectory ${own}/data\nSocksPort 0\nHiddenServiceDir ${own}/hs\nHiddenServicePort 22 127.0.0.1:22\nLog [rend]info [general]notice file ${onionLog}\n`);
+const service = spawn("tor", ["-f", path.join(own, "torrc"), "--defaults-torrc", "/dev/null"], { stdio: "ignore" });
+const onion = await until(async () => fs.readFileSync(path.join(own, "hs", "hostname"), "utf8").trim(), 60000);
 check("Tor made an onion address", /^[a-z2-7]{56}\.onion$/.test(onion || ""));
 const booted = await until(async () => /Bootstrapped 100%/.test(sudo("journalctl", "-u", "tor@default", "--no-pager", "-n", "200")), 180000);
 check("Tor is connected to its network", !!booted);
+const uploads = () => fs.readFileSync(onionLog, "utf8").match(/hidden service descriptor: finished with status 200/g)?.length || 0;
+await until(async () => uploads() >= 6, 180000);
+check("the onion address is published", uploads() >= 6, `${uploads()} directories`);
 
 let engine;
 function start() {
@@ -121,11 +128,12 @@ try {
   check("Tor stops: the server is lost, not reached directly", !!lost && refused() === 0, `${refused()} packets, ${(await state(id)).error}`);
   tor("start");
   h = await online();
-  check("Tor is back: the server is back without a restart", !!h);
+  check("Tor is back: the server is back without a restart", !!h, h ? "" : JSON.stringify(await state(id)).slice(0, 300));
   check("in total nothing left past Tor", refused() === 0, `${refused()} packets`);
 } catch (e) {
   check("the run finished", false, e.stack);
 } finally {
   await stop().catch(() => {});
+  service.kill();
 }
 process.exit(failed ? 1 : 0);
