@@ -16,7 +16,7 @@ wrong on my servers, without installing anything on them?*
 | | |
 |---|---|
 | Target | Docker container, Ubuntu 24.04.5 LTS, OpenSSH 9.6p1, rsyslog |
-| Glinko | 3.9.0 (the code of commit `90c2461`; the raw file names its parent, because the run started just before that commit), engine on the same machine, connecting over SSH |
+| Glinko | 3.9.1 before its release (the code of commit `90c2461`; the raw file says 3.9.0 and names the parent commit, because the run started just before that commit), engine on the same machine, connecting over SSH |
 | Lynis | 3.0.9 (Ubuntu package), `lynis audit system --quick` |
 | AIDE | 0.18.6 (Ubuntu package), configuration limited to the same files Glinko watches |
 | fail2ban | 1.0.2 (Ubuntu package), `fail2ban-regex` with the stock `sshd` filter |
@@ -95,7 +95,7 @@ login updates. Package numbers come from installing each tool into a clean `ubun
 A second engine was started with `GLINKO_SOCKS5` pointing at a SOCKS5 server (Dante) on the lab network, which is the
 documented Tor setting: SSH and outbound HTTP go through the proxy and the kill switch is locked on. The server was added
 after the engine started. A restart with servers already saved did leak in 3.9.0-rc.4 and earlier: the first connection to each
-server went direct. That is fixed in 3.9.0, and `test/tor-privacy.test.js` starts the real engine to check it.
+server went direct. That is fixed in 3.9.1, and `test/tor-privacy.test.js` starts the real engine to check it.
 
 | | Result |
 |---|---|
@@ -117,7 +117,7 @@ fail2ban counts matching lines and blocks attackers, which Glinko does not do.
 
 ## 2. Feature comparison
 
-Status of the other projects as their documentation describes it on 2026-12-23. The "Glinko" column describes 3.9.0.
+Status of the other projects as their documentation describes it on 2026-12-23. The "Glinko" column describes 3.9.1.
 
 | | Glinko | Wazuh | Lynis | OpenSCAP (`oscap-ssh`) | AIDE | fail2ban / CrowdSec |
 |---|---|---|---|---|---|---|
@@ -135,7 +135,7 @@ Status of the other projects as their documentation describes it on 2026-12-23. 
 ## 3. Where Glinko is behind, and what we do about it
 
 - **Depth of hardening checks.** Lynis and OpenSCAP check far more. Glinko adds checks only when the result can be read
-  without writing on the server and without a false "ok"; 3.9.0 added twelve.
+  without writing on the server and without a false "ok"; 3.9.1 added twelve.
 - **Real-time file integrity.** Glinko sweeps on a schedule; an attacker who changes a file and restores it between sweeps is
   not seen. Wazuh's agent sees it as it happens. This is the cost of having nothing on the server.
 - **Blocking.** Glinko will not block or change servers on its own ([product principles](ROADMAP.md#out-of-scope)). Use

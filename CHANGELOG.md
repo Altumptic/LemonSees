@@ -1,12 +1,15 @@
 # Changelog
 
-## v3.9.0 — 2026-12-23 (stable)
+## v3.9.1 — 2026-12-23 (stable)
 
 **LemonSees is now Glinko.** This is the first stable version with the new name. It installs over 3.7.0 and keeps your servers,
 settings and history. **If you use 3.7.0 with Tor or a proxy, update now**: see *Security* below.
 
 This version did not wait the usual 7 days after a release candidate (3.9.0-rc.4 was public for one day). The reason is the address
 leak below: 3.7.0 has it, and a security fix has no waiting time.
+
+There is a `v3.9.0` tag with the code of 3.9.0-rc.4. Its build did not finish and it was never published as a release. **Do not build
+it: it has the address leak.**
 
 ### New since 3.7.0
 - **Windows, macOS, FreeBSD and OpenBSD servers**, not only Linux.
@@ -49,7 +52,7 @@ The sections below list what changed since 3.9.0-rc.4; the entries of the earlie
   spell-checker languages before the first window opens; the same net log then shows no request outside `127.0.0.1`.
   Affects the desktop builds only (Windows, Linux; the macOS checker is the system's own); the web mode never did this.
 - **Backups are harder to guess:** the key of a backup now costs four times more memory to compute (scrypt N=2¹⁷, the same as the vault).
-  Old backups still open here; a backup made by 3.9.0 does not open in 3.7.0. A changed file cannot raise the cost or shorten the check.
+  Old backups still open here; a backup made by 3.9.1 does not open in 3.7.0. A changed file cannot raise the cost or shorten the check.
 - **Build tools:** `npm audit` reported 8 advisories in packages used only to build the installers (`plist` in
   `electron-builder`, `semver` 7). Overrides move them to `plist` 5.2.2 and `semver` 7.8.6; `npm audit` now reports none. The
   installed program was not affected (`npm audit --omit=dev` was already clean).
@@ -108,9 +111,15 @@ Most of these were found by using Glinko on three real servers and attacking the
 - Numbers use one format, that of the interface language. Labels of the hardening chart are no longer cut off.
 - **The commands to verify a release** name the right repository for 3.9.0-rc.4 and later. With the old name they fail.
 
+## v3.9.0 — 2026-12-23
+
+**Tagged, never published as a release.** It still has the address leak and the crash fixed in 3.9.1.
+
+Stable release: the same code as 3.9.0-rc.4, version number only. **The owner shortened the usual 7-day period in public for release candidates** (rc.4 had been public for about 11 hours); the Strata rule "stable not before 7 days after the last candidate" was waived by decision of the owner on 2026-12-23. In that time no problem was reported; the candidate was also read-only tested against one real server (no changes made). Not signed by Apple or Microsoft (the system will warn), AUDIT:NONE.
+
 ## v3.9.0-rc.4 — 2026-12-22 (release candidate)
 
-Pre-release: it becomes 3.9.0 after at least 7 days in public if no problem is found. The stable version is 3.7.0.
+Pre-release (now superseded by 3.9.0).
 
 On 21 December 2026 Altumptic renamed LemonSees to **Glinko** (from the Ukrainian *глина*, clay). The repository is now
 `Altumptic/Glinko`; old addresses redirect. Older entries below keep the name the product shipped under. This is the first

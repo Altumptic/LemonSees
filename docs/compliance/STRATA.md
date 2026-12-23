@@ -51,7 +51,7 @@ A label links to what proves it. If a proof stops working, the label is removed.
 | Semantic Versioning, `-rc.N`; one version across tag, files, `--version`, About, README | `test/version.test.js`; the build fails if they differ | Met for `--version` and package; package-lock, CHANGELOG and the tag are checked by `scripts/check-version.mjs` in CI |
 | Pre-releases never marked Latest | `release.yml` (`--prerelease --latest=false`) | Met |
 | Signed tag, nothing uploaded by hand | CI builds from the tag; tag signing depends on the maintainer's key | Partly: commits and tags are not yet all signed |
-| Stable gates: RC public 14 / 7 / 1 day, no open Critical/High, data formats frozen and migration-tested | [RELEASE.md](../RELEASE.md) | Process written; applied to 3.7.0 (nine days public before it became stable). 3.8.0 changes data files, with a tested migration from 3.7 (`test/reliability.test.js`), and was never released as stable. **Exception for 3.9.0:** stable on 2026-12-23, one day after rc.4 instead of 7, decided by the owner, because the stable 3.7.0 leaks the operator's address and a security fix has no soak time ([SECURITY.md](../../SECURITY.md#if-a-vulnerability-is-being-exploited)) |
+| Stable gates: RC public 14 / 7 / 1 day, no open Critical/High, data formats frozen and migration-tested | [RELEASE.md](../RELEASE.md) | Process written; applied to 3.7.0 (nine days public before it became stable). 3.8.0 changes data files, with a tested migration from 3.7 (`test/reliability.test.js`), and was never released as stable. **Exception for 3.9.1:** stable on 2026-12-23, one day after rc.4 instead of 7, decided by the owner, because the stable 3.7.0 leaks the operator's address and a security fix has no soak time ([SECURITY.md](../../SECURITY.md#if-a-vulnerability-is-being-exploited)) |
 | Nothing published is changed or deleted | policy in RELEASE.md | Met |
 
 ## Support windows
@@ -66,7 +66,7 @@ major for 6 months. Glinko follows this from 3.7.0: the previous stable minor ge
 | Use | In Glinko | Allowed by Strata |
 |---|---|---|
 | Secrets and all data files at rest | AES-256-GCM | yes |
-| Key derivation | scrypt: vault N=2¹⁷, r=8, p=1 with a random salt per installation; backups the same (N=2¹⁵ before 3.9.0; old files still open) | yes (Argon2id is preferred; **gap**: no Argon2id yet) |
+| Key derivation | scrypt: vault N=2¹⁷, r=8, p=1 with a random salt per installation; backups the same (N=2¹⁵ before 3.9.1; old files still open) | yes (Argon2id is preferred; **gap**: no Argon2id yet) |
 | Hashes | SHA-256 (FIM, host keys), HMAC-SHA256 (webhooks) | yes |
 | Signatures | Sigstore (ECDSA P-256 through cosign, a stated reason: the Sigstore ecosystem) | yes with reason |
 | Transport | TLS ≥ 1.2; the app does not offer SSL/TLS 1.0/1.1 | yes (1.3 where the runtime negotiates it) |

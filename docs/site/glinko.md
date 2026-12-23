@@ -1,15 +1,15 @@
 # Site kit: Glinko (state of 2026-12-23)
 
 Facts for altumptic.com, taken from this repository. Each line can be checked against the file it names. Before you publish,
-check that 3.9.0 is on the releases page.
+check that 3.9.1 is on the releases page.
 
 ## Status line
 
-- **Stable once released:** 3.9.0 (check [the latest release](https://github.com/Altumptic/Glinko/releases/latest) first; before it: 3.7.0, Linux hosts only): Windows, macOS,
+- **Stable once released:** 3.9.1 (check [the latest release](https://github.com/Altumptic/Glinko/releases/latest) first; before it: 3.7.0, Linux hosts only): Windows, macOS,
   FreeBSD and OpenBSD hosts, new interface, new name. Beta, `AUDIT:NONE`. Source: [CHANGELOG.md](../../CHANGELOG.md).
-- **New in 3.9.0 since the last candidate:** no direct connection before the proxy settings are read, *Only through a proxy*,
+- **New in 3.9.1 since the last candidate:** no direct connection before the proxy settings are read, *Only through a proxy*,
   host key check against `known_hosts`, an incident for every host key change, twelve more Linux checks (36 in total),
-  comparison lab, two guides. Source: `CHANGELOG.md`, section *v3.9.0*.
+  comparison lab, two guides. Source: `CHANGELOG.md`, section *v3.9.1*.
 - Validation: two real hosts by hand (Kali Linux, Windows 11) and CI on Windows Server, macOS, FreeBSD, OpenBSD, Ubuntu and
   eight more distributions in containers with real failed logins. Not yet a production fleet. Source:
   [VALIDATION.md](../VALIDATION.md). The product page says "one real host"; the repository says two.

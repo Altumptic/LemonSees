@@ -44,7 +44,7 @@ test("backup: scrypt + AES-256-GCM, wrong passphrase fails, short passphrase ref
   assert.throws(() => vault.decryptBackup({ ...blob, cipher: "aes-128-cbc" }, "correct horse battery"));
 });
 
-test("backup: files from before 3.9.0 (scrypt N=2^15) still open; hostile cost parameters and a short tag are refused", () => {
+test("backup: files from before 3.9.1 (scrypt N=2^15) still open; hostile cost parameters and a short tag are refused", () => {
   const pass = "correct horse battery";
   const old = { N: 32768, r: 8, p: 1 };
   const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12);
