@@ -285,6 +285,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/rules-api.test.js` | Правила через справжній двигун: набір, імпорт файлу, повтор, експорт; і командний рядок поверх того самого API. |
 | `test/security.test.js` | Негативні тести безпеки (PSB §7): fail-closed, цілісність шифрування, Host/Origin, розбір недовіреного вводу. |
 | `test/servers-ui.test.js` | «Сервери й агенти»: спільний стан сервера (hostStatus), фільтри, навантаження, події, агенти — чиста логіка без React, |
+| `test/ssh-reset.test.js` | Сервер, що обриває TCP до рукостискання SSH: ssh2 тоді повідомляє про помилку двічі (обрив сокета і «Connection lost |
 | `test/sshconfig.test.js` | Імпорт з ~/.ssh/config: семантика OpenSSH, безпека читання, стійкість до сміття. |
 | `test/sshdjournal.test.js` | Регресія, знайдена на справжньому хості (Kali, OpenSSH 10.3, лише journald): з OpenSSH 9.8 події входу пише процес |
 | `test/sshfallback.test.js` | SSH-гігієна без ядра: JS-дзеркало (server/sshfallback.js) має давати ТОЙ САМИЙ результат, що й Rust (core/.../ssh.rs). |

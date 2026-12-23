@@ -177,6 +177,9 @@ export class HostConnection {
         resolve(client);
       });
       client.once("error", fail);
+      // ssh2 може повідомити про ту саму помилку двічі (обрив сокета, тоді «Connection lost before handshake»).
+      // Перша вже записана; друга без слухача зупинила б увесь двигун.
+      client.on("error", () => {});
       client.on("close", () => {
         if (this.client === client) {
           this.client = null;

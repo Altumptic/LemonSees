@@ -26,6 +26,8 @@ The sections below list what changed since 3.9.0-rc.4; the entries of the earlie
   rely on hiding your address, update, and assume that your servers' logs contain it** once for every start. Tests now start the
   real engine and count direct connections: there are none. A second check runs it through the
   real Tor network with a firewall that counts packets going past Tor: 0, also after a restart and with Tor stopped.
+- **One server could stop the whole program.** If a server (or anything between) reset the connection just before the SSH
+  handshake, Glinko crashed and stopped watching all servers. It is now an error of that one server. 3.7.0 has the same code.
 - If the network settings file was damaged, Glinko could fall back to an older copy without the proxy and connect directly. It now
   blocks direct connections until you decide.
 - **Host keys are checked against your own `known_hosts` on the first connection.** Until now the first key a server showed
