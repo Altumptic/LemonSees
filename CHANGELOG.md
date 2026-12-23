@@ -1,8 +1,12 @@
 # Changelog
 
+## v3.9.0 — 2026-12-23
+
+Stable release: the same code as 3.9.0-rc.4, version number only. **The owner shortened the usual 7-day period in public for release candidates** (rc.4 had been public for about 11 hours); the Strata rule "stable not before 7 days after the last candidate" was waived by decision of the owner on 2026-12-23. In that time no problem was reported; the candidate was also read-only tested against one real server (no changes made). Not signed by Apple or Microsoft (the system will warn), AUDIT:NONE.
+
 ## v3.9.0-rc.4 — 2026-12-22 (release candidate)
 
-Pre-release: it becomes 3.9.0 after at least 7 days in public if no problem is found. The stable version is 3.7.0.
+Pre-release (now superseded by 3.9.0).
 
 On 21 December 2026 Altumptic renamed LemonSees to **Glinko** (from the Ukrainian *глина*, clay). The repository is now
 `Altumptic/Glinko`; old addresses redirect. Older entries below keep the name the product shipped under. This is the first
