@@ -25,6 +25,8 @@
 - The last places that still said LemonSees under the new name: three German interface texts, the file name of exported
   host reports (`Glinko-report-…html`), the command-line help (`glinko`, `glinko-check`; the old command names still work)
   and the demo update link.
+- Full numbers now use the separators of the interface language (`3,611` in English, `3.611` in German). They always used the
+  Ukrainian space, so the overview showed `3,645` and `3 611` side by side.
 
 ### Security
 - **Host keys are checked against your own `known_hosts` on the first connection.** Until now the first key a server showed

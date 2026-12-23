@@ -28,7 +28,7 @@ import { Check, ChevronDown, Plus, TriangleAlert, type LucideIcon } from "lucide
 import { go } from "@/nav";
 import { useI18n } from "@/lib/i18n";
 import SectionNav from "@/components/SectionNav";
-import { compactNumber } from "@/lib/numfmt";
+import { compactNumber, fullNumber } from "@/lib/numfmt";
 
 /* ---------------- Допоміжне ---------------- */
 
@@ -40,12 +40,10 @@ function useT() {
 
 const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(" ");
 
-const NF0 = new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 0 });
-
-/** 8824 → «8 824»; невідоме (null/undefined/NaN) → «—». */
+/** 8824 → «8 824» / «8,824» мовою інтерфейсу (раніше завжди українські роздільники поруч із fmtCompact мовою інтерфейсу); невідоме → «—». */
 export function fmtNumber(n: number | null | undefined, digits = 0): string {
   if (n == null || !Number.isFinite(n)) return "—";
-  return (digits ? new Intl.NumberFormat("uk-UA", { maximumFractionDigits: digits }) : NF0).format(n);
+  return fullNumber(n, digits);
 }
 
 /** Компактно мовою інтерфейсу: 1 240 000 → «1,2 млн» / «1.2M», 21 400 → «21 тис.» / «21K», 840 → «840»; невідоме → «—». */
