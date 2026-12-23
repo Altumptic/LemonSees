@@ -172,7 +172,7 @@ const status = (): SecurityStatus => ({
 export function demoExtRequest(method: string, p: string, body: unknown): unknown {
   if (p === "/api/info") return { version: "3.9.0-rc.3", commit: "demo", channel: "rc", auth: true, authed: true, platform: "demo", web: true, vendor: "Altumptic" };
   if (p === "/api/updates/check")
-    return { current: "3.8.0-rc.3", channel: "rc", checkedAt: new Date().toISOString(), newer: false, latest: { version: "3.8.0-rc.3", url: "https://github.com/Altumptic/LemonSees/releases/tag/v3.8.0-rc.3", publishedAt: "2026-12-09T00:00:00Z", prerelease: true } };
+    return { current: "3.8.0-rc.3", channel: "rc", checkedAt: new Date().toISOString(), newer: false, latest: { version: "3.8.0-rc.3", url: "https://github.com/Altumptic/Glinko/releases/tag/v3.8.0-rc.3", publishedAt: "2026-12-09T00:00:00Z", prerelease: true } };
   if (p === "/api/data/erase") throw new Error("Стирання даних недоступне в демо-режимі: демо нічого не зберігає на диску");
   if (p === "/api/network") {
     if (method === "PUT") {

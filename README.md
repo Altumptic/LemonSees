@@ -127,6 +127,8 @@ Nothing is installed on the host. A value the account is not allowed to read is 
 Glinko is not a drop-in replacement for Wazuh. It optimises for **nothing installed on targets, privacy and a calm
 UI** for small fleets, and it can sit **next to** an existing Wazuh.
 
+A repeatable lab run against Lynis, AIDE and fail2ban, and a wider feature table, are in [docs/COMPARISON.md](docs/COMPARISON.md).
+
 | | Glinko | Wazuh |
 |---|---|---|
 | On the monitored servers | nothing by default (SSH); optional sh agent | Wazuh agent on every endpoint |

@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Added
+- **Comparison lab** (`bench/compare/lab.mjs`, results in [docs/COMPARISON.md](docs/COMPARISON.md)): one Ubuntu 24.04 server
+  in Docker with known failed logins, file changes and hardening mistakes, scored for Glinko, Lynis, AIDE and fail2ban, with
+  the cost to the server (packages, CPU time, files left behind). Raw results are in `bench/compare/results/`.
+- **Guide** for the first Linux server ([docs/GUIDE.md](docs/GUIDE.md)): a least-privilege monitoring account, what each level
+  of access can and cannot see, and how to pin the server key.
 - **Seven more Linux posture checks**, from the CIS benchmarks for Ubuntu 24.04 and RHEL 9 (31 checks for Linux, was 24). All
   read-only; the new data is a `stat` of eight fixed files and eight more settings from `sshd -T`:
   - **Weak SSH algorithms**: CBC ciphers, 64-bit and MD5/RIPEMD MACs, SHA-1 key exchange (the CIS list). On a stock Ubuntu
@@ -15,6 +20,11 @@
     RHEL ships them).
   - **Unencrypted services** on all interfaces: telnet, FTP, TFTP, rsh, rlogin, rexec.
   Tests use the real `sshd -T` and `stat` output of Ubuntu 24.04 (`test/hardening-checks.test.js`).
+
+### Changed
+- The last places that still said LemonSees under the new name: three German interface texts, the file name of exported
+  host reports (`Glinko-report-…html`), the command-line help (`glinko`, `glinko-check`; the old command names still work)
+  and the demo update link.
 
 ### Security
 - **Host keys are checked against your own `known_hosts` on the first connection.** Until now the first key a server showed

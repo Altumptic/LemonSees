@@ -19,6 +19,9 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `README.md` | Glinko |
 | `SECURITY.md` | Security Policy |
 | `SUPPORT.md` | Getting help with Glinko |
+| `bench/compare/lab.mjs` | Comparison lab: Glinko against the tools people use for the same jobs on one Linux server. |
+| `bench/compare/results/2026-12-23-lynis-report.dat` | Lynis Report |
+| `bench/compare/results/2026-12-23.json` |  |
 | `bench/core.bench.mjs` | Бенчмарк гарячих шляхів. Запуск: npm run bench  (потрібен зібраний .wasm: npm run build:core) |
 | `core/fuzz/Cargo.toml` |  |
 | `core/lemonsees-core/Cargo.toml` |  |
@@ -33,7 +36,9 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `core/lemonsees-wasm/Cargo.toml` |  |
 | `core/lemonsees-wasm/src/lib.rs` | WebAssembly-обгортка над `lemonsees-core`. |
 | `docs/ARCHITECTURE.md` | Architecture |
+| `docs/COMPARISON.md` | Glinko compared with Lynis, AIDE, fail2ban, Wazuh and OpenSCAP |
 | `docs/DEVELOPMENT.md` | Development |
+| `docs/GUIDE.md` | Guide: monitor your first Linux server |
 | `docs/INSTALL.md` | Install Glinko |
 | `docs/OPEN-ITEMS.md` | Open items: what a person has to do |
 | `docs/PERFORMANCE.md` | Performance (measured, reproducible) |
