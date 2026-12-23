@@ -25,7 +25,17 @@ const HASHED = `|1|uNQJTqJYPyNcpVHJaAC7w2UZyjQ=|cOEJAMacO0rf4P1kRenokgBuJC0= ssh
 const PLAIN = `example.org ssh-ed25519 ${ED}\n[example.org]:2222 ecdsa-sha2-nistp256 ${EC}\n`;
 const ed = Buffer.from(ED, "base64");
 const ec = Buffer.from(EC, "base64");
-const other = ssh2.utils.parseKey(ssh2.utils.generateKeyPairSync("ed25519").public).getPublicSSH();
+// ssh2 sometimes writes a generated private key that its own parseKey cannot read back (seen on Windows CI):
+// take a pair it can read, and the public blob straight from the OpenSSH public line
+function readablePair() {
+  for (let i = 0; i < 20; i++) {
+    const k = ssh2.utils.generateKeyPairSync("ed25519");
+    if (!(ssh2.utils.parseKey(k.private) instanceof Error)) return k;
+  }
+  throw new Error("ssh2 produced no readable key in 20 tries");
+}
+const blobOf = (pub) => Buffer.from(pub.trim().split(/\s+/)[1], "base64");
+const other = blobOf(ssh2.utils.generateKeyPairSync("ed25519").public);
 
 test("fingerprints are the same as ssh-keygen -lf", () => {
   assert.equal(fingerprint(ed), ED_FP);
@@ -168,7 +178,7 @@ test("a host saved with an expected fingerprint is pinned before the first conne
 
 /* ---------- повний шлях через ssh2 ---------- */
 async function server() {
-  const hostKey = ssh2.utils.generateKeyPairSync("ed25519");
+  const hostKey = readablePair();
   const srv = new ssh2.Server({ hostKeys: [hostKey.private] }, (client) => {
     client.on("authentication", (ctx) => (ctx.method === "password" && ctx.password === "pw" ? ctx.accept() : ctx.reject(["password"])));
     client.on("ready", () => client.on("session", (accept) => accept().on("exec", (acc) => {
@@ -180,7 +190,7 @@ async function server() {
     client.on("error", () => {});
   });
   await new Promise((r) => srv.listen(0, "127.0.0.1", r));
-  const blob = ssh2.utils.parseKey(hostKey.public).getPublicSSH();
+  const blob = blobOf(hostKey.public);
   return { srv, port: srv.address().port, blob, fp: fingerprint(blob) };
 }
 
