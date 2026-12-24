@@ -2,9 +2,9 @@
 cask "glinko" do
   arch arm: "arm64", intel: "x64"
 
-  version "3.9.1"
-  sha256 arm:   "94eab51b2017e24e40389cf88eb44a7daa03b19192a530eb93a332ee3839736b",
-         intel: "1d2d6cce6469cc02ddfd53c35fab3d7dc6d317dcc2c3a5d7bca5ee5dd5c6a031"
+  version "3.10.0"
+  sha256 arm:   "623f95bda9b1ae8c8cd6a0bad5fffe2f46c5982d255278116cc666e937845e44",
+         intel: "760a87042d4b773adade8dd8ce7282628f0cbbb10dd3cfce15cdfc0670922d7c"
 
   # The release files keep the LemonSees-<version>-* names for now (see docs/rename/GLINKO.md).
   url "https://github.com/Altumptic/Glinko/releases/download/v#{version}/LemonSees-#{version}-#{arch}.dmg"
