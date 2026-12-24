@@ -27,13 +27,16 @@ jobs:
           for f in Casks/*.rb; do
             c="altumptic/ci/$(basename "$f" .rb)"; v="$(sed -n 's/^  version "\(.*\)"/\1/p' "$f")"
             brew style "$TAP/$f"
+            # A clean Keychain for every cask: zap leaves the safeStorage item behind, and an unsigned build of another
+            # version would wait on a permission dialog that nobody on CI can answer
+            k="$RUNNER_TEMP/$(basename "$f" .rb).keychain-db"
+            security create-keychain -p ci "$k" && security set-keychain-settings "$k" && security unlock-keychain -p ci "$k"
+            security list-keychains -d user -s "$k" && security default-keychain -d user -s "$k"
             brew install --cask "$c"
             codesign --verify --deep --strict /Applications/LemonSees.app
             xattr -dr com.apple.quarantine /Applications/LemonSees.app # what "Open Anyway" does; CI has nobody to click it
             node scripts/smoke-desktop.mjs "$(basename "$f" .rb)" "$v" "$HOME/Library/Application Support/LemonSees/config" /Applications/LemonSees.app/Contents/MacOS/LemonSees
             brew uninstall --zap --cask "$c"
-            # zap leaves the Keychain item of safeStorage: an unsigned build of another version would wait on a dialog nobody can answer
-            security delete-generic-password -s "LemonSees Safe Storage" || echo "no Keychain item to delete"
           done
 
   aur:
