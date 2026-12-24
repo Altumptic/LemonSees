@@ -4,8 +4,8 @@
 
 ## Route Glinko through Tor (outbound)
 
-*Settings → Privacy → Network*: proxy type SOCKS5, host `127.0.0.1`, port `9050` (Tor daemon) or `9150` (Tor Browser).
-Leave the kill switch **on** (default). Then:
+*Settings → Security & network*: proxy type SOCKS5, host `127.0.0.1`, port `9050` (Tor daemon) or `9150` (Tor Browser).
+Leave the kill switch **on** (default) and turn **Only through a proxy** on, best before you add the first server. Then:
 
 - SSH to your servers, the update check, geo-IP, uptime monitors, HTTP integrations and TCP/TLS syslog all go through the proxy.
 - Hostnames are sent to the proxy as names (SOCKS5 address type 3), so this machine does not resolve your servers' names.
@@ -25,7 +25,7 @@ destination port: one host, one circuit.
 ### Seeding from the environment (Docker, headless)
 
 `GLINKO_SOCKS5=host:port` (optional `socks5://` or `socks5h://` prefix, IPv6 as `[::1]:9050`) sets the proxy at start and
-turns the kill switch, "SSH through proxy" and "outbound through proxy" on. These fields are then locked: `PUT /api/network`
+turns the kill switch, "Only through a proxy", "SSH through proxy" and "outbound through proxy" on. These fields are then locked: `PUT /api/network`
 keeps them, the UI shows them as managed by the environment, and a malformed value stops the engine at start instead of
 running unprotected. The start is written to the audit log (`network.env`).
 
@@ -81,6 +81,9 @@ outside the audited files, so a new path cannot be added silently.
 | Path | Verdict | Test |
 |---|---|---|
 | SSH to a host (`ssh.js` → `sshSocket`) | Through the proxy; name sent as SOCKS5 domain; no clearnet fallback with the kill switch on. With the kill switch **off** a failing proxy falls back to direct: that is the explicit opt-out | `SOCKS5: a hostname reaches the proxy…`, `proxy down: SSH socket is refused…` |
+| First connection after a start | **Leak found and fixed in 3.9.1:** hosts were started before the proxy settings were read, so each start opened one direct connection per host. Now nothing connects before the settings are read | `engine start: … not even the first connection goes direct` |
+| No proxy set yet, or a proxy that covers only one host | Direct by design, unless *Only through a proxy* is on. An uptime monitor uses the global proxy, not the one of a single host | `only through a proxy: …` |
+| Damaged network settings | **Fixed in 3.9.1:** *Only through a proxy* turns itself on | `engine start: damaged network settings…` |
 | SSH per-host proxy | Same dialer and kill switch | `proxy down: SSH socket is refused…` |
 | SSH through a bastion | The bastion connection itself uses the first two rows; the final hop is opened by the bastion (it resolves the name, not this machine). Not separately tested | covered by the rows above only |
 | Update check (`updates.js`) | `netFetch`; only on a button press; proxy failure is an error | `proxy down: outbound HTTP never reaches…` |
@@ -95,7 +98,7 @@ outside the audited files, so a new path cannot be added silently.
 | DB adapters (`db.js`) | Listen on `127.0.0.1` and reach the database through an SSH tunnel; the only HTTP request goes to `127.0.0.1` | inventory test |
 | Agents (`agent.js`) | Pull mode runs over SSH. Push mode is the monitored host calling the engine: inbound, not an engine connection (the host must be able to reach the engine; with Tor that means the onion address, which the host cannot resolve without Tor) | n/a |
 | Headless check (`cli.js`) | Talks to the local engine only | inventory test |
-| Electron shell | Loads `127.0.0.1` only. A link the analyst clicks opens in the system browser, outside Glinko and outside its proxy | n/a |
+| Electron shell | Loads `127.0.0.1` only. **Leak found and fixed in 3.9.1:** Electron asked Google for a spell-check dictionary at start (`test/electron-privacy.test.js`). A link the analyst clicks opens in the system browser, outside Glinko and outside its proxy | n/a |
 | "SSH/outbound through proxy" switched off | Direct by design when the analyst turns it off. With `GLINKO_SOCKS5` these switches are locked on | `env-locked network…`, `engine: GLINKO_SOCKS5 seeds Tor routing…` |
 | Proxy host name itself | If the proxy is configured by name (for example `tor`), this machine resolves that one name. It is the proxy's address, not a target | n/a |
 | DNS for targets | Never resolved here while a proxy is active: there is no `dns.lookup` in the engine; names go to the proxy | `SOCKS5: a hostname reaches the proxy…` (`.invalid` names would fail locally) |
@@ -142,5 +145,14 @@ Not a VPN and not anonymity for the monitored servers. No claim of "100% anonymo
 
 Node tests run the proxy code against local fake SOCKS5 and HTTP proxies and a real engine process. CI
 ([`scripts/smoke-tor.sh`](../../scripts/smoke-tor.sh)) builds the Tor image, starts the strict setup and checks that the engine reaches
-the Tor port, cannot open a connection to the internet, publishes no port, and that the onion address exists. **Not tested:** a
-visit through the real Tor network, and client authorization with a real client.
+the Tor port, cannot open a connection to the internet, publishes no port, and that the onion address exists.
+
+The real Tor network is checked by [`scripts/validate-tor.mjs`](../../scripts/validate-tor.mjs) (workflow `tor.yml`). The engine runs
+in its own system group, and a firewall rejects and counts every packet of that group that is not local. An SSH server on the same
+machine is monitored through its onion address. First run that passed: 2026-12-23,
+[GitHub Actions](https://github.com/Altumptic/Glinko/actions/runs/51219540644). First metrics came after 12 seconds; the counter
+stayed at **0 packets** before a proxy was set, during a scan, after a restart with saved servers, and while Tor was stopped. A
+control step first proves that the counter sees a direct connection and a DNS query.
+
+**Not tested:** client authorization with a real client, the web interface opened in Tor Browser, and an SSH server on the open
+internet reached through a Tor exit.

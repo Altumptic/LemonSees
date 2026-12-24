@@ -1,5 +1,6 @@
 // Екран «Атаки й загрози» і матриця MITRE: чиста логіка (src/lib/threatsUi.ts) і читабельність теплової шкали в обох темах.
 // Модуль без імпортів; TypeScript знімається тим самим oxc, що й у збірці (vite).
+import { THEMES, SPOTS, surfaces, over, ratio } from "./theme-tokens.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -195,16 +196,7 @@ test("every technique and tactic of the catalogue has a plain-language name in U
 
 /* ---- читабельність теплової шкали: текст --foreground на суміші кольору діаграми з поверхнею ≥ 4.5:1 ---- */
 
-const css = fs.readFileSync(new URL("src/styles.css", ROOT), "utf8").replace(/\r\n/g, "\n");
-function tokens(selector) {
-  const start = css.indexOf(`${selector} {`);
-  assert.ok(start >= 0, selector);
-  const out = {};
-  for (const m of css.slice(start, css.indexOf("\n}", start)).matchAll(/--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) out[m[1]] = m[2];
-  return out;
-}
-const THEMES = { light: tokens(":root"), dark: { ...tokens(":root"), ...tokens(':root[data-theme="dark"]') } };
-const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+const rgb = (c) => c.slice(0, 3).map((x) => x / 255);
 const toLin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const toGam = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
 function toOklab(h) {
@@ -220,21 +212,33 @@ function fromOklab([L, a, b]) {
   const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
   return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
 }
-const lumLin = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
-const ratio = (x, y) => (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 
-for (const [theme, t] of Object.entries(THEMES))
+// color-mix(in oklab, колір P%, напівпрозора поверхня): інтерполяція з premultiplied alpha, далі накладання на фон
+for (const [theme, vars] of Object.entries(THEMES))
   test(`${theme}: text on every heat level of the MITRE matrix reaches 4.5:1`, () => {
-    const fg = lumLin(rgb(t.foreground).map(toLin));
     const bad = [];
-    for (const lvl of [1, 2, 3, 4]) {
-      const { token, pct } = M.HEAT_MIX[lvl];
-      const a = toOklab(t[token.slice(2)]);
-      const b = toOklab(t.surface);
-      const mixed = a.map((v, i) => (v * pct) / 100 + (b[i] * (100 - pct)) / 100);
-      const lin = fromOklab(mixed).map((c) => Math.min(1, Math.max(0, c)));
-      const r = ratio(fg, lumLin(lin));
-      if (r < 4.5) bad.push(`level ${lvl}: ${r.toFixed(2)}`);
+    for (const spot of SPOTS) {
+      const { at, get } = surfaces(vars, spot);
+      const surface = get("surface");
+      const page = at("background");
+      for (const lvl of [1, 2, 3, 4]) {
+        const { token, pct } = M.HEAT_MIX[lvl];
+        const p = pct / 100;
+        const color = get(token.slice(2));
+        const alpha = p * color[3] + (1 - p) * surface[3];
+        const a = toOklab(color);
+        const b = toOklab(surface);
+        const mixed = a.map((v, i) => (v * p * color[3] + b[i] * (1 - p) * surface[3]) / alpha);
+        const rgb8 = fromOklab(mixed).map((c) => toGam(Math.min(1, Math.max(0, c))) * 255);
+        const bg = over([...rgb8, alpha], page);
+        const r = ratio(over(get("foreground"), bg), bg);
+        if (r < 4.5) bad.push(`level ${lvl} (${spot}): ${r.toFixed(2)}`);
+      }
     }
     assert.deepEqual(bad, []);
   });
+
+test("regionName never throws: an unknown code from the engine must not take the page down", () => {
+  for (const cc of ["??", "", "ZZZ", "1"]) assert.equal(typeof M.regionName(cc, "en", "??"), "string");
+  assert.equal(M.regionName("DE", "en"), "Germany");
+});

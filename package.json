@@ -1,6 +1,6 @@
 {
   "name": "lemonsees",
-  "version": "3.9.0",
+  "version": "3.10.0-rc.1",
   "description": "Glinko by Altumptic — agentless SOC platform over SSH: SIEM, EDR, FIM, NDR, MITRE ATT&CK, SOAR, GRC, Wazuh/Datadog integrations, optional agents, proxy/Tor routing with kill switch and encrypted secrets. Web app or portable desktop app for Windows and Linux.",
   "author": {
     "name": "Altumptic",
@@ -69,6 +69,7 @@
     "audit:prod": "npm audit --omit=dev --audit-level=critical",
     "promo": "electron scripts/promo.cjs promo-out",
     "version:check": "node scripts/check-version.mjs",
+    "lab": "node scripts/lab.mjs",
     "check": "node server/cli.js"
   },
   "build": {
@@ -87,7 +88,17 @@
       "grantFileProtocolExtraPrivileges": false,
       "resetAdHocDarwinSignature": true
     },
-    "electronLanguages": ["en", "en-US", "uk", "pl", "de", "fr", "ru", "zh-CN", "zh_CN"],
+    "electronLanguages": [
+      "en",
+      "en-US",
+      "uk",
+      "pl",
+      "de",
+      "fr",
+      "ru",
+      "zh-CN",
+      "zh_CN"
+    ],
     "toolsets": {
       "appimage": "1.0.3"
     },
@@ -169,7 +180,6 @@
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
-    "@fontsource-variable/source-serif-4": "^5.3.2",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0",
     "express": "^5.3.0",
@@ -207,7 +217,9 @@
     "tar": "^8.0.5",
     "app-builder-lib": {
       "minimatch": "^11.0.10"
-    }
+    },
+    "semver@^7": "^7.8.6",
+    "plist": "^5.2.2"
   },
   "engines": {
     "node": ">=22.12"

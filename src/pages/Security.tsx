@@ -83,7 +83,7 @@ export default function SecurityPage() {
               className="mono rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[13px] outline-none focus:border-[var(--hairline-strong)]"
             >
               {hosts.map((h) => (
-                <option key={h.id} value={h.id} className="bg-[var(--ink)]">
+                <option key={h.id} value={h.id}>
                   {h.name}
                 </option>
               ))}
@@ -114,7 +114,7 @@ export default function SecurityPage() {
             </Notice>
           )}
           {/* Ризик + KPI */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
+          <div className="grid grid-cols-1 gap-[var(--gap)] lg:grid-cols-[280px_1fr]">
             <Panel className="grid content-center">
               <div className="flex items-center gap-5">
                 <ScoreRing value={data.risk} size={104} color={riskColor} label={t("ризик")} suffix="" />
@@ -131,7 +131,7 @@ export default function SecurityPage() {
               </div>
             </Panel>
 
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-2 gap-[var(--gap)] md:grid-cols-3">
               <Kpi label={t("Публічні порти")} value={data.portsKnown === false ? "?" : data.publicPortCount} icon={Network} tone={data.os !== "windows" && data.publicPortCount > 3 ? "warning" : "neutral"} sub={data.portsKnown === false ? t("невідомо") : `${data.ports.length} ${t("всього")}`} />
               <Kpi label={t("Невдалі логіни")} value={data.failedLogins ?? "?"} icon={ShieldAlert} tone={(data.failedLogins ?? 0) > 50 ? "warning" : "neutral"} sub={data.failedLogins === null ? t("немає доступу до журналу") : t("за 24 год")} />
               <Kpi label={t("Оновлення")} value={data.updates ?? "?"} icon={PackageOpen} tone={data.updates === null ? "neutral" : data.updates > 30 || (data.securityUpdates ?? 0) > 0 ? "warning" : data.updates > 0 ? "info" : "ok"} sub={data.updates === null ? t("невідомо") : data.securityUpdates ? `${data.securityUpdates} ${t("безпекових")}` : t("очікують")} />
@@ -143,7 +143,7 @@ export default function SecurityPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-3">
             <Panel>
               <SectionHeader icon={ShieldAlert} title={t("Знахідки за рівнем")} />
               <Donut
@@ -199,7 +199,7 @@ export default function SecurityPage() {
             )}
           </Panel>
 
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-2">
             {/* SSH hardening */}
             <Panel>
               <SectionHeader icon={KeyRound} title={t("SSH-хардненг")} />

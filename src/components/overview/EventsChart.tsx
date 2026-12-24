@@ -110,7 +110,7 @@ export default function EventsChart({ m, onMore }: { m: Model; onMore: () => voi
               <div aria-hidden className="pointer-events-none absolute top-0 w-px bg-[var(--foreground)]" style={{ left: `${peakX}%`, height: PLOT_H }} />
               <div
                 aria-hidden
-                className="pointer-events-none absolute top-0 z-10 max-w-[200px] rounded-[var(--r-btn)] bg-[var(--dark-action)] px-3 py-1.5 text-[12.5px] font-semibold leading-snug text-[var(--dark-action-foreground)]"
+                className="pointer-events-none absolute top-0 z-10 max-w-[200px] rounded-[var(--r-mid)] bg-[var(--dark-action)] px-3 py-1.5 text-[12.5px] font-semibold leading-snug text-[var(--dark-action-foreground)]"
                 style={peak.index / n > 0.65 ? { right: `${100 - peakX + 0.8}%` } : { left: `${peakX + 0.8}%` }}
               >
                 {fill(t("{time} · спалах підбору входу"), { time: label(peak.at, false) })}
@@ -122,7 +122,7 @@ export default function EventsChart({ m, onMore }: { m: Model; onMore: () => voi
           {act && active != null && (
             <div
               aria-hidden
-              className="pointer-events-none absolute z-20 min-w-[170px] rounded-[var(--r-card)] border border-[var(--hairline)] bg-[var(--modal-bg)] px-3 py-2 text-[12.5px] shadow-[var(--shadow-raised)]"
+              className="pointer-events-none absolute z-20 min-w-[170px] menu-surface rounded-[var(--r-mid)] px-3 py-2 text-[12.5px]"
               style={{ top: 28, ...(active / n > 0.6 ? { right: `${100 - ((active + 0.5) / n) * 100 + 1}%` } : { left: `${((active + 0.5) / n) * 100 + 1}%` }) }}
             >
               <div className="mb-1 font-semibold text-[var(--fg-display)]">{label(act.start, true)}</div>

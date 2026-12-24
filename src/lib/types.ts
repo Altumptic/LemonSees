@@ -89,6 +89,8 @@ export type HostInput = {
   jumpHostId?: string;
   proxy?: ProxyInput;
   resetHostKey?: boolean;
+  /** Відбиток із `ssh-keygen -lf` на сервері: закріплюється до першого підключення. */
+  expectedHostKey?: string;
   tags?: string[];
   health?: HealthLimits;
 };
@@ -531,7 +533,7 @@ export type NetworkConfig = {
   applySsh: boolean;
   applyOutbound: boolean;
   killSwitch: boolean;
-  remoteDns: boolean;
+  requireProxy: boolean;
   isolateStreams?: boolean;
   lockedByEnv?: boolean;
   hardenedCrypto: boolean;

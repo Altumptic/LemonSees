@@ -15,7 +15,7 @@ const { parseDf } = await import("../server/collector.js");
 const { parseStat, parseEtime } = await import("../server/edr.js");
 const { peerIp, runTool } = await import("../server/netops.js");
 const { rawScript, bsdAuthScript, windowsAuthScript, summarize, parseRaw, countRecentFailed } = await import("../server/threats.js");
-const { cleanFimPaths, unixFimScript, windowsFimScript, scanFim, diffFim } = await import("../server/fim.js");
+const { changedFiles, cleanFimPaths, unixFimScript, windowsFimScript, scanFim, diffFim } = await import("../server/fim.js");
 const { keysScript, usageScript, windowsKeysScript, windowsUsageScript } = await import("../server/hygiene.js");
 const { ruleApplies, fetchRuleLines, tailLog } = await import("../server/logs.js");
 const { ruleCount, RULE_PRESETS } = await import("../server/extensions.js");
@@ -108,6 +108,8 @@ test("values from the analyst stay inside quotes or are rejected", async () => {
   await assert.rejects(tailLog(conn, "eventlog:Sys'tem", 50));
   const nix = { os: "linux", exec: async () => ({ stdout: "", stderr: "", code: 0 }) };
   for (const p of ["/etc/shadow", "/var/log/../../etc/shadow", "/var/log/a;id", "/var/log/a b"]) await assert.rejects(tailLog(nix, p, 50), undefined, p);
+  // /root/.ssh/authorized_keys для звичайного акаунта: закрита не найближча тека, а /root. Це «невідомо», а не «файлу немає»
+  assert.match(unixFimScript("linux"), /while ! \[ -d "\$d" \]/);
   assert.match(unixFimScript("linux", ["/srv/it's"]), /'\/srv\/it'\\''s'/);
   assert.ok(!windowsFimScript(["C:/a'b.txt"]).includes("a'b"));
   assert.deepEqual(cleanFimPaths(["/etc/a", "relative", "/etc/../x", "C:\\x\\y.ini", "/a|b", "/a\nb", "/etc/a", 5, null]), ["/etc/a", "C:/x/y.ini"]);
@@ -317,4 +319,12 @@ test("PowerShell input is one line and stays open: an EOF stalls the neighbourin
 test("an empty port list is unknown, not zero open ports", () => {
   for (const name of ["linux", "darwin", "freebsd"]) assert.equal(_test.unixFacts("@@KV@@\n@@SSHD@@\nSOURCE none\n@@PORTS@@\n@@END@@\n", name).ports, null);
   assert.equal(_test.windowsFacts({ ports: [] }).ports, null);
+});
+
+test("an incident names only the files that changed, not files that never existed on this host", async () => {
+  const base = { at: 1, files: [{ path: "/etc/hosts", sha256: "aa", mode: "644", owner: "root" }, { path: "/etc/gone", sha256: "bb", mode: "644", owner: "root" }, { path: "/etc/rc.local", sha256: "", mode: "", owner: "", missing: true }] };
+  const scan = await scanFim({ os: "linux", exec: async () => ({ stdout: "F|/etc/hosts|cc|1|644|root|1\nM|/etc/gone\nM|/etc/rc.local\n@@END@@", stderr: "", code: 0 }) }, []);
+  const report = diffFim(scan, base);
+  assert.deepEqual(changedFiles(report, base).map((f) => f.path).sort(), ["/etc/gone", "/etc/hosts"]);
+  assert.equal(report.changed, 2);
 });

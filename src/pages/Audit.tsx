@@ -46,7 +46,7 @@ export default function AuditPage() {
     const blob = new Blob([header + body], { type: "text/csv" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `lemonsees-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `glinko-audit-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -66,7 +66,7 @@ export default function AuditPage() {
       />
 
       {events.length > 0 && (
-        <div className="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <div className="mb-6 grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-3">
           <Panel className="xl:col-span-2">
             <SectionHeader icon={ScrollText} title={t("Активність за 14 днів")} />
             <LineChart series={[{ name: t("Події"), data: daily.data, color: "var(--c2)" }]} labels={daily.labels} height={200} />

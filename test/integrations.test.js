@@ -25,6 +25,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+setNetConfig({}); // без цього двигун нікуди не підключається (маршрут ще не прочитано)
+
 // config.js (динамічний імпорт нижче) не повинен торкатися справжньої теки конфігурації
 process.env.SHOK_CONFIG_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "lemonsees-int-"));
 

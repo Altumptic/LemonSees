@@ -65,6 +65,18 @@ has its engine ready 1 to 3.5 seconds after the first start, the portable Window
 Limits: a container shares the kernel of the CI machine, the attack is small and lasts seconds, and the servers are new. Months of
 logs, log rotation and unusual setups are still covered only by tests.
 
+## The lab on one computer
+
+[`scripts/lab.mjs`](../scripts/lab.mjs) starts three Ubuntu servers and an attacker in Docker; the [guide](GUIDE.md) uses it. It was
+run through the web interface on 22 December 2026 with everything at its default. It made 17 wrong logins and one right one, changed one
+file and added one key. Glinko showed 17 attempts and exactly three incidents, one for each. The run also found faults that the
+automatic tests had missed, all fixed:
+
+- the whole page went white after the first attack while geo-IP was off, which is the default;
+- one changed file was reported as eight, because files that never existed on that server were listed too;
+- a file that the account may not see was called missing instead of unknown;
+- incidents were written in Ukrainian for someone using the program in English.
+
 ## Installing the desktop builds
 
 [`installers.yml`](../.github/workflows/installers.yml) installs every package on a clean Windows Server 2025, Ubuntu

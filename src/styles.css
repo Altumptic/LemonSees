@@ -1,10 +1,9 @@
 @import "tailwindcss";
 
 /* Self-hosted variable fonts — жодних мережевих запитів, миттєвий старт в Electron */
-/* Шрифти Glinko (Altumptic): Inter — інтерфейс, Source Serif 4 — заголовки сторінок і назва, JetBrains Mono — IP, хости, ID, журнали.
+/* Шрифти Glinko (Altumptic): Inter — інтерфейс і заголовки (Editorial: системна Cambria), JetBrains Mono — IP, хости, ID, журнали.
    Локальні файли з npm-пакетів @fontsource-variable, жодних мереж. Ліцензія SIL OFL 1.1. */
 @import "@fontsource-variable/inter";
-@import "@fontsource-variable/source-serif-4";
 @import "@fontsource-variable/jetbrains-mono";
 
 @theme inline {
@@ -16,211 +15,333 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
-  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
-  --font-serif: "Source Serif 4 Variable", "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Inter Variable", "Inter", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Consolas, monospace;
-  --font-display: var(--font-serif);
-  /* Радіуси бренду: кнопки 9–10px, картки 14px, теги 6px */
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 10px;
-  --radius-2xl: 14px;
-  --radius-3xl: 18px;
+  --font-display: var(--font-heading);
+  --radius-md: var(--r-sm);
+  --radius-lg: var(--r-sm);
+  --radius-xl: var(--r-mid);
+  --radius-2xl: var(--r-mid);
+  --radius-3xl: var(--r-card);
+  --default-transition-duration: var(--t-fast);
+  --default-transition-timing-function: var(--ease);
 }
 
-/* ---- Clay — світла тема Altumptic (за замовчуванням) ----
-   Палітра бренду: полотно #F5F1EA, сайдбар #EDE7DD, верхня панель #F8F5EF, картки #FFFFFF,
-   межі #E6DFD4, внутрішні лінії #F2ECE3, текст #241D18 / #6E655C.
-   Дія №1 на екрані — брендова теракота (--cta: #C4643A; з білим текстом ~4.0:1, прийнятий виняток власника, див. DESIGN.md; при наведенні — темніша, ≥ 4.5:1); посилання й дрібний текст — #A9502B (--primary / --link),
-   бо білий на #C4643A дає лише ~4.0:1.
-   Контраст усіх пар перевіряє test/contrast.test.js. */
+/* ============================================================================
+   Три теми: Glass (прозоре скло, основна), Calm (спокійна), Editorial (друковане видання).
+   Тема = data-theme на <html>; усі кольори й розміри — змінні, тема міняється лише їх заміною.
+   Економний режим (data-eco="on"): без розмиття й тіней, картки щільніші, меню непрозорі.
+   Контраст усіх пар на кожній темі перевіряє test/contrast.test.js (з урахуванням прозорості та фону).
+   ============================================================================ */
+
+/* ---- Спільні розміри й рух ---- */
 :root {
-  color-scheme: light;
-  --radius: 0.875rem;
   --zoom: 1;
+  --ui-size: 13.5px;
+  --leading: 1.45;
 
-  --ink: #ede7dd; /* сайдбар */
-  --background: #f5f1ea; /* полотно сторінки */
-  --surface: #ffffff; /* картки */
-  --surface-raised: #f8f5ef; /* вкладене / ghost-кнопки / верхня панель */
-  --code-bg: #f2ece3;
-  --log-bg: #241d18; /* темний блок «доказ із журналу» */
-  --log-fg: #f3ece1;
-  --log-muted: #b8ab9b;
+  --r-card: 22px;
+  --r-mid: 14px;
+  --r-sm: 10px;
+  --r-pill: 999px;
+  --r-btn: var(--r-pill);
+  --r-tag: var(--r-sm);
 
-  --foreground: #241d18;
-  --fg-display: #241d18;
-  --muted-foreground: #6e655c;
-  --text-disabled: #6e655c;
+  --gap: 14px; /* проміжок між картками */
+  --pad: 20px; /* відступ усередині картки */
 
-  /* Теракота. --primary — текстова/акцентна (посилання, активні елементи); --cta — заливка єдиної головної дії */
-  --primary: #a9502b;
-  --primary-hover: #8f4222;
-  --primary-foreground: #ffffff;
-  --link: #a9502b;
-  --cta: #c4643a; /* брендова теракота за рішенням власника; з білим ~4.0:1 (див. DESIGN.md, виняток); натиснута/наведена — #b35832 ≥ 4.5:1 */
-  --cta-hover: #b35832;
-  --cta-foreground: #ffffff;
-  --dark-action: #241d18; /* друга за важливістю дія */
-  --dark-action-hover: #3a2f27;
-  --dark-action-foreground: #ffffff;
-  --accent-subtle: color-mix(in oklab, var(--primary) 10%, transparent);
-  --interactive: #3e5c9a;
-  --ring: color-mix(in oklab, var(--primary) 80%, transparent);
+  --title-size: 36px;
+  --title-weight: 350;
+  --title-key-weight: 550;
+  --title-track: -0.035em;
+  --title-leading: 1.12;
 
-  --success: #3b7237;
-  --warning: #855a10;
-  --on-warning: #ffffff;
-  --danger: #b3402a;
-  --info: #4b5d80;
+  --t-fast: 0.16s;
+  --t-slow: 0.32s;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
 
-  /* Важливість: однакова на всіх екранах */
-  --sev-critical: #b3402a;
+/* ---- 1. Glass: прозоре скло (темна, основна). Calm успадковує все, що не перевизначає. ---- */
+:root,
+[data-theme="glass"],
+[data-theme="calm"] {
+  color-scheme: dark;
+  --font-heading: var(--font-sans);
+
+  /* Фон */
+  --bg-color: #1b2a2e;
+  --bg-image: url("/wallpaper.svg");
+  --bg-blur: 5px;
+  --bg-tint: rgb(16 28 32 / 0.34);
+  --bg-peak: #5e5456; /* найсвітліше в картинці */
+  --bg-trough: #0b1619; /* найтемніше в картинці */
+
+  /* Картки, меню */
+  --card-rgb: 30 46 52;
+  --card-alpha: 0.52;
+  --card-blur: blur(26px);
+  --menu-rgb: 28 42 48;
+  --menu-alpha: 0.82;
+  --menu-blur: blur(26px);
+  --surface: rgb(var(--card-rgb) / var(--card-alpha));
+  --modal-bg: rgb(var(--menu-rgb) / var(--menu-alpha));
+  --solid: rgb(var(--menu-rgb) / 1); /* непрозоре: нативні списки, тривожні смуги */
+  --ink: var(--surface); /* сайдбар */
+  --topbar-bg: var(--surface);
+  --background: #1b2a2e;
+  --surface-raised: rgb(255 255 255 / 0.06);
+  --code-bg: rgb(8 18 22 / 0.34);
+  --muted: rgb(255 255 255 / 0.05);
+  --hover: rgb(255 255 255 / 0.08);
+  --scrim: rgb(6 12 15 / 0.55);
+
+  --hairline: rgb(255 255 255 / 0.13);
+  --hairline-soft: rgb(255 255 255 / 0.09);
+  --hairline-strong: rgb(255 255 255 / 0.22);
+  --control-border: rgb(255 255 255 / 0.46);
+
+  --shadow-card: 0 18px 50px rgb(4 12 16 / 0.3), 0 2px 8px rgb(4 12 16 / 0.16);
+  --card-edge: inset 0 1px 0 rgb(255 255 255 / 0.1);
+  --shadow-raised: var(--shadow-card);
+
+  /* Текст */
+  --foreground: rgb(255 255 255 / 0.96);
+  --fg-display: #ffffff;
+  --muted-foreground: rgb(255 255 255 / 0.72);
+  --caption: rgb(255 255 255 / 0.56);
+  --text-disabled: rgb(255 255 255 / 0.72);
+
+  /* Акцент */
+  --primary: #ffa566; /* акцент у тексті; заливка кнопки (--cta) лишається #F07E3A */
+  --primary-hover: #ffb784;
+  --primary-foreground: #1c0e06;
+  --link: #ffa566;
+  --cta: #f07e3a;
+  --cta-hover: #ff9457;
+  --cta-foreground: #1c0e06;
+  --dark-action: #f4f7f7;
+  --dark-action-hover: #ffffff;
+  --dark-action-foreground: #142226;
+  --accent-subtle: color-mix(in oklab, var(--primary) 14%, transparent);
+  --interactive: #a9bee8;
+  --ring: color-mix(in oklab, var(--primary) 90%, transparent);
+
+  /* Смисл: success = «дохід/добре», danger = «витрата/погано» */
+  --success: #9fd6ac;
+  --warning: #e6be73;
+  --on-warning: #1c0e06;
+  --danger: #f69680;
+  --info: #b4c6ec;
+
+  --sev-critical: #b8432f;
   --sev-critical-fg: #ffffff;
-  --sev-high-bg: #f6dcc8;
-  --sev-high-fg: #7a3a14;
-  --sev-med-bg: #ede6db;
-  --sev-med-fg: #4a3f35;
-  --sev-low-bg: #e3ecdc;
-  --sev-low-fg: #335a2f;
-  --sev-info-bg: #e8ecf3;
-  --sev-info-fg: #3f4f73;
-  --sev-high: #a04a1a; /* лінія/точка «високої» на графіках і смужках (не для тексту) */
-  --sev-high-fill: #d9884f; /* заливка «високої» у стовпчиках і секторах (не для тексту) */
-  --sev-med-fill: #c9b79f; /* заливка «середньої» у стовпчиках і секторах (не для тексту) */
+  --sev-high-bg: #5a3620;
+  --sev-high-fg: #ffd8ba;
+  --sev-med-bg: #3f4a4c;
+  --sev-med-fg: #eee6d9;
+  --sev-low-bg: #2c4536;
+  --sev-low-fg: #c6e4c6;
+  --sev-info-bg: #2c3a52;
+  --sev-info-fg: #cbd7f0;
+  --sev-high: #ff9d5f;
+  --sev-high-fill: #e99a5e;
+  --sev-med-fill: #9a8f7d;
 
-  /* Тривожна смуга, вибраний рядок таблиці */
-  --alert-crit-bg: #fbe9e2;
-  --alert-crit-border: #f2cfc3;
-  --alert-warn-bg: #faf0dc;
-  --alert-warn-border: #ecd9b0;
-  --row-selected: #fbf0ea;
-  --live-bg: #eaf3e6;
-  --live-border: #cfe2c8;
+  --alert-crit-bg: #3d2a28;
+  --alert-crit-border: #7a4a40;
+  --alert-warn-bg: #3a3626;
+  --alert-warn-border: #6d5c2c;
+  --row-selected: rgb(240 126 58 / 0.16);
+  --live-bg: rgb(159 214 172 / 0.12);
+  --live-border: rgb(159 214 172 / 0.3);
+
+  --log-bg: rgb(6 14 17 / 0.78);
+  --log-fg: #eef4f4;
+  --log-muted: #b4c2c4;
+  --term-bg: #101b1e;
+  --term-fg: #eef4f4;
+  --term-cursor: #f07e3a;
+  --term-selection: #f07e3a40;
 
   /* Графіки */
-  --chart-normal: #d8cdbf;
-  --chart-suspicious: #d9884f;
-  --chart-blocked: #b3402a;
-  --chart-good: #4e8a49;
-  --chart-good-soft: #9dbe97;
+  --c1: #338ced;
+  --c2: #e76624;
+  --c3: #00a888;
+  --c4: #d28e05;
+  --c5: #e24d8b;
+  --c6: #0aac23;
+  --c7: #9887ef;
+  --c8: #eb6263;
+  --chart-normal: rgb(255 255 255 / 0.24);
+  --chart-suspicious: #e99a5e;
+  --chart-blocked: #f26d55;
+  --chart-good: #6fc084;
+  --chart-good-soft: rgb(159 214 172 / 0.4);
 
-  /* Категоріальна палітра графіків (тепла, розрізнювана) */
-  --c1: #c4643a;
-  --c2: #56688c;
-  --c3: #4e8a49;
-  --c4: #b8862b;
-  --c5: #8a5a83;
-  --c6: #3f7f7a;
-
-  --hairline: #e6dfd4;
-  --hairline-soft: #f2ece3; /* внутрішні лінії всередині карток */
-  --hairline-strong: #d3c9ba;
-  --control-border: #8f8576; /* межа полів, прапорців і кнопок-фільтрів: ≥ 3:1 до поверхні (WCAG 1.4.11) */
-
-  --muted: rgba(36, 29, 24, 0.04);
-  --hover: rgba(36, 29, 24, 0.05);
-  --modal-bg: #ffffff;
-  --topbar-bg: #f8f5ef;
-  --scrim: rgba(36, 29, 24, 0.34);
-
-  /* Радіуси (kit.tsx і нові екрани) */
-  --r-btn: 9px;
-  --r-card: 14px;
-  --r-tag: 6px;
-
-  /* Шрифти для inline-стилів */
-  --ui-size: 13.5px;
-
-  --shadow-card: 0 1px 0 rgba(36, 29, 24, 0.02), 0 1px 2px rgba(36, 29, 24, 0.04);
-  --shadow-raised: 0 18px 48px -20px rgba(36, 29, 24, 0.22), 0 4px 12px -6px rgba(36, 29, 24, 0.1);
-  --glow: color-mix(in oklab, var(--primary) 5%, transparent);
+  --avatar-1: var(--primary);
+  --avatar-2: var(--info);
+  --avatar-3: var(--success);
+  --avatar-4: var(--warning);
+  --avatar-5: var(--danger);
 }
 
-/* ---- Clay Dark — тепла темна тема тих самих ролей ---- */
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #15110e;
-  --background: #1b1713;
-  --surface: #241e19;
-  --surface-raised: #2c251f;
-  --code-bg: #15110e;
-  --log-bg: #120f0c;
-  --log-fg: #f0e9de;
-  --log-muted: #b3a89b;
+/* ---- 2. Calm: спокійна (темна, приглушена) ---- */
+[data-theme="calm"] {
+  --bg-blur: 46px;
+  --bg-tint: rgb(24 34 36 / 0.62);
+  --card-rgb: 34 45 47;
+  --card-alpha: 0.74;
+  --card-blur: blur(18px);
+  --menu-rgb: 34 45 47;
+  --menu-alpha: 0.95;
+  --menu-blur: blur(18px);
 
-  --foreground: #f0e9de;
-  --fg-display: #f8f2e8;
-  --muted-foreground: #b3a89b;
-  --text-disabled: #a09486;
+  --hairline: rgb(255 255 255 / 0.07);
+  --hairline-soft: rgb(255 255 255 / 0.055);
+  --hairline-strong: rgb(255 255 255 / 0.14);
+  --control-border: rgb(255 255 255 / 0.42);
+  --shadow-card: 0 8px 30px rgb(4 12 16 / 0.16);
+  --card-edge: 0 0 0 0 transparent;
 
-  --primary: #e8946a;
-  --primary-hover: #f0a583;
-  --primary-foreground: #1b1713;
-  --link: #eba07a;
-  --cta: #c4643a; /* брендова теракота за рішенням власника; з білим ~4.0:1 (див. DESIGN.md, виняток); натиснута/наведена — #b35832 ≥ 4.5:1 */
-  --cta-hover: #b35832;
-  --cta-foreground: #ffffff;
-  --dark-action: #f0e9de;
-  --dark-action-hover: #ffffff;
-  --dark-action-foreground: #1b1713;
-  --interactive: #93aadb;
+  --foreground: rgb(255 255 255 / 0.9);
+  --fg-display: rgb(255 255 255 / 0.94);
+  --muted-foreground: rgb(255 255 255 / 0.68);
+  --caption: rgb(255 255 255 / 0.56);
+  --text-disabled: rgb(255 255 255 / 0.68);
 
-  --success: #8bb783;
-  --warning: #dcab4a;
-  --on-warning: #241e19; /* значок на жовтій заливці: 7.8:1 */
-  --danger: #f0907b;
-  --info: #9aa8c4;
+  --primary: #eca678;
+  --primary-hover: #f3bb96;
+  --link: #eca678;
+  --cta: #e29668;
+  --cta-hover: #ecab83;
+  --success: #a8c8aa;
+  --danger: #e29c8a;
+  --warning: #d9bd85;
+  --info: #b3c0da;
+  --sev-high: #e8a579;
+  --sev-high-fill: #d49a72;
+  --chart-suspicious: #d49a72;
+  --chart-blocked: #dd7e69;
+  --chart-good: #86b98a;
+  --term-cursor: #e29668;
+  --term-selection: #e2966840;
+}
 
-  --sev-critical: #c04833;
-  --sev-critical-fg: #ffffff;
-  --sev-high-bg: #4f2f1c;
-  --sev-high-fg: #f7cfae;
-  --sev-med-bg: #3a332c;
-  --sev-med-fg: #e2d8ca;
-  --sev-low-bg: #2b3a28;
-  --sev-low-fg: #bcd8b4;
-  --sev-info-bg: #2a3243;
-  --sev-info-fg: #c1cce3;
-  --sev-high: #e08a4f;
-  --sev-high-fill: #e0955f;
-  --sev-med-fill: #8a7b68;
+/* ---- 3. Editorial: друковане видання (світла) ---- */
+[data-theme="editorial"] {
+  --surface: rgb(var(--card-rgb) / var(--card-alpha)); /* перерахувати тут: мініатюра теми живе всередині іншої теми */
+  --modal-bg: rgb(var(--menu-rgb) / var(--menu-alpha));
+  color-scheme: light;
+  --font-heading: Cambria, "Times New Roman", serif;
+  --title-weight: 400;
+  --title-key-weight: 400;
+  --title-track: -0.015em;
 
-  --alert-crit-bg: #3a221b;
-  --alert-crit-border: #5a3328;
-  --alert-warn-bg: #38301a;
-  --alert-warn-border: #574520;
-  --row-selected: #2f211b;
-  --live-bg: #22301f;
-  --live-border: #36502f;
+  --bg-image: linear-gradient(160deg, #f1ecdf 0%, #e6e0d2 55%, #dcd6c8 100%);
+  --bg-peak: #f1ecdf;
+  --bg-trough: #dcd6c8;
+  --bg-color: #e9e4d8;
+  --background: #e9e4d8;
+  --bg-blur: 30px;
+  --bg-tint: rgb(236 231 220 / 0.78);
+  --card-rgb: 250 247 240;
+  --card-alpha: 0.86;
+  --card-blur: blur(14px);
+  --menu-rgb: 252 250 245;
+  --menu-alpha: 0.98;
+  --menu-blur: blur(14px);
 
-  --chart-normal: #51483f;
-  --chart-suspicious: #e0955f;
-  --chart-blocked: #d9604a;
-  --chart-good: #7fb27a;
-  --chart-good-soft: #4b6b47;
+  --surface-raised: rgb(31 34 32 / 0.04);
+  --code-bg: rgb(31 34 32 / 0.06);
+  --muted: rgb(31 34 32 / 0.04);
+  --hover: rgb(31 34 32 / 0.06);
+  --scrim: rgb(40 36 28 / 0.34);
 
-  --c1: #e0875c;
-  --c2: #8fa3c9;
-  --c3: #8fb574;
-  --c4: #d9ac52;
-  --c5: #b98bb2;
-  --c6: #6fb0a8;
+  --hairline: rgb(31 34 32 / 0.16);
+  --hairline-soft: rgb(31 34 32 / 0.12);
+  --hairline-strong: rgb(31 34 32 / 0.26);
+  --control-border: rgb(31 34 32 / 0.56);
+  --shadow-card: 0 1px 2px rgb(60 50 30 / 0.1);
+  --card-edge: 0 0 0 0 transparent;
+  --shadow-raised: 0 10px 30px -14px rgb(60 50 30 / 0.3);
 
-  --hairline: #372f27;
-  --hairline-soft: #2d2620;
-  --hairline-strong: #4a4036;
-  --control-border: #85796b;
+  --foreground: rgb(31 34 32 / 0.97);
+  --fg-display: #1f2220;
+  --muted-foreground: rgb(31 34 32 / 0.76);
+  --caption: rgb(31 34 32 / 0.68);
+  --text-disabled: rgb(31 34 32 / 0.68);
 
-  --muted: rgba(250, 244, 234, 0.04);
-  --hover: rgba(250, 244, 234, 0.06);
-  --modal-bg: #2a231d;
-  --topbar-bg: #1f1a16;
-  --scrim: rgba(10, 8, 6, 0.62);
+  --primary: #a83e0b;
+  --primary-hover: #8c3308;
+  --primary-foreground: #fffaf4;
+  --link: #a83e0b;
+  --cta: #c2480e;
+  --cta-hover: #a83e0b;
+  --cta-foreground: #fffaf4;
+  --dark-action: #1f2220;
+  --dark-action-hover: #363a37;
+  --dark-action-foreground: #fffaf4;
+  --accent-subtle: color-mix(in oklab, var(--primary) 9%, transparent);
+  --interactive: #33528f;
 
-  --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.25), 0 1px 3px rgba(0, 0, 0, 0.2);
-  --shadow-raised: 0 20px 50px -20px rgba(0, 0, 0, 0.7), 0 4px 12px -6px rgba(0, 0, 0, 0.5);
-  --glow: color-mix(in oklab, var(--primary) 4%, transparent);
+  --success: #2c7046;
+  --warning: #7d540c;
+  --on-warning: #fffaf4;
+  --danger: #b03820;
+  --info: #44557a;
+
+  --sev-critical: #b03820;
+  --sev-high-bg: #f2d9c4;
+  --sev-high-fg: #73340f;
+  --sev-med-bg: #e8e1d2;
+  --sev-med-fg: #46403a;
+  --sev-low-bg: #dce8da;
+  --sev-low-fg: #2b5530;
+  --sev-info-bg: #e2e6ef;
+  --sev-info-fg: #39496b;
+  --sev-high: #9c4715;
+  --sev-high-fill: #d9884f;
+  --sev-med-fill: #c3b298;
+
+  --alert-crit-bg: #f8e4dc;
+  --alert-crit-border: #e8c0b2;
+  --alert-warn-bg: #f6ebcf;
+  --alert-warn-border: #e2cd99;
+  --row-selected: rgb(194 72 14 / 0.08);
+  --live-bg: rgb(44 112 70 / 0.08);
+  --live-border: rgb(44 112 70 / 0.25);
+
+  --log-bg: #23211d;
+  --log-fg: #f3ece1;
+  --log-muted: #bcb3a4;
+  --term-cursor: #e2754a;
+  --term-selection: #e2754a40;
+
+  --c1: #257de0;
+  --c2: #f47230;
+  --c3: #00b894;
+  --c4: #f2a600;
+  --c5: #ee7fac;
+  --c6: #008a17;
+  --c7: #6a4ce2;
+  --c8: #ec4647;
+  --chart-normal: #cfc5b1;
+  --chart-suspicious: #c8703a;
+  --chart-blocked: #b03820;
+  --chart-good: #2c7046;
+  --chart-good-soft: #9dbe97;
+}
+
+/* ---- Економний режим: без розмиття й тіней, щільніші картки, непрозорі меню ---- */
+:root[data-eco="on"] {
+  --bg-blur: 0px;
+  --card-alpha: 0.88;
+  --card-blur: none;
+  --menu-alpha: 1;
+  --menu-blur: none;
+  --shadow-card: 0 0 0 0 transparent;
+  --card-edge: 0 0 0 0 transparent;
+  --shadow-raised: 0 0 0 0 transparent;
 }
 
 @layer base {
@@ -249,16 +370,17 @@
     font-family: var(--font-sans);
     font-size: 16px; /* корінь лишається 16px, щоб rem-утиліти Tailwind не зсувалися; інтерфейс — 13.5px нижче */
     letter-spacing: -0.003em;
-    background-color: var(--background);
+    background-color: var(--bg-color);
   }
   body {
     color: var(--foreground);
-    background-color: var(--background);
+    background-color: var(--bg-color);
+    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     overflow-x: hidden;
     font-size: var(--ui-size); /* 13.5px Inter при масштабі 100% (масштаб застосовується як CSS zoom на body) */
-    line-height: 1.5;
+    line-height: var(--leading);
   }
   ::selection {
     background: color-mix(in oklab, var(--primary) 22%, transparent);
@@ -277,8 +399,9 @@
     color: var(--fg-display);
   }
   h1 {
-    font-family: var(--font-serif);
-    font-weight: 600;
+    font-family: var(--font-heading);
+    font-weight: var(--title-weight);
+    letter-spacing: var(--title-track);
   }
   .mono,
   code,
@@ -300,7 +423,7 @@
     color: inherit;
   }
   option {
-    background: var(--surface);
+    background: var(--solid);
     color: var(--foreground);
   }
 }
@@ -313,20 +436,74 @@
   min-height: calc(100dvh / var(--zoom));
 }
 
-/* Картка: тепла поверхня + волосяна межа + мʼяка тінь */
-@utility glass {
+/* Розмиття малює псевдоелемент: backdrop-filter на самій картці зробив би її «коренем фону»,
+   і меню всередині не могли б розмивати те, що під ними. */
+@utility frost {
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    -webkit-backdrop-filter: var(--card-blur);
+    backdrop-filter: var(--card-blur);
+  }
+}
+
+/* Картка: напівпрозора заливка, рамка 1px, розмиття того, що за нею */
+@utility card {
+  @apply frost;
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--hairline);
-  box-shadow: var(--shadow-card);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-card), var(--card-edge);
 }
-
-@utility glass-strong {
-  background: var(--surface-raised);
-  border: 1px solid var(--hairline-strong);
+@utility glass {
+  @apply frost;
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-card), var(--card-edge);
+}
+/* Меню й вікна: щільніша заливка */
+@utility menu-surface {
+  background: var(--modal-bg);
+  border: 1px solid var(--hairline);
   box-shadow: var(--shadow-raised);
+  -webkit-backdrop-filter: var(--menu-blur);
+  backdrop-filter: var(--menu-blur);
+}
+@utility glass-strong {
+  background: var(--modal-bg);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-raised);
+  -webkit-backdrop-filter: var(--menu-blur);
+  backdrop-filter: var(--menu-blur);
+}
+/* isolation створює власний шар: картка з відкритим меню чи підказкою має бути над сусідніми */
+.card:hover,
+.card:focus-within,
+.card:has([aria-expanded="true"]) {
+  z-index: 2;
 }
 
-/* Тихий підпис над заголовком — sentence case, без капсу */
+/* Заголовок сторінки: великий і тонкий, ключове слово жирніше */
+@utility page-title {
+  font-family: var(--font-heading);
+  font-size: var(--title-size);
+  font-weight: var(--title-weight);
+  letter-spacing: var(--title-track);
+  line-height: var(--title-leading);
+  color: var(--fg-display);
+}
+.page-title .key {
+  font-weight: var(--title-key-weight);
+}
+
+/* Тихий підпис над заголовком — sentence case, без капсу. Стоїть прямо на фоні, тому не --caption */
 @utility eyebrow {
   font-family: var(--font-sans);
   font-size: 12.5px;
@@ -335,23 +512,22 @@
   color: var(--muted-foreground);
 }
 
-/* Дисплейні цифри — серіф із табличними цифрами */
+/* Дисплейні цифри — табличні */
 @utility doto {
-  font-family: var(--font-serif);
-  font-weight: 600;
+  font-family: var(--font-heading);
+  font-weight: 550;
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: -0.02em;
 }
 
 @utility serif {
-  font-family: var(--font-serif);
-  font-optical-sizing: auto;
-  font-weight: 600;
+  font-family: var(--font-heading);
+  font-weight: 550;
 }
 
-/* Словесний знак Glinko — Source Serif 4, 600 */
+/* Словесний знак Glinko */
 @utility brand-word {
-  font-family: var(--font-serif);
+  font-family: var(--font-heading);
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -405,7 +581,7 @@
   }
 }
 .fade-in {
-  animation: fade-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: fade-in var(--t-slow) var(--ease);
 }
 
 @keyframes pop-in {
@@ -419,7 +595,7 @@
   }
 }
 .pop-in {
-  animation: pop-in 160ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: pop-in var(--t-fast) var(--ease);
 }
 
 @keyframes shimmer {
@@ -434,7 +610,7 @@
   background: linear-gradient(90deg, var(--muted) 0%, var(--hover) 50%, var(--muted) 100%);
   background-size: 800px 100%;
   animation: shimmer 1.4s linear infinite;
-  border-radius: 12px;
+  border-radius: var(--r-mid);
 }
 
 /* Зона перетягування вікна (Electron, прихований заголовок) */
@@ -450,17 +626,22 @@
   app-region: no-drag;
 }
 
-/* Мʼяке тепле сяйво згори сторінки */
-.app-bg::before {
+/* Фон на весь екран: картинка, розмиття, зверху тонування. Вихід за краї ховає світлу облямівку розмиття. */
+.app-bg::before,
+.app-bg::after {
   content: "";
   position: fixed;
-  inset: 0;
   pointer-events: none;
   z-index: 0;
-  background: radial-gradient(60% 40% at 50% -14%, var(--glow), transparent 72%);
 }
-:root[data-effects="off"] .app-bg::before {
-  display: none;
+.app-bg::before {
+  inset: calc(var(--bg-blur) * -2);
+  background: var(--bg-color) var(--bg-image) center / cover no-repeat;
+  filter: blur(var(--bg-blur));
+}
+.app-bg::after {
+  inset: 0;
+  background: var(--bg-tint);
 }
 
 /* Зменшення руху */
@@ -493,7 +674,7 @@ input[type="range"].shok-range::-webkit-slider-thumb {
 
 /* xterm контейнер (термінал завжди темний) */
 .term-wrap {
-  background: #1f1e1c;
+  background: var(--term-bg);
 }
 .term-wrap .xterm {
   padding: 14px;
@@ -523,7 +704,7 @@ html[data-privacy="on"] .term-wrap .xterm {
 
 /* Таблиці даних — легкі розділювачі та hover рядка (для великих списків) */
 .data-table tbody tr {
-  transition: background-color 120ms;
+  transition: background-color var(--t-fast) var(--ease);
 }
 .data-table tbody tr:hover {
   background: var(--hover);

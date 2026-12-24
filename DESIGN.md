@@ -1,43 +1,38 @@
 # Glinko by Altumptic — Design Spec
 
-Single source of truth for the UI. The interface is a calm "clay" theme of the Altumptic brand: warm paper, an editorial
-serif for page headings, one terracotta action per screen. Level and logic like Cloudflare Security, Datadog and Wazuh, but
-readable by a non-specialist: within 5 seconds it is clear whether everything is OK, what is on fire and what to click.
-No gradient cards, no neon, no emoji, no identical meaningless tiles, no decorative icons.
+Single source of truth for the UI. Three themes over one set of tokens: **Glass** (dark, default), **Calm** (dark, muted) and **Editorial**
+(light, like print). One primary action per screen; readable by a non-specialist: within 5 seconds it is clear whether everything is OK, what is
+on fire and what to click. No emoji, no identical meaningless tiles, no decorative icons.
 
-Tokens live in `src/styles.css` (`:root` = Clay light, default; `[data-theme="dark"]` = Clay Dark). Token names are stable:
-unredesigned pages keep working and simply pick up the new values.
+Tokens live in `src/styles.css`. The theme is `data-theme` on `<html>` (`glass`, `calm`, `editorial`); `data-eco="on"` is economy mode.
+A theme changes only variables.
 
-## 1. Color (Altumptic clay palette)
+## 1. Themes
 
-| Role | Token | Light |
-|---|---|---|
-| Page | `--background` | #F5F1EA |
-| Sidebar | `--ink` | #EDE7DD |
-| Top bar | `--topbar-bg` | #F8F5EF |
-| Cards | `--surface` | #FFFFFF |
-| Border | `--hairline` | #E6DFD4 |
-| Inner lines | `--hairline-soft` | #F2ECE3 |
-| Text / secondary | `--foreground` / `--muted-foreground` | #241D18 / #6E655C |
-| Primary action (ONE per screen) | `--cta` | #C4643A (the brand terracotta, owner's decision), white bold text; hover #B35832 |
-| Important secondary action | `--dark-action` | #241D18, white text |
-| Links, small accent text, active states | `--primary` = `--link` | #A9502B |
-| Severity | `--sev-critical` (white text), `--sev-high-bg/-fg`, `--sev-med-bg/-fg`, `--sev-low-*`, `--sev-info-*` | #B3402A · #F6DCC8/#7A3A14 · #EDE6DB/#4A3F35 |
-| Charts | `--chart-normal` `--chart-suspicious` `--chart-blocked` `--chart-good` `--chart-good-soft` | #D8CDBF · #D9884F · #B3402A · #4E8A49 · #9DBE97 |
-| Dark log block | `--log-bg` / `--log-fg` | #241D18 / #F3ECE1 |
-| Alert strip, selected row, live | `--alert-crit-*`, `--alert-warn-*`, `--row-selected`, `--live-*` | warm tints |
+| Token | Glass | Calm | Editorial |
+|---|---|---|---|
+| Text `--foreground` | white 96 % (secondary 72, captions 56) | white 90 % | #1F2220 at 97 % (76, 68) |
+| Button `--cta` / text on it | #F07E3A / #1C0E06 | #E29668 / #1C0E06 | #C2480E / #FFFAF4 |
+| Accent in text `--primary` | #FFA566 | #ECA678 | #A83E0B |
+| Good / bad | #9FD6AC / #F69680 | #A8C8AA / #E29C8A | #2C7046 / #B03820 |
+| Card `--surface` | #1E2E34 at 52 %, blur 26px | #222D2F at 74 %, blur 18px | #FAF7F0 at 86 % |
+| Menus `--modal-bg` | #1C2A30 at 82 % | #222D2F at 95 % | #FCFAF5 at 98 % |
+| Border / divider | white 13 % / 9 % | white 7 % | text 16 % / 12 % |
+| Background | #1B2A2E, picture blurred 5px, tint .34 | blurred 46px, tint .62 | #E9E4D8, soft gradient, tint .78 |
 
-- **Accepted exception (owner's decision, 22 Dec 2026):** white bold 13.5 px text on the brand #C4643A is about 4.0:1, below the 4.5:1 AA threshold for normal text (it passes 3:1). It applies to the one primary button per screen and the avatar only; hover is #B35832 (4.6:1). A darker fill (#B65830, 4.7:1) would remove the exception.
-- Chart fills `--chart-suspicious` (#D9884F, about 2.8:1 on white) and `--chart-normal` are below 3:1 as non-text contrast; every bar value is also printed as a number or listed in text, so no information depends on the colour alone. A future change should darken these fills.
-  Every text colour on a surface (links, success/warning/danger, muted) is >= 4.5:1. `test/contrast.test.js` computes the pairs for both themes from the tokens.
-- `--success`, `--warning`, `--danger`, `--info` are the text-safe semantic colours; chart fills use `--chart-*` and the categorical `--c1..c6`.
-- Rule: colour carries meaning. Neutral is warm grey; only status/risk uses red/orange/green. Severity colours are identical on every screen.
-- Clay Dark mirrors the same roles on warm charcoal (`#1B1713` page, `#241E19` cards) with lighter clay for text.
+Charts `--c1…--c8`: Glass and Calm `#338CED #E76624 #00A888 #D28E05 #E24D8B #0AAC23 #9887EF #EB6263`; Editorial
+`#257DE0 #F47230 #00B894 #F2A600 #EE7FAC #008A17 #6A4CE2 #EC4647`.
+
+Three values differ from the first specification, to keep WCAG 2.2 AA: the accent in *text* is lighter (dark themes) or darker (Editorial) than
+the button fill; Editorial captions are 68 % instead of 64 %; the landscape is a dusk picture (`public/wallpaper.svg`, original work), because
+text sits directly on it. `test/contrast.test.js` composites every pair over the brightest and darkest point of the background.
+
+Economy mode: no blur or shadows, cards 88 % opaque, menus opaque.
 
 ## 2. Typography (self-hosted via @fontsource-variable, no CDN; works offline in Electron)
 
-- Interface: **Inter**, 13.5px base (`--ui-size`).
-- Page headings and the wordmark: **Source Serif 4**, weight 600 (`--font-serif`, `.serif`, `h1`).
+- Interface: **Inter** (fallback Segoe UI, system-ui), 13.5px base (`--ui-size`), line 1.45, tabular numbers.
+- Page headings (`.page-title`): 36px, weight 350, tracking -0.035em, the keyword (last word) 550. Editorial: **Cambria** (fallback Times New Roman), 400, -0.015em.
 - IPs, hosts, IDs, logs, terminal: **JetBrains Mono**. Never for labels.
 - Labels (`.eyebrow`) are sentence case, 12.5px, medium weight.
 
@@ -45,7 +40,7 @@ unredesigned pages keep working and simply pick up the new values.
 
 Default UI scale is **100 %** = 13.5px Inter (presets 90 / 100 / 115 / 130 in Settings, slider 80-150). Scale is CSS `zoom` on `body`; the root stays 16px so
 rem utilities do not shift; shell heights use `.h-app` / `.min-h-app` (`100dvh / --zoom`).
-Radii: buttons 9px (`--r-btn`), cards 14px (`--r-card`), tags 6px (`--r-tag`). Hit targets >= 34px (buttons 36px). Mock-up width 1440px.
+Radii: cards 22px (`--r-card`), middle 14px (`--r-mid`), small 10px (`--r-sm`); buttons and switches are pills (`--r-btn`); multi-line blocks use `--r-mid`. Gap between cards 14px (`--gap`), padding 20px (`--pad`). Hit targets >= 34px (buttons 36px). Mock-up width 1440px.
 
 ## 4. Components
 
@@ -72,11 +67,11 @@ Older pages still use `src/components/ui.tsx` (`Panel`, `PageHeader`, `PrimaryBu
 
 Dependency-free SVG: `LineChart` (multi-series, crosshair tooltip), `StackedBars`, `Donut` (hover legend),
 `Heatmap`, `Radar`, `MiniTrend` (inside `Kpi`); `charts2.tsx`: `Sankey`, `Treemap`, `Funnel`, `CalendarHeatmap`, `Gauge`. Severity tag colours come from the `--sev-*` tokens (`SeverityTag`), chart severity colours from `SEV_COLOR`, categorical
-series from `--c1…--c6` (theme-aware). Rendered at real pixel width for crisp labels.
+series from `--c1…--c8` (theme-aware). Rendered at real pixel width for crisp labels.
 
 ## 7. Brand
 
-Mark: the clay bowl (`public/logo.svg`, `BrandMark`; `npm run assets` regenerates PNGs). Wordmark: "Glinko" in Source Serif 4 600 + "by Altumptic". Never recolour the mark outside the clay/ink pair.
+Mark: the clay bowl (`public/logo.svg`, `BrandMark`; `npm run assets` regenerates PNGs). Wordmark: "Glinko" in the heading font, 600 + "by Altumptic". Never recolour the mark outside the clay/ink pair.
 
 ## 8. Performance
 
@@ -87,9 +82,9 @@ Mark: the clay bowl (`public/logo.svg`, `BrandMark`; `npm run assets` regenerate
 
 ## 9. Motion
 
-160–220ms ease-out fades; `live-dot` pulse for live status. Respects `data-motion="reduced"`.
+0.16s and 0.32s, `cubic-bezier(.22, 1, .36, 1)`; `live-dot` pulse for live status. Respects `data-motion="reduced"`.
 
 ## 10. Accessibility
 
-Text contrast ≥ WCAG AA on both themes. Status never by color alone (dot + label).
-Visible `:focus-visible` ring in clay. Dialogs have `role="dialog"` + Esc.
+Text contrast ≥ WCAG AA on all three themes. Status never by color alone (dot + label).
+Visible `:focus-visible` ring in the accent. Dialogs have `role="dialog"` + Esc.

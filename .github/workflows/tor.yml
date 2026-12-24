@@ -1,0 +1,31 @@
+name: Tor
+
+# The real engine through the real Tor network, with a firewall that counts every packet that tries to go past Tor
+# (scripts/validate-tor.mjs). Separate from CI, because it depends on a public network.
+on:
+  pull_request:
+    paths: ["server/**", "scripts/validate-tor.mjs", ".github/workflows/tor.yml"]
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tor:
+    name: Through the real Tor network
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq tor
+      - run: bash scripts/ci-sshd.sh
+      - run: node scripts/validate-tor.mjs
+      - if: failure()
+        run: sudo journalctl -u tor@default --no-pager -n 60

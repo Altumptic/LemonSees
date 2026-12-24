@@ -4,12 +4,12 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 
 | File | What it is |
 |---|---|
-| `.github/workflows/ci.yml` |  |
+| `.github/workflows/ci.yml` | A newer push to the same pull request makes the older run useless; runs on main are never cancelled. |
 | `.github/workflows/codeql.yml` |  |
-| `.github/workflows/datadog-synthetics.yml` | This workflow will trigger Datadog Synthetic tests within your Datadog organisation |
 | `.github/workflows/installers.yml` | Installs every desktop build on a clean machine, starts it, restarts it and removes it (scripts/smoke-desktop.mjs). |
 | `.github/workflows/packages.yml` | The Homebrew cask, the AUR package and the Scoop manifest in this repository really install and start the published release; |
 | `.github/workflows/release.yml` | Тег v* → портативні збірки Windows/Linux + веб-архів, а також докази автентичності (Altumptic PSB §3): |
+| `.github/workflows/tor.yml` | The real engine through the real Tor network, with a firewall that counts every packet that tries to go past Tor |
 | `AGENTS.md` | AGENTS.md — Glinko (read this first, then stop exploring) |
 | `CHANGELOG.md` | Changelog |
 | `CLAUDE.md` |  |
@@ -19,6 +19,9 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `README.md` | Glinko |
 | `SECURITY.md` | Security Policy |
 | `SUPPORT.md` | Getting help with Glinko |
+| `bench/compare/lab.mjs` | Comparison lab: Glinko against the tools people use for the same jobs on one Linux server. |
+| `bench/compare/results/2026-12-23-lynis-report.dat` | Lynis Report |
+| `bench/compare/results/2026-12-23.json` |  |
 | `bench/core.bench.mjs` | Бенчмарк гарячих шляхів. Запуск: npm run bench  (потрібен зібраний .wasm: npm run build:core) |
 | `core/fuzz/Cargo.toml` |  |
 | `core/lemonsees-core/Cargo.toml` |  |
@@ -33,7 +36,10 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `core/lemonsees-wasm/Cargo.toml` |  |
 | `core/lemonsees-wasm/src/lib.rs` | WebAssembly-обгортка над `lemonsees-core`. |
 | `docs/ARCHITECTURE.md` | Architecture |
+| `docs/COMPARISON.md` | Glinko compared with Lynis, AIDE, fail2ban, Wazuh and OpenSCAP |
 | `docs/DEVELOPMENT.md` | Development |
+| `docs/FIRST-SERVER.md` | Monitor your first Linux server |
+| `docs/GUIDE.md` | Your first hour with Glinko |
 | `docs/INSTALL.md` | Install Glinko |
 | `docs/OPEN-ITEMS.md` | Open items: what a person has to do |
 | `docs/PERFORMANCE.md` | Performance (measured, reproducible) |
@@ -64,6 +70,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `docs/security/THREAT-MODEL.md` | Glinko — Threat model (short) |
 | `docs/security/TOR.md` | Tor, concealment and network privacy |
 | `docs/security/VERIFY.md` | Verify a Glinko release (formerly LemonSees) |
+| `docs/site/glinko.md` | Site kit: Glinko (state of 2026-12-23) |
 | `electron/main.js` | Glinko by Altumptic — десктопна SOC-оболонка для Windows і Linux. |
 | `package.json` |  |
 | `scripts/build-core.mjs` | Збірка Rust-ядра у WebAssembly → server/core/lemonsees_core.wasm (+ .sha256). |
@@ -74,6 +81,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `scripts/gen-packages.mjs` | Homebrew cask, AUR PKGBUILD, маніфести Scoop і winget для опублікованого релізу: node scripts/gen-packages.mjs v3.9.0-rc.1 |
 | `scripts/gen-repo-map.mjs` | Генерує docs/ai/REPO_MAP.md: файл → однорядковий опис (перший коментар/doc-рядок) + розмір. |
 | `scripts/gen-third-party.mjs` | Перелік сторонніх ліцензій. |
+| `scripts/lab.mjs` | A small fleet of real servers on your own computer, to try Glinko on something other than the demo data (docs/GUIDE.md). |
 | `scripts/promo-overlay.js` | Оверлей «режисера» для промо-ролику Glinko by Altumptic. |
 | `scripts/promo.cjs` | Glinko by Altumptic — промо-ролик із ЖИВОГО застосунку (демо-режим), без монтажу картинок. |
 | `scripts/render.cjs` | Glinko by Altumptic — генератор графіки через офскрін-рендер Electron. |
@@ -83,6 +91,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `scripts/validate-distros.mjs` | The whole engine against a real sshd on one Linux distribution, over the network, with real failed logins. |
 | `scripts/validate-host.mjs` | Runs the REAL collectors against a real system and compares their answers with independent sources. No SSH and no mocks: |
 | `scripts/validate-ssh.mjs` | End-to-end validation: the real engine, a real sshd, real failed logins. Nothing is mocked. |
+| `scripts/validate-tor.mjs` | The real engine through the real Tor network, with a firewall that counts every packet the engine tries to send past Tor. |
 | `scripts/world-dots.mjs` | Генерує src/lib/worldDots.ts — крапкову маску суші (equirectangular) для карти атак. |
 | `server/agent.js` | Опційний агент Glinko: легкий POSIX-sh колектор (лише читання, без root, без демонів). |
 | `server/alertlang.js` | Мова текстів, які двигун пише сам: інциденти, їхні подробиці й сповіщення в інтеграції (Slack, Telegram, пошта чергового). |
@@ -107,6 +116,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `server/guard.js` | Захист периметра двигуна (PSB §5.1, §5.3): |
 | `server/health.js` | Сповіщення про стан хоста: процесор, памʼять, диск, inode, swap і втрата звʼязку. Чиста логіка без вводу-виводу (test/health.test.js). |
 | `server/history.js` | Історія метрик: останні виміри як є, далі хвилинні й 15-хвилинні інтервали. Для інтервалу зберігаються середнє і МАКСИМУМ: |
+| `server/hostkeys.js` | Перевірка ключа хоста за known_hosts аналітика (формат OpenSSH, sshd(8) "SSH_KNOWN_HOSTS FILE FORMAT"). |
 | `server/hygiene.js` | SSH-гігієна парку (docs/features/ssh-hygiene.md): ефективні налаштування sshd, ключі в authorized_keys з відбитками, |
 | `server/hygienealerts.js` | Сповіщення про ЗМІНИ SSH-гігієни: новий ключ в authorized_keys і погіршення налаштувань sshd між двома сканами одного хоста. |
 | `server/hygieneextra.js` | SSH-гігієна: те, чого не видно з глобальних налаштувань — перевизначення з блоків `Match` для окремих акаунтів, центри сертифікації, |
@@ -144,6 +154,8 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/components/SectionNav.tsx` | «Ще в цьому розділі»: під заголовком сторінки одна стисла кнопка зі списком усіх сторінок пункту меню, щоб другорядні екрани |
 | `src/components/Sidebar.tsx` | Лівий сайдбар Glinko (232px): знак і «by Altumptic», перемикач середовища, меню простою мовою у трьох групах, |
 | `src/components/SshConfigImport.tsx` | Причини й попередження приходять із сервера англійською: тут вони відповідають локалізованим рядкам. |
+| `src/components/ThemeSwitch.tsx` | Перемикач тем: Glass, Calm, Editorial. Кнопка верхньої панелі з меню; той самий список на сторінці налаштувань. |
+| `src/components/TitleText.tsx` | Заголовок сторінки: тонкий, з жирнішим ключовим словом (останнє слово назви; у назві з одного слова — вона вся). |
 | `src/components/Topbar.tsx` | Верхня панель: пошук із підказкою синтаксису (ip:, host:, user:) і гарячою клавішею «/», період (15 хв … 7 днів), |
 | `src/components/charts.tsx` | Легка SVG-бібліотека графіків без залежностей: лінійні, стовпчикові з накопиченням, |
 | `src/components/charts2.tsx` | Розширені графіки аналітики: Sankey, Treemap, воронка, календарна теплова карта, шкала. |
@@ -180,12 +192,14 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/lib/cspNonce.ts` | Одноразовий nonce для <style>, який створює бібліотека термінала (xterm). CSP сторінки не має 'unsafe-inline' для стилів: |
 | `src/lib/demo.ts` | Демо-режим: повністю локальний «двигун» з правдоподібними даними. |
 | `src/lib/demoExt.ts` | Демо-дані для модулів 3.1: мережа/приватність, інтеграції, Wazuh, правила, агенти. |
+| `src/lib/engineText.ts` | Повідомлення двигуна, яких немає серед рядків інтерфейсу (i18n.ts): помилки SSH, проксі, файлів та інтеграцій. |
 | `src/lib/engines.ts` | Клієнтський реєстр рушіїв БД (дзеркало server/engines.js). |
 | `src/lib/health.ts` | Назва активної тривоги про стан хоста: "disk:/data" → «Диск /data». |
 | `src/lib/hostStatus.d.ts` | Ключ i18n (українською). |
 | `src/lib/hostStatus.js` | Стан сервера простими словами — ОДНА функція для всіх екранів (Огляд, Сервери й агенти, Інциденти). |
 | `src/lib/i18n.ts` | Легка i18n: ключ — український рядок, словники — переклади. |
 | `src/lib/intent.ts` | Наміри через хеш: #/infra/hosts?new — сторінка відкриває форму створення. |
+| `src/lib/lang.ts` | Мова першого запуску: перша з мов браузера, яку Glinko має; інакше англійська. Далі діє вибір користувача в налаштуваннях. |
 | `src/lib/numfmt.ts` | Числа з одиницями мовою інтерфейсу (інваріант 8): «1,2 млн» / «1.2M» / «1,2 Mio.» без вбудованих українських слів. |
 | `src/lib/overviewCore.d.ts` |  |
 | `src/lib/overviewCore.js` | Огляд безпеки: чиста логіка (без DOM і React), щоб її можна було перевірити в Node (test/overview.test.js). |
@@ -195,6 +209,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/lib/redactCore.js` | Режим приватності для скриншотів: чиста логіка пошуку чутливих фрагментів у тексті (без DOM, тестується в Node). |
 | `src/lib/settings.ts` |  |
 | `src/lib/shell.ts` | Спільний стан оболонки: середовище, швидкість подій, відкриті інциденти. |
+| `src/lib/themes.ts` | Три теми інтерфейсу. Кольори й розміри живуть у src/styles.css (data-theme); тут лише список і міграція старих значень. |
 | `src/lib/threatsUi.ts` | Чиста логіка екрана «Атаки й загрози» і матриці MITRE: злиття звітів кількох серверів, підсумки по країнах, |
 | `src/lib/types.ts` | Пороги сповіщень про стан; 0 — перевірку вимкнено. У хоста — лише поля, що відрізняються від загальних. |
 | `src/lib/worldDots.ts` | Згенеровано scripts/world-dots.mjs — не редагувати вручну. |
@@ -244,13 +259,17 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/authfallback.test.js` | JS-відповідник пошуку підозрілих входів (server/authfallback.js) мусить поводитись так само, як Rust-ядро. |
 | `test/bins.test.js` | Command names: the new Glinko names exist next to the old LemonSees ones; every bin target and launcher exists. |
 | `test/cli.test.js` |  |
-| `test/contrast.test.js` | WCAG 2.2 AA: контраст пар «текст на поверхні» у світлій (Clay) і темній темі, прямо з токенів src/styles.css. |
+| `test/contrast.test.js` | WCAG 2.2 AA: контраст пар «текст на поверхні» в темах Glass, Calm і Editorial (і в економному режимі), прямо з токенів src/styles.css. |
 | `test/core.test.js` | Тести Rust-ядра (WASM) та його інтеграції. Якщо .wasm не зібрано (npm run build:core) — тести ядра пропускаються, |
 | `test/csp.test.js` | CSP (PSB §5.1): жодного 'unsafe-inline' ні для скриптів, ні для стилів; nonce для стилів випадковий на кожну відповідь. |
 | `test/deploy.test.js` | Web deployment: invariants of the Dockerfile, docker-compose.yml, the release workflow and docs/deploy/WEB.md, |
+| `test/electron-privacy.test.js` | The desktop shell must not open connections of its own outside the engine (and so outside the proxy and kill switch). |
+| `test/engine-text.test.js` | Кожне повідомлення про помилку, яке двигун пише українською, інтерфейс уміє показати мовою користувача. |
 | `test/env.test.js` | GLINKO_* — основні змінні середовища, LEMONSEES_* — старі імена (працюють і далі); GLINKO_* має пріоритет. |
 | `test/erase.test.js` | «Стерти всі дані» (CRA Annex I 2(m), GDPR ст. 17) і видалення старих закритих інцидентів (GDPR ст. 5(1)(e)). |
+| `test/hardening-checks.test.js` | Нові перевірки Linux (SSH-алгоритми, журнал, hostbased, LoginGraceTime, PermitUserEnvironment, права файлів, сервіси без шифрування). |
 | `test/hardening.test.js` | Регресійні тести на виправлення з аналізу CodeQL (chore/security-triage). |
+| `test/hostkeys.test.js` | Ключ хоста: known_hosts аналітика (вектори з реального ssh-keygen 9.6), рішення про підключення, ручне закріплення |
 | `test/hygiene-alerts-e2e.test.js` | Наскрізно: скан → порівняння з попереднім → інциденти, з планувальником. Справжнє Rust-ядро, фейковий SSH-хост, фейковий Express. |
 | `test/hygiene-nocore.test.js` | Ті самі наскрізні сценарії гігієни (скан → порівняння → інциденти → планувальник), але БЕЗ Rust-ядра. |
 | `test/hygiene.test.js` | SSH-гігієна: серверна частина (docs/features/ssh-hygiene.md). Тести ядра, що потребують .wasm, пропускаються без нього. |
@@ -269,11 +288,13 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/rules-api.test.js` | Правила через справжній двигун: набір, імпорт файлу, повтор, експорт; і командний рядок поверх того самого API. |
 | `test/security.test.js` | Негативні тести безпеки (PSB §7): fail-closed, цілісність шифрування, Host/Origin, розбір недовіреного вводу. |
 | `test/servers-ui.test.js` | «Сервери й агенти»: спільний стан сервера (hostStatus), фільтри, навантаження, події, агенти — чиста логіка без React, |
+| `test/ssh-reset.test.js` | Сервер, що обриває TCP до рукостискання SSH: ssh2 тоді повідомляє про помилку двічі (обрив сокета і «Connection lost |
 | `test/sshconfig.test.js` | Імпорт з ~/.ssh/config: семантика OpenSSH, безпека читання, стійкість до сміття. |
 | `test/sshdjournal.test.js` | Регресія, знайдена на справжньому хості (Kali, OpenSSH 10.3, лише journald): з OpenSSH 9.8 події входу пише процес |
 | `test/sshfallback.test.js` | SSH-гігієна без ядра: JS-дзеркало (server/sshfallback.js) має давати ТОЙ САМИЙ результат, що й Rust (core/.../ssh.rs). |
 | `test/suspects.test.js` | Підозрілі входи: серйозність, дедуплікація, збір журналу (одне джерело), наскрізно через ядро. |
 | `test/terminal.test.js` | Термінал (/ws/term): завеликий кадр чи порушення протоколу не повинні зупиняти двигун. |
+| `test/theme-tokens.js` | Токени трьох тем із src/styles.css для тестів контрасту: каскад блоків, var(), прозорість і накладання на фон. |
 | `test/threats-ui.test.js` | Екран «Атаки й загрози» і матриця MITRE: чиста логіка (src/lib/threatsUi.ts) і читабельність теплової шкали в обох темах. |
 | `test/tls.test.js` | HTTPS-режим: самопідписаний сертифікат має бути SHA-256 / RSA-2048, з SAN і чесним терміном дії (PSB §2.1). |
 | `test/tor-deploy.test.js` | Статична перевірка Tor-розгортання: torrc, compose-файли, entrypoint. Контейнерів тут не запускаємо. |

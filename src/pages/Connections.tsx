@@ -39,13 +39,13 @@ export default function ConnectionsPage() {
         <Panel><div className="py-14 text-center text-[14.5px] text-muted-foreground">{t("Читаю таблицю сокетів…")}</div></Panel>
       ) : data ? (
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+          <div className="grid grid-cols-2 gap-[var(--gap)] md:grid-cols-3">
             <Kpi label={t("Established")} value={data.estabCount} icon={Cable} tone={data.estabCount > 400 ? "warning" : "neutral"} />
             <Kpi label={t("Слухають")} value={data.listenCount} icon={Radio} tone="neutral" />
             <Kpi label={t("Публічні порти")} value={data.listening.filter((l) => isPub(l.local)).length} icon={Server} tone={data.listening.filter((l) => isPub(l.local)).length > 5 ? "warning" : "neutral"} />
           </div>
 
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-3">
             <Panel>
               <SectionHeader icon={Cable} title={t("Стани TCP")} />
               <Donut size={140} thickness={18} items={countBy(data.established, (c) => c.state).map((s, i) => ({ label: s.key, value: s.count, color: SERIES[i % SERIES.length] }))} sub={t("зʼєднань")} />

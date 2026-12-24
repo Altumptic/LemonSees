@@ -92,7 +92,7 @@ export default function DatabasePage() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[280px_1fr]">
+      <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-[280px_1fr]">
         {/* Бічний рейл підключень */}
         <aside className="space-y-2">
           <div className="eyebrow px-1">{t("Підключення")}</div>
@@ -503,7 +503,7 @@ function DataBrowser({
         >
           {tables.length === 0 && <option>{t("немає таблиць")}</option>}
           {tables.map((tb) => (
-            <option key={`${tb.schema}.${tb.name}`} value={`${tb.schema}.${tb.name}`} className="bg-[var(--ink)]">
+            <option key={`${tb.schema}.${tb.name}`} value={`${tb.schema}.${tb.name}`}>
               {tb.schema}.{tb.name}
             </option>
           ))}
@@ -843,7 +843,7 @@ function DbForm({
 
   return (
     <Modal title={editingId ? t("Редагувати базу") : t("Додати базу")} onClose={() => onClose(false)} wide>
-      <div className="grid gap-4">
+      <div className="grid gap-[var(--gap)]">
         <div>
           <div className="eyebrow mb-2">{t("Рушій")}</div>
           <EnginePicker value={form.type} onPick={pickEngine} />
@@ -868,7 +868,7 @@ function DbForm({
                 className="mono w-full rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[14.5px] outline-none focus:border-[var(--hairline-strong)]"
               >
                 {hosts.map((h) => (
-                  <option key={h.id} value={h.id} className="bg-[var(--ink)]">
+                  <option key={h.id} value={h.id}>
                     {h.name}
                   </option>
                 ))}
@@ -886,7 +886,7 @@ function DbForm({
               />
             ) : (
               <>
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-3 gap-[var(--gap)]">
                   <div className="col-span-2">
                     <TextInput label={t("Адреса БД (на сервері)")} value={form.dbHost} onChange={(v) => set("dbHost", v)} placeholder="127.0.0.1" />
                   </div>
@@ -896,12 +896,12 @@ function DbForm({
                 {fam === "redis" ? (
                   <TextInput label={t("Номер БД (0–15)")} value={form.database} onChange={(v) => set("database", v)} placeholder="0" />
                 ) : fam === "http" ? (
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-2 gap-[var(--gap)]">
                     <TextInput label={t("Користувач (Basic, якщо є)")} value={form.user} onChange={(v) => set("user", v)} />
                     <TextInput label={t("База / індекс (необов'язково)")} value={form.database} onChange={(v) => set("database", v)} />
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-2 gap-[var(--gap)]">
                     <TextInput label={t("Користувач БД")} value={form.user} onChange={(v) => set("user", v)} placeholder={fam === "pg" ? "postgres" : fam === "mysql" ? "root" : ""} />
                     <TextInput label={t("База (database)")} value={form.database} onChange={(v) => set("database", v)} />
                   </div>
@@ -985,7 +985,7 @@ function DetectModal({
               className="mono w-full rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[14.5px] outline-none focus:border-[var(--hairline-strong)]"
             >
               {hosts.map((h) => (
-                <option key={h.id} value={h.id} className="bg-[var(--ink)]">
+                <option key={h.id} value={h.id}>
                   {h.name}
                 </option>
               ))}

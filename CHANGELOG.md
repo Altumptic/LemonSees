@@ -1,6 +1,133 @@
 # Changelog
 
+## v3.10.0-rc.1 — 2026-12-24 (release candidate)
+
+**Three themes.** A pre-release: the stable version stays 3.9.1.
+
+- **Glass** (dark, the default): clear frosted cards over a landscape. **Calm** (dark, muted): the background is strongly blurred, for long
+  sessions. **Editorial** (light): warm paper, dark text, serif headings (Cambria, or Times New Roman where Cambria is missing).
+- Switch from the palette button in the top bar, in Settings, or in the command palette. The old light theme becomes Editorial and the old
+  dark theme becomes Glass.
+- **Economy mode** for slow computers: no blur or shadows, denser cards, opaque menus. It replaces the *Background glow* switch.
+- Larger, lighter page headings; round buttons and switches; one gap between cards.
+- Contrast is checked for all three themes and economy mode, with the transparency and the background taken into account. So that text passes,
+  the landscape is a dusk picture, and in Glass and Calm the accent colour of text is lighter than the button fill.
+- Source Serif 4 is no longer bundled. Exported reports use it only if your system has it.
+
+## v3.9.1 — 2026-12-23 (stable)
+
+**LemonSees is now Glinko.** This is the first stable version with the new name. It installs over 3.7.0 and keeps your servers,
+settings and history. **If you use 3.7.0 with Tor or a proxy, update now**: see *Security* below.
+
+This version did not wait the usual 7 days after a release candidate (3.9.0-rc.4 was public for one day). The reason is the address
+leak below: 3.7.0 has it, and a security fix has no waiting time.
+
+There is a `v3.9.0` tag with the code of 3.9.0-rc.4. Its build did not finish and it was never published as a release. **Do not build
+it: it has the address leak.**
+
+### New since 3.7.0
+- **Windows, macOS, FreeBSD and OpenBSD servers**, not only Linux.
+- **A new interface** on every page, in English, Ukrainian, Polish, German and French.
+- **Alerts about server health** and 90 days of metric history.
+- **All data files are encrypted** and written so that a crash cannot damage them; full backup and restore.
+- **Rules as files** (YAML, a subset of Sigma) with three ready sets, and the `glinko` command line.
+- **SSH hygiene**: changes between scans, certificate authorities, `Match` rules, expected keys from a file.
+- **ntfy and Matrix** notifications, a complete Wazuh reader, a separate Tor circuit for each server.
+
+The sections below list what changed since 3.9.0-rc.4; the entries of the earlier candidates follow.
+
+### Security
+- **Your IP address leaked at every start, even with Tor or a proxy and the kill switch on.** The first connection to each server
+  was opened before the proxy settings were read, so it went direct. Every later connection used the proxy. Confirmed in 3.7.0
+  and in 3.9.0-rc.4; the strict Docker setup (`docker-compose.tor-strict.yml`) has no direct route, so nothing could leak there. **If you
+  rely on hiding your address, update, and assume that your servers' logs contain it** once for every start. Tests now start the
+  real engine and count direct connections: there are none. A second check runs it through the
+  real Tor network with a firewall that counts packets going past Tor: 0, also after a restart and with Tor stopped.
+- **One server could stop the whole program.** If a server (or anything between) reset the connection just before the SSH
+  handshake, Glinko crashed and stopped watching all servers. It is now an error of that one server. 3.7.0 has the same code.
+- If the network settings file was damaged, Glinko could fall back to an older copy without the proxy and connect directly. It now
+  blocks direct connections until you decide.
+- **Host keys are checked against your own `known_hosts` on the first connection.** Until now the first key a server showed
+  was trusted and pinned (trust on first use). Glinko now reads the analyst's `~/.ssh/known_hosts`, `known_hosts2` and
+  `/etc/ssh/ssh_known_hosts` (plain and hashed entries, `[host]:port`, wildcards and `!` exceptions, as OpenSSH reads them;
+  the files are never written). A matching entry pins the key with the source `known_hosts`; a different key of the same type
+  blocks the connection in strict mode and names the file and line; a key marked `@revoked` is refused in every mode. With no
+  entry, behaviour is as before and the audit log records the pin as `tofu`. Code: `server/hostkeys.js`; tests:
+  `test/hostkeys.test.js` (vectors from `ssh-keygen` 9.6 and a real SSH handshake).
+- **Expected fingerprint when adding a host.** *Route and privacy* has an optional field for the `SHA256:` fingerprint from
+  `ssh-keygen -lf` on the server; it is pinned before the first connection. A malformed value is refused.
+- **A changed host key is never accepted silently.** With *Strict host keys* turned off, a changed key used to be let through
+  without a trace. It is still let through (that is what the setting means), but it is now written to the audit log and opens a
+  critical incident; a blocked change opens a high one. Repeated reconnects record one event per new key.
+- Manual pinning and resetting of a host key are written to the audit log.
+- **The desktop app no longer contacts Google on start.** A Chromium net log of the installed 3.9.0-rc.4 `.deb` showed one
+  request to `redirector.gvt1.com` for a spell-check dictionary, made by Electron although every window has spell checking
+  off. It went around the proxy and the kill switch and told Google the computer's address. The shell now clears the
+  spell-checker languages before the first window opens; the same net log then shows no request outside `127.0.0.1`.
+  Affects the desktop builds only (Windows, Linux; the macOS checker is the system's own); the web mode never did this.
+- **Backups are harder to guess:** the key of a backup now costs four times more memory to compute (scrypt N=2¹⁷, the same as the vault).
+  Old backups still open here; a backup made by 3.9.1 does not open in 3.7.0. A changed file cannot raise the cost or shorten the check.
+- **Build tools:** `npm audit` reported 8 advisories in packages used only to build the installers (`plist` in
+  `electron-builder`, `semver` 7). Overrides move them to `plist` 5.2.2 and `semver` 7.8.6; `npm audit` now reports none. The
+  installed program was not affected (`npm audit --omit=dev` was already clean).
+
+### Added
+- **Only through a proxy** (*Security & network*): nothing goes direct, even before a proxy is set. Turn it on before you add the
+  first server. With `GLINKO_SOCKS5` it is always on.
+- [A guide to the first hour](docs/GUIDE.md), with pictures from a real run.
+- `npm run lab up | attack | down`: three test servers in Docker that you can attack safely.
+- **Comparison lab** (`bench/compare/lab.mjs`, results in [docs/COMPARISON.md](docs/COMPARISON.md)): one Ubuntu 24.04 server
+  in Docker with known failed logins, file changes and hardening mistakes, scored for Glinko, Lynis, AIDE and fail2ban, with
+  the cost to the server (packages, CPU time, files left behind). Raw results are in `bench/compare/results/`.
+- [A guide to your first real server](docs/FIRST-SERVER.md): a least-privilege monitoring account, what each level of access can and
+  cannot see, and how to pin the server key.
+- **Twelve more Linux posture checks**, most of them from the CIS benchmarks (36 checks for Linux, was 24). All
+  read-only: more settings from `sshd -T`, and the owner and mode of fixed files, never their contents:
+  - **Weak SSH algorithms**: CBC ciphers, 64-bit and MD5/RIPEMD MACs, SHA-1 key exchange (the CIS list). On a stock Ubuntu
+    24.04 (OpenSSH 9.6p1) this flags `umac-64` and `umac-64-etm` and nothing else. Unknown when only the config file could be
+    read, because the defaults depend on the OpenSSH version.
+  - **SSH `LogLevel`** INFO or VERBOSE; **host-based login** (`HostbasedAuthentication`, `IgnoreRhosts`); **`LoginGraceTime`**
+    at most 60 seconds; **`PermitUserEnvironment no`**.
+  - **File permissions** of `/etc/passwd`, `/etc/shadow`, `/etc/group`, `/etc/gshadow`, `sshd_config` and the SSH host
+    private keys: owner root, no group or world write, shadow files 640 or stricter, host keys 600 (640 with group `ssh_keys`, as
+    RHEL ships them).
+  - **Unencrypted services** on all interfaces: telnet, FTP, TFTP, rsh, rlogin, rexec.
+  - **Docker API** on port 2375 open to the network (critical: whoever reaches it is root; also on Windows, macOS and BSD).
+  - **Who can change cron jobs and `sudoers`**; **`nosuid`, `nodev`** on `/tmp`, `/var/tmp` and `/dev/shm`; a **password quality**
+    module in PAM; kernel settings that hide internals (`dmesg_restrict`, `kptr_restrict`, `ptrace_scope`, `suid_dumpable`).
+  Tests use the real `sshd -T` and `stat` output of Ubuntu 24.04 (`test/hardening-checks.test.js`).
+
+### Changed
+- Connections through a proxy may take up to a minute, because a new Tor circuit can be slow.
+- The switch "DNS via proxy" is gone. It did nothing: names always go to the proxy when one is set, and they still do.
+- Backups and audit exports are named `glinko-…`; old backup files still open.
+- A manual Datadog workflow that Glinko never needed is gone from the repository.
+- The last places that still said LemonSees under the new name: three German interface texts, the file name of exported
+  host reports (`Glinko-report-…html`), the command-line help (`glinko`, `glinko-check`; the old command names still work)
+  and the demo update link.
+
+### Fixed
+
+Most of these were found by using Glinko on three real servers and attacking them ([docs/VALIDATION.md](docs/VALIDATION.md)).
+
+- **A server could stay "connecting" until a restart** when the proxy closed the connection halfway. It now fails and tries again.
+- **The whole window went white after the first real attack** when geo-IP was off, which is the default. In 3.9.0-rc.4 this affects
+  the Overview page. A page that fails now shows a message, and the rest of the program keeps working.
+- **File integrity incidents named files that had not changed.** Files that never existed on the server were listed too, and that also
+  raised the severity. An incident now lists only what differs from the baseline.
+- A file in a folder that the account may not open (such as `/root/.ssh/authorized_keys`) was shown as missing. It is now unknown.
+- The interface starts in the language of the browser or system, or in English. Before, everyone started in Ukrainian, and the
+  engine wrote incidents in Ukrainian even when the interface was in another language.
+- **Error messages of the engine came out in Ukrainian in every language**, for example why a server is offline or why the proxy
+  refused. They are now translated (English, Polish, German, French), and a test fails when a new message has no translation.
+- MITRE ATT&CK: a suspicious sign-in is now T1110 (Brute Force), a new SSH key T1098 (Account Manipulation).
+- Mean time to acknowledge no longer counts entries that the engine writes itself; without a human reaction it is "—".
+- Numbers use one format, that of the interface language. Labels of the hardening chart are no longer cut off.
+- **The commands to verify a release** name the right repository for 3.9.0-rc.4 and later. With the old name they fail.
+
 ## v3.9.0 — 2026-12-23
+
+**Tagged, never published as a release.** It still has the address leak and the crash fixed in 3.9.1.
 
 Stable release: the same code as 3.9.0-rc.4, version number only. **The owner shortened the usual 7-day period in public for release candidates** (rc.4 had been public for about 11 hours); the Strata rule "stable not before 7 days after the last candidate" was waived by decision of the owner on 2026-12-23. In that time no problem was reported; the candidate was also read-only tested against one real server (no changes made). Not signed by Apple or Microsoft (the system will warn), AUDIT:NONE.
 

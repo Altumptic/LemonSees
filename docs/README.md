@@ -7,7 +7,9 @@ Start here. Pick the path that matches what you want to do.
 | Document | What it covers |
 |---|---|
 | [../README.md](../README.md) | What Glinko is, who it is for, install options, quick start |
+| [GUIDE.md](GUIDE.md) | The first hour, step by step, on three test servers that you attack yourself |
 | [INSTALL.md](INSTALL.md) | Every package: how to verify, install and remove it, and how to erase your data |
+| [FIRST-SERVER.md](FIRST-SERVER.md) | Monitor your first Linux server: a least-privilege account, the host key fingerprint, checking that the numbers are real |
 | [deploy/WEB.md](deploy/WEB.md) | Run the web mode as a service: Docker, reverse proxy with TLS, keys and backups, upgrade, systemd |
 | [../SUPPORT.md](../SUPPORT.md) | Where to ask, report, and the support period |
 | [TESTING.md](TESTING.md) | Help us test on real servers and how to report results safely |
@@ -36,6 +38,7 @@ Start here. Pick the path that matches what you want to do.
 | [features/rules.md](features/rules.md) | Detection rules: rule sets, YAML files, Sigma import and its limits |
 | [compliance/README.md](compliance/README.md) | CRA, GDPR, NIS2, ISO/IEC 27001 and WCAG: what is met, what is not, with evidence |
 | [PERFORMANCE.md](PERFORMANCE.md) | Benchmarks, method, and honest limits |
+| [COMPARISON.md](COMPARISON.md) | A repeatable lab run against Lynis, AIDE and fail2ban, and a feature comparison with Wazuh and OpenSCAP |
 | [../CHANGELOG.md](../CHANGELOG.md) | What changed in each release |
 
 ## Legal, privacy and licences

@@ -1,0 +1,277 @@
+{
+  "date": "2026-12-23T01:36:24.854Z",
+  "glinkoCommit": "ff3e09a",
+  "target": "Ubuntu 24.04.5 LTS, OpenSSH_9.6p1 Ubuntu-3ubuntu13.20, OpenSSL 3.0.13 30 Jan 2024",
+  "tools": {
+    "glinko": "3.9.0",
+    "lynis": "3.0.9",
+    "aide": "AIDE 0.18.6",
+    "fail2ban": "fail2ban-regex 1.0.2"
+  },
+  "logins": {
+    "attackers": [
+      {
+        "ip": "172.30.77.11",
+        "label": "password guessing on one account",
+        "truth": 12,
+        "loggedIn": false,
+        "glinko": 12,
+        "fail2banRegexMatches": 12
+      },
+      {
+        "ip": "172.30.77.12",
+        "label": "five accounts that do not exist",
+        "truth": 5,
+        "loggedIn": false,
+        "glinko": 5,
+        "fail2banRegexMatches": 10
+      },
+      {
+        "ip": "172.30.77.13",
+        "label": "six failures, then the right password",
+        "truth": 6,
+        "loggedIn": true,
+        "glinko": 6,
+        "fail2banRegexMatches": 6
+      }
+    ],
+    "glinkoSuspects": [
+      "172.30.77.13 deploy"
+    ],
+    "glinkoSource": "ok",
+    "fail2banSuccessAfterFailures": "not reported (fail2ban counts failures to ban; it has no notion of a later success)",
+    "cost": {
+      "glinko": {
+        "wallMs": 109,
+        "targetCpuMs": 69,
+        "filesWritten": []
+      },
+      "fail2banRegex": {
+        "wallMs": 297,
+        "targetCpuMs": 262,
+        "filesWritten": []
+      }
+    }
+  },
+  "fim": {
+    "changes": [
+      {
+        "id": "F1",
+        "path": "/etc/ssh/sshd_config",
+        "change": "content changed",
+        "expected": true,
+        "glinko": "modified",
+        "aide": "reported"
+      },
+      {
+        "id": "F2",
+        "path": "/root/.ssh/authorized_keys",
+        "change": "a key appended",
+        "expected": true,
+        "glinko": "modified",
+        "aide": "reported"
+      },
+      {
+        "id": "F3",
+        "path": "/etc/sudoers.d/90-lab",
+        "change": "new file",
+        "expected": true,
+        "glinko": "added",
+        "aide": "reported"
+      },
+      {
+        "id": "F4",
+        "path": "/etc/hosts",
+        "change": "time stamp only (content unchanged)",
+        "expected": false,
+        "glinko": "ok",
+        "aide": "reported"
+      }
+    ],
+    "aideInit": [
+      "End timestamp: 2026-12-23 01:38:14 +0000 (run time: 0m 0s)",
+      "initialised"
+    ],
+    "aideOutput": [
+      "Added entries:",
+      "f+++++++++++++++++: /etc/sudoers.d/90-lab",
+      "Changed entries:"
+    ],
+    "cost": {
+      "glinko": {
+        "baseline": {
+          "wallMs": 156,
+          "targetCpuMs": 181,
+          "filesWritten": []
+        },
+        "scan": {
+          "wallMs": 167,
+          "targetCpuMs": 199,
+          "filesWritten": []
+        }
+      },
+      "aide": {
+        "init": {
+          "wallMs": 104,
+          "targetCpuMs": 75,
+          "filesWritten": [
+            "/var/lib/aide/lab.db"
+          ]
+        },
+        "check": {
+          "wallMs": 91,
+          "targetCpuMs": 74,
+          "filesWritten": []
+        }
+      }
+    }
+  },
+  "hardening": {
+    "issues": [
+      {
+        "id": "H1",
+        "what": "X11Forwarding yes",
+        "glinko": "found",
+        "glinkoCheck": "ssh-x11",
+        "lynis": "found",
+        "lynisEvidence": [
+          "suggestion[]=SSH-7408|Consider hardening SSH configuration|X11Forwarding (set YES to NO)|-|",
+          "details[]=SSH-7408|sshd|desc:sshd option X11Forwarding;field:X11Forwarding;prefval:NO;value:YES;|"
+        ]
+      },
+      {
+        "id": "H2",
+        "what": "MaxAuthTries 10",
+        "glinko": "found",
+        "glinkoCheck": "ssh-maxauth",
+        "lynis": "found",
+        "lynisEvidence": [
+          "suggestion[]=SSH-7408|Consider hardening SSH configuration|MaxAuthTries (set 10 to 3)|-|",
+          "details[]=SSH-7408|sshd|desc:sshd option MaxAuthTries;field:MaxAuthTries;prefval:3;value:10;|"
+        ]
+      },
+      {
+        "id": "H3",
+        "what": "PermitUserEnvironment yes",
+        "glinko": "found",
+        "glinkoCheck": "ssh-userenv",
+        "lynis": "found",
+        "lynisEvidence": [
+          "suggestion[]=SSH-7408|Consider hardening SSH configuration|PermitUserEnvironment (set YES to NO)|-|",
+          "details[]=SSH-7408|sshd|desc:sshd option PermitUserEnvironment;field:PermitUserEnvironment;prefval:NO;value:YES;|"
+        ]
+      },
+      {
+        "id": "H4",
+        "what": "weak MAC hmac-md5 offered",
+        "glinko": "found",
+        "glinkoCheck": "ssh-crypto",
+        "lynis": "missed",
+        "lynisEvidence": []
+      },
+      {
+        "id": "H5",
+        "what": "second UID 0 account (toor)",
+        "glinko": "found",
+        "glinkoCheck": "uid0",
+        "lynis": "found",
+        "lynisEvidence": [
+          "warning[]=AUTH-9204|Multiple users with UID 0 found in passwd file|-|-|"
+        ]
+      },
+      {
+        "id": "H6",
+        "what": "/etc/shadow mode 644",
+        "glinko": "found",
+        "glinkoCheck": "file-perms",
+        "lynis": "missed",
+        "lynisEvidence": []
+      },
+      {
+        "id": "H7",
+        "what": "world-writable file in /etc",
+        "glinko": "found",
+        "glinkoCheck": "ww-etc",
+        "lynis": "found",
+        "lynisEvidence": [
+          "suggestion[]=FILE-7524|Consider restricting file permissions|See screen output or log file|text:Use chmod to change file permissions|"
+        ]
+      },
+      {
+        "id": "H8",
+        "what": "PasswordAuthentication yes",
+        "glinko": "found",
+        "glinkoCheck": "ssh-pass",
+        "lynis": "missed",
+        "lynisEvidence": []
+      }
+    ],
+    "glinkoFindings": 17,
+    "glinkoScore": 48,
+    "lynisWarnings": 3,
+    "lynisSuggestions": 50,
+    "lynisHardeningIndex": 60,
+    "lynisTestsPerformed": 237,
+    "cost": {
+      "glinko": {
+        "wallMs": 110,
+        "targetCpuMs": 157,
+        "filesWritten": []
+      },
+      "lynis": {
+        "wallMs": 38475,
+        "targetCpuMs": 21638,
+        "filesWritten": [
+          "/tmp/lynis.out",
+          "/var/lib/apt/lists/lock",
+          "/var/log/lynis-report.dat",
+          "/var/log/lynis.log"
+        ]
+      }
+    }
+  },
+  "cost": {
+    "glinkoPollPerMinute": {
+      "intervalSeconds": 5,
+      "targetCpuMs": 438,
+      "filesWritten": []
+    },
+    "install": {
+      "glinko": {
+        "packages": 0,
+        "diskMiB": 0,
+        "note": "uses the sshd that is already there"
+      },
+      "lynis": {
+        "packages": 1,
+        "diskMiB": 1.9
+      },
+      "aide": {
+        "packages": 2,
+        "diskMiB": 0.6
+      },
+      "fail2ban": {
+        "packages": 19,
+        "diskMiB": 52.8
+      }
+    }
+  },
+  "anonymity": {
+    "route": "GLINKO_SOCKS5=172.30.77.20:1080 (Dante SOCKS5 server on the lab network)",
+    "connected": true,
+    "postureFindingsThroughProxy": 17,
+    "loginsSeenByServer": {
+      "fromProxy": 1,
+      "fromEngineDirect": 0
+    },
+    "killSwitchLocked": {
+      "killSwitch": true,
+      "locked": null
+    },
+    "proxyDown": {
+      "scan": "POST /api/hosts/h_3f32d946/security: 500 Проксі не відповідає (таймаут) — kill switch блокує пряме зʼєднання",
+      "newLoginsFromEngineDirect": 0,
+      "newLoginsFromProxy": 0
+    }
+  }
+}

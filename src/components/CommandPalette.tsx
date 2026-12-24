@@ -65,7 +65,7 @@ export default function CommandPalette({ items, onClose, queryItems }: { items: 
         aria-modal="true"
         aria-label={t("Пошук модулів…")}
         className="glass-strong pop-in w-full max-w-[640px] overflow-hidden rounded-2xl"
-        style={{ background: "var(--modal-bg)" }}
+        
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 border-b border-[var(--hairline)] px-5">

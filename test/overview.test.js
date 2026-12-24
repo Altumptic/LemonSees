@@ -31,6 +31,7 @@ import {
   sortHosts,
   windowCompare,
 } from "../src/lib/overviewCore.js";
+import { responseTimes, techniqueOf } from "../src/lib/analytics.ts";
 
 const inc = (o) => ({ id: "i", title: "t", severity: "high", status: "open", hostId: "h1", assignee: "", detail: "", category: "", createdAt: 0, updatedAt: 0, timeline: [], ...o });
 
@@ -277,4 +278,27 @@ test("the Overview screen never shows an invented number", () => {
     assert.ok(!/8\s?824|1,24 млн|185\.220\.101\.4/.test(s), `${f} contains a mock-up number`);
     assert.ok(!/\bfetch\(|XMLHttpRequest|https?:\/\//.test(s.replace(/\/\/.*$/gm, "")), `${f} makes or names an external request`);
   }
+});
+
+test("mergeThreats: addresses without a country are unknown, not a country called ??", () => {
+  const m = mergeThreats([{ hostId: "a", hostName: "A", report: report({ total: 13, attackers: [{ ip: "172.18.0.5", count: 13, geo: null, lastMs: 5 }], countries: [{ cc: "??", country: "??", count: 13 }] }) }]);
+  assert.deepEqual(m.countries, []);
+  assert.equal(m.total, 13);
+});
+
+test("analytics: engine entries are not a response, same as on the overview", () => {
+  const auto = inc({ createdAt: 1000, timeline: [{ at: 1000, text: "Created automatically" }, { at: 1000, text: "/etc/hosts [30a96d7c9fd1 644]" }] });
+  assert.equal(responseTimes([auto]).mttaMinutes, null);
+  const picked = inc({ createdAt: 0, timeline: [{ at: 0, text: "Created automatically" }, { at: 5 * MIN, text: "Status → investigating" }] });
+  assert.equal(responseTimes([auto, picked]).mttaMinutes, 5);
+});
+
+test("the engine's own incidents get the right ATT&CK technique in both languages", () => {
+  for (const [title, category, id] of [
+    ["Suspicious sign-in on web-01: deploy from 172.18.0.5", "credential access", "T1110"],
+    ["Підозрілий вхід на web-01: deploy з 172.18.0.5", "credential access", "T1110"],
+    ["New SSH key on db-01: account glinko", "persistence", "T1098"],
+    ["Новий SSH-ключ на db-01: акаунт glinko", "persistence", "T1098"],
+    ["FIM: files changed on web-01: 1", "integrity", "T1565"],
+  ]) assert.equal(techniqueOf({ title, category })?.id, id, title);
 });

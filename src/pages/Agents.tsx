@@ -63,7 +63,7 @@ export default function AgentsPage() {
         </div>
       )}
 
-      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-[var(--gap)] sm:grid-cols-2 xl:grid-cols-4">
         <StatTile label="Встановлено" value={summary ? `${summary.installed} / ${summary.total}` : <Unknown />} caption="решта — агентлес по SSH" />
         <StatTile label="На звʼязку" value={summary ? summary.live : <Unknown />} caption="озвалися за останні 5 хвилин" />
         <StatTile label="Режим" value={summary ? `${summary.pull} / ${summary.push}` : <Unknown />} caption="Pull / Push" />
@@ -71,7 +71,7 @@ export default function AgentsPage() {
       </div>
 
       {hosts.length === 0 ? (
-        <div className="rounded-[var(--r-card)] border border-[var(--hairline)] bg-[var(--surface)] px-6 py-12 text-center shadow-[var(--shadow-card)]">
+        <div className="card px-6 py-12 text-center">
           <Bot className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden />
           <h2 className="serif mt-3 text-[20px] text-[var(--fg-display)]">{t("Немає хостів")}</h2>
           <p className="mt-1.5 text-[14px] text-muted-foreground">{t("Спершу додай сервер — агент розгортається по SSH одним кліком.")}</p>
@@ -80,7 +80,7 @@ export default function AgentsPage() {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-[minmax(0,1fr)_360px]">
           <Widget title="Хости та агенти" caption="Хто збирає дані самостійно, а хто лише по SSH" more={{ label: "Сервери", to: "edr/endpoints" }} flush>
             <div className="overflow-x-auto">
               <table className={tableCls}>
@@ -186,7 +186,7 @@ export default function AgentsPage() {
 
           {sel && sel.samples.length > 1 && (
             <Widget className="xl:col-span-2" title={`${t("Телеметрія агента")} · ${sel.host}`} caption="Дані з агента, незалежно від SSH-сесії двигуна">
-              <div className="grid gap-6 lg:grid-cols-2">
+              <div className="grid gap-[var(--gap)] lg:grid-cols-2">
                 <LineChart
                   series={[
                     { name: "CPU %", data: sel.samples.map((s) => s.cpu), color: SERIES[0] },

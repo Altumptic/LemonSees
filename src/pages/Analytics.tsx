@@ -88,16 +88,16 @@ export default function AnalyticsPage() {
     <>
       <Header t={t} range={range} setRange={setRange} />
       <div className="space-y-6">
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-[var(--gap)] md:grid-cols-3 2xl:grid-cols-6">
           <Kpi label={t("Тривоги")} value={inRange.length} icon={Siren} tone="info" trend={byDay.map((d) => d.values.reduce((a, b) => a + b, 0))} />
           <Kpi label={t("Критичні/високі")} value={`${critShare}%`} icon={Flame} tone={critShare > 30 ? "critical" : "warning"} />
           <Kpi label={t("Події журналу")} value={auditRange.length} icon={Activity} tone="neutral" trend={ev.data} />
-          <Kpi label="MTTA" value={rt.mttaMinutes ? `${Math.round(rt.mttaMinutes)} ${t("хв")}` : "—"} sub={t("до першої реакції")} icon={Clock3} tone="neutral" />
+          <Kpi label="MTTA" value={rt.mttaMinutes != null ? `${Math.round(rt.mttaMinutes)} ${t("хв")}` : "—"} sub={t("до першої реакції")} icon={Clock3} tone="neutral" />
           <Kpi label="MTTR" value={rt.mttrHours ? `${rt.mttrHours.toFixed(1)} ${t("год")}` : "—"} sub={t("до стримування")} icon={Timer} tone="neutral" />
           <Kpi label={t("Хостів уражено")} value={new Set(inRange.map((i) => i.hostId)).size} sub={`${t("з")} ${hosts.length}`} icon={Server} tone="neutral" />
         </div>
 
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-3">
           <Panel className="xl:col-span-2">
             <SectionHeader icon={Siren} title={t("Обсяг тривог")} sub={t("Нові інциденти по днях за серйозністю")} />
             <StackedBars data={byDay} keys={SEVERITIES.map((s) => ({ name: t(SEV_LABEL[s]), color: SEV_COLOR[s] }))} height={260} />

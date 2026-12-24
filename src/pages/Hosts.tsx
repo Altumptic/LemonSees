@@ -98,8 +98,8 @@ export default function Hosts() {
                           </div>
                         )}
                         {h.status !== "online" && h.error && (
-                          <div className="mt-0.5 max-w-[170px] truncate text-[12px] text-muted-foreground" title={h.error}>
-                            {h.error}
+                          <div className="mt-0.5 max-w-[170px] truncate text-[12px] text-muted-foreground" title={t(h.error)}>
+                            {t(h.error)}
                           </div>
                         )}
                       </td>

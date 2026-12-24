@@ -68,7 +68,7 @@ export default function VulnerabilitiesPage() {
         action={
           <div className="flex items-center gap-2">
             <select aria-label={t("Хост")} value={active ?? ""} onChange={(e) => setHostId(e.target.value)} className="mono rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[13px] outline-none focus:border-[var(--hairline-strong)]">
-              {hosts.map((h) => <option key={h.id} value={h.id} className="bg-[var(--ink)]">{h.name}</option>)}
+              {hosts.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
             </select>
             <GhostButton onClick={() => active && scan(active)} disabled={loading}>
               <RefreshCw className="h-3 w-3" /> {loading ? t("Сканую…") : t("Пересканувати")}
@@ -94,7 +94,7 @@ export default function VulnerabilitiesPage() {
               {data.admin === false ? t("Обліковий запис не має прав адміністратора на хості, тому частину налаштувань не видно. На оцінку це не впливає.") : t("Ці перевірки не враховані в оцінці. Вони позначені «невідомо» у повному списку.")}
             </Notice>
           )}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
+          <div className="grid grid-cols-1 gap-[var(--gap)] lg:grid-cols-[280px_1fr]">
             <Panel>
               <div className="flex items-center gap-5">
                 <ScoreRing value={data.secScore} size={104} color={toneColor(st)} label={t("захищеність")} />
@@ -106,7 +106,7 @@ export default function VulnerabilitiesPage() {
                 </div>
               </div>
             </Panel>
-            <div className="grid grid-cols-3 gap-4 md:grid-cols-5">
+            <div className="grid grid-cols-3 gap-[var(--gap)] md:grid-cols-5">
               <Kpi label={t("Критичні")} value={data.bySeverity.critical || 0} tone={data.bySeverity.critical ? "critical" : "ok"} />
               <Kpi label={t("Високі")} value={data.bySeverity.high || 0} tone={data.bySeverity.high ? "warning" : "ok"} />
               <Kpi label={t("Середні")} value={data.bySeverity.medium || 0} tone={data.bySeverity.medium ? "warning" : "neutral"} />
@@ -115,7 +115,7 @@ export default function VulnerabilitiesPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-3">
             <Panel>
               <SectionHeader icon={Bug} title={t("За серйозністю")} />
               <Donut
@@ -134,7 +134,7 @@ export default function VulnerabilitiesPage() {
           {/* Чекбари по категоріях */}
           <Panel>
             <SectionHeader icon={ShieldCheck} title={t("Покриття по категоріях")} sub={t("Частка пройдених перевірок")} />
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-[var(--gap)] md:grid-cols-2 xl:grid-cols-3">
               {data.categories.map((c) => (
                 <div key={c.cat}>
                   <div className="mb-1.5 flex items-center justify-between text-[13.5px]">

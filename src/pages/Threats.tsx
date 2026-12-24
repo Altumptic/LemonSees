@@ -215,7 +215,7 @@ export default function ThreatsPage() {
       ) : (
         <div className="space-y-4">
           {/* 1. Чотири різні показники */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-[var(--gap)] sm:grid-cols-2 xl:grid-cols-4">
             <StatTile
               label="Спроб входу за 48 год"
               value={total == null ? <Unknown /> : fmtNumber(total)}
@@ -249,7 +249,7 @@ export default function ThreatsPage() {
           </div>
 
           {/* 2. Карта і країни */}
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-3">
             <Widget
               className="xl:col-span-2"
               title="Звідки атакують"
@@ -287,7 +287,7 @@ export default function ThreatsPage() {
                           type="button"
                           aria-pressed={on}
                           onClick={() => setCc(on ? null : c.cc)}
-                          className={cx("block w-full rounded-[var(--r-btn)] px-2 text-left hover:bg-[var(--hover)]", on && "bg-[var(--row-selected)] hover:bg-[var(--row-selected)]")}
+                          className={cx("block w-full rounded-[var(--r-mid)] px-2 text-left hover:bg-[var(--hover)]", on && "bg-[var(--row-selected)] hover:bg-[var(--row-selected)]")}
                         >
                           <BarRow prefix={c.cc} label={regionName(c.cc, lang, c.country)} sub={c.ips ? `${c.ips} IP` : undefined} value={c.count} max={m.countries[0].count} />
                         </button>
@@ -300,7 +300,7 @@ export default function ThreatsPage() {
           </div>
 
           {/* 3. Атакуючі: таблиця й картка вибраного */}
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-3">
             <Widget
               className="xl:col-span-2"
               flush
@@ -458,7 +458,7 @@ export default function ThreatsPage() {
           </Widget>
 
           {/* 5. Успішні й підозрілі входи */}
-          <div className={cx("grid grid-cols-1 gap-4", m.suspects.length > 0 && "xl:grid-cols-2")}>
+          <div className={cx("grid grid-cols-1 gap-[var(--gap)]", m.suspects.length > 0 && "xl:grid-cols-2")}>
             {m.suspects.length > 0 && (
               <Widget title="Підозрілі входи" caption="Успішний вхід після серії невдалих спроб з тієї ж адреси. Перевірте негайно." flush>
                 <ul className="px-5 pb-3">

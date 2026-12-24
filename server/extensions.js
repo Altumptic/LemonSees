@@ -83,7 +83,7 @@ function sanitizeRule(r, existing) {
     }
   } else {
     const t = core.rules("", [{ id: "check", pattern: rule.pattern, threshold: 1, window_min: rule.windowMin }]);
-    if (t?.error) throw new Error("Шаблон не підтримується рушієм (лінійні регулярні вирази): " + String(t.error.message).split("\n").pop());
+    if (t?.error) throw new Error(`Шаблон не підтримується рушієм (лінійні регулярні вирази): ${String(t.error.message).split("\n").pop()}`);
   }
   if (rule.source === "file" && !rule.path.startsWith("/")) throw new Error("Вкажи абсолютний шлях до файлу журналу");
   if (rule.source === "eventlog" && rule.path && !EVENTLOG_RE.test(rule.path)) throw new Error("Некоректна назва журналу");
@@ -147,10 +147,10 @@ export function mountExtensions(app, ctx) {
   app.put("/api/network", (req, res) => {
     try {
       // під замком середовища на диск іде лише те, що аналітик може змінювати; заблоковані поля лишаються як є
-      const body = envProxy ? { ...(req.body || {}), proxy: network.proxy, applySsh: network.applySsh, applyOutbound: network.applyOutbound, killSwitch: network.killSwitch, remoteDns: network.remoteDns } : req.body || {};
+      const body = envProxy ? { ...(req.body || {}), proxy: network.proxy, applySsh: network.applySsh, applyOutbound: network.applyOutbound, killSwitch: network.killSwitch, requireProxy: network.requireProxy } : req.body || {};
       network = saveNetwork(body, network);
       setNetConfig(lockNetwork(network, envProxy));
-      ctx.audit("network.update", proxyEnabled(network.proxy) ? `${network.proxy.type}://${network.proxy.host}:${network.proxy.port}` : "direct", { killSwitch: network.killSwitch });
+      ctx.audit("network.update", proxyEnabled(network.proxy) ? `${network.proxy.type}://${network.proxy.host}:${network.proxy.port}` : "direct", { killSwitch: network.killSwitch, requireProxy: network.requireProxy });
       ctx.reconnectAll?.();
       res.json(publicNetwork(lockNetwork(network, envProxy)));
     } catch (e) {

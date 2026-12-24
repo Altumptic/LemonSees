@@ -4,7 +4,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "reac
 
 /* ---------------- Палітри ---------------- */
 
-export const SERIES = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)", "var(--c6)"];
+export const SERIES = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)", "var(--c6)", "var(--c7)", "var(--c8)"];
 
 export const SEV_COLOR: Record<string, string> = {
   critical: "var(--sev-critical)",
@@ -45,8 +45,8 @@ function Tooltip({ x, y, width, children }: { x: number; y: number; width: numbe
   const left = Math.min(Math.max(8, x + 14), Math.max(8, width - 196));
   return (
     <div
-      className="pointer-events-none absolute z-10 min-w-[150px] max-w-[190px] rounded-xl border border-[var(--hairline-strong)] px-3 py-2 text-[12.5px] shadow-[var(--shadow-raised)]"
-      style={{ left, top: Math.max(0, y - 12), background: "var(--modal-bg)" }}
+      className="pointer-events-none absolute z-10 min-w-[150px] max-w-[190px] menu-surface rounded-xl px-3 py-2 text-[12.5px]"
+      style={{ left, top: Math.max(0, y - 12) }}
     >
       {children}
     </div>
@@ -424,6 +424,7 @@ export function Radar({ items, size = 260, color = "var(--primary)" }: { items: 
   const cx = size / 2;
   const cy = size / 2;
   const R = size / 2 - 44;
+  const SIDE = 90; // місце для підписів ліворуч і праворуч
   const n = items.length;
   const pt = (i: number, v: number) => {
     const a = (Math.PI * 2 * i) / n - Math.PI / 2;
@@ -432,7 +433,7 @@ export function Radar({ items, size = 260, color = "var(--primary)" }: { items: 
   const poly = useMemo(() => items.map((it, i) => pt(i, Math.max(0, Math.min(100, it.value))).join(",")).join(" "), [items]); // eslint-disable-line react-hooks/exhaustive-deps
   if (n < 3) return null;
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="mx-auto block w-full max-w-[320px]">
+    <svg viewBox={`${-SIDE} 0 ${size + SIDE * 2} ${size}`} className="mx-auto block w-full max-w-[480px]">
       {[25, 50, 75, 100].map((l) => (
         <polygon key={l} points={items.map((_, i) => pt(i, l).join(",")).join(" ")} fill="none" stroke="var(--hairline)" />
       ))}
@@ -443,12 +444,13 @@ export function Radar({ items, size = 260, color = "var(--primary)" }: { items: 
       <polygon points={poly} fill={`color-mix(in oklab, ${color} 20%, transparent)`} stroke={color} strokeWidth="2" strokeLinejoin="round" />
       {items.map((it, i) => {
         const [x, y] = pt(i, Math.max(0, Math.min(100, it.value)));
-        const [lx, ly] = pt(i, 122);
+        const [lx, ly] = pt(i, 114);
+        const anchor = Math.abs(lx - cx) < 1 ? "middle" : lx > cx ? "start" : "end";
         return (
           <g key={it.label}>
             <circle cx={x} cy={y} r="3.5" fill={color} />
-            <text x={lx} y={ly} textAnchor="middle" dominantBaseline="middle" fontSize="11" fill="var(--muted-foreground)">
-              {it.label.length > 16 ? it.label.slice(0, 15) + "…" : it.label}
+            <text x={lx} y={ly} textAnchor={anchor} dominantBaseline="middle" fontSize="11" fill="var(--muted-foreground)">
+              {it.label.length > 24 ? it.label.slice(0, 23) + "…" : it.label}
             </text>
           </g>
         );

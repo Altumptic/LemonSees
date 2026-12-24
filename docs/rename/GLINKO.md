@@ -108,6 +108,7 @@ built up to 21 December 2026 verify with `Altumptic/LemonSees` (the maintainers'
 passes, `--repo Altumptic/Glinko` fails). The guides say so. For the first release built after the rename, run the verification
 under both names, then write down which one passes; update `docs/security/VERIFY.md`, `docs/INSTALL.md` and the release-notes
 footer only then.
+**Done on 22 December 2026** for v3.9.0-rc.4: its certificate and provenance name `Altumptic/Glinko`; the guides use that name now.
 
 ### 9. Package manager identifiers
 Homebrew `lemonsees@beta`, Scoop `lemonsees-beta`, AUR `lemonsees-bin`, winget `Altumptic.LemonSees.Beta`.

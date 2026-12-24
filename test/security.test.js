@@ -1,6 +1,7 @@
 // Негативні тести безпеки (PSB §7): fail-closed, цілісність шифрування, Host/Origin, розбір недовіреного вводу.
 // Запуск: npm test  (node --test, без зовнішніх залежностей)
 import { test } from "node:test";
+import crypto from "node:crypto";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -41,6 +42,23 @@ test("backup: scrypt + AES-256-GCM, wrong passphrase fails, short passphrase ref
   assert.throws(() => vault.decryptBackup(blob, "wrong passphrase!!"));
   assert.throws(() => vault.encryptBackup({}, "short"));
   assert.throws(() => vault.decryptBackup({ ...blob, cipher: "aes-128-cbc" }, "correct horse battery"));
+});
+
+test("backup: files from before 3.9.1 (scrypt N=2^15) still open; hostile cost parameters and a short tag are refused", () => {
+  const pass = "correct horse battery";
+  const old = { N: 32768, r: 8, p: 1 };
+  const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv("aes-256-gcm", crypto.scryptSync(pass, salt, 32, { ...old, maxmem: 64 * 1024 * 1024 }), iv);
+  const data = Buffer.concat([c.update('{"a":1}', "utf8"), c.final()]);
+  const blob = { format: "lemonsees-backup", version: 1, kdf: { name: "scrypt", ...old, salt: salt.toString("base64") }, cipher: "aes-256-gcm", iv: iv.toString("base64"), tag: c.getAuthTag().toString("base64"), data: data.toString("base64") };
+  assert.deepEqual(vault.decryptBackup(blob, pass), { a: 1 });
+  assert.equal(vault.encryptBackup({}, pass).kdf.N, 131072);
+  for (const kdf of [{ p: 1e6 }, { N: 2 }, { N: 2 ** 20 }, { r: 64 }]) {
+    const t0 = Date.now();
+    assert.throws(() => vault.decryptBackup({ ...blob, kdf: { ...blob.kdf, ...kdf } }, pass));
+    assert.ok(Date.now() - t0 < 100, "refused before any key is computed");
+  }
+  assert.throws(() => vault.decryptBackup({ ...blob, tag: c.getAuthTag().subarray(0, 4).toString("base64") }, pass), "a 4-byte tag is not accepted");
 });
 
 /* ---------------- Kill switch ---------------- */

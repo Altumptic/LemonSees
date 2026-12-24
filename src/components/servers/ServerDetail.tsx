@@ -51,7 +51,7 @@ export default function ServerDetail({ row, incidents, onEdit, onRemove }: { row
     routeKind(h) === "bastion" ? `${t("Через бастіон")} ${hosts.find((x) => x.id === h.jumpHostId)?.name ?? ""}`.trim() : routeKind(h) === "proxy" ? `${t("Через проксі")} ${h.proxy?.type ?? ""}`.trim() : t("Напряму");
 
   return (
-    <aside aria-label={`${t("Сервер")} ${h.name}`} className="rounded-[var(--r-card)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)]">
+    <aside aria-label={`${t("Сервер")} ${h.name}`} className="card p-5">
       <div className="flex items-center justify-between gap-3">
         <HostStatusLabel id={status.id} label={t(status.label)} />
         <span className="text-[12.5px] text-muted-foreground">
@@ -73,7 +73,7 @@ export default function ServerDetail({ row, incidents, onEdit, onRemove }: { row
       </div>
 
       {alerts.length > 0 && (
-        <div role="status" className="mt-4 rounded-[var(--r-btn)] border border-[var(--alert-warn-border)] bg-[var(--alert-warn-bg)] px-3 py-2 text-[13px] text-[var(--foreground)]">
+        <div role="status" className="mt-4 rounded-[var(--r-mid)] border border-[var(--alert-warn-border)] bg-[var(--alert-warn-bg)] px-3 py-2 text-[13px] text-[var(--foreground)]">
           <span className="font-semibold">{t("Сповіщення про стан")}:</span> {alerts.join(", ")}
         </div>
       )}
@@ -99,7 +99,7 @@ export default function ServerDetail({ row, incidents, onEdit, onRemove }: { row
       </div>
 
       <Section title="Навантаження" note={online ? undefined : "Немає звʼязку: показників немає"}>
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-3 gap-[var(--gap)]">
           <LoadBar label="CPU" kind="cpu" value={load.cpu} wide />
           <LoadBar label="RAM" kind="mem" value={load.mem} wide />
           <LoadBar label={t("Диск")} kind="disk" value={load.disk} wide />
@@ -120,7 +120,7 @@ export default function ServerDetail({ row, incidents, onEdit, onRemove }: { row
           <ul className="-mx-2">
             {mine.slice(0, 4).map((i) => (
               <li key={i.id}>
-                <button type="button" onClick={() => go("soar/incidents")} className="flex min-h-[44px] w-full items-start gap-3 rounded-[var(--r-btn)] px-2 py-1.5 text-left hover:bg-[var(--hover)]">
+                <button type="button" onClick={() => go("soar/incidents")} className="flex min-h-[44px] w-full items-start gap-3 rounded-[var(--r-mid)] px-2 py-1.5 text-left hover:bg-[var(--hover)]">
                   <SeverityTag level={i.severity} label={t(sevLabel(toSeverity(i.severity)))} className="mt-0.5" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-[13.5px] leading-snug text-[var(--foreground)]">{i.title}</span>
@@ -228,7 +228,7 @@ function Trend({ hostId }: { hostId: string }) {
   const mem = h.map((s) => (typeof s.memPct === "number" ? s.memPct : null));
   if (h.length < 2) return null;
   return (
-    <div className="mt-3 grid gap-1.5 rounded-[var(--r-btn)] bg-[var(--surface-raised)] px-3 py-2">
+    <div className="mt-3 grid gap-1.5 rounded-[var(--r-mid)] bg-[var(--surface-raised)] px-3 py-2">
       <div className="flex items-center gap-3">
         <span className="w-8 text-[12px] text-muted-foreground">CPU</span>
         <Sparkline data={cpu} height={22} color="var(--chart-suspicious)" label={`CPU, ${t("останні хвилини")}`} />
@@ -261,7 +261,7 @@ function Logins({ hostId, online, ms, onMore }: { hostId: string; online: boolea
       </div>
       {report.source === "partial" && <p className="mt-1 text-[12px] text-muted-foreground">{t("Прочитано лише частину джерел журналу.")}</p>}
       {suspects > 0 && (
-        <p className="mt-2 rounded-[var(--r-btn)] bg-[var(--sev-high-bg)] px-3 py-2 text-[13px] text-[var(--sev-high-fg)]">
+        <p className="mt-2 rounded-[var(--r-mid)] bg-[var(--sev-high-bg)] px-3 py-2 text-[13px] text-[var(--sev-high-fg)]">
           {t("Є успішний вхід після серії невдалих спроб")}: {suspects}
         </p>
       )}

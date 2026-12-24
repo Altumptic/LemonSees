@@ -66,7 +66,7 @@ export default function MitreMatrix({
                     aria-label={`${name}, ${tech.id}: ${n > 0 ? `${fmtNumber(n)} ${t("інцидентів")}` : t("інцидентів немає")}`}
                     onClick={() => onSelect(on ? null : tech.id)}
                     className={cx(
-                      "min-h-[58px] rounded-[var(--r-btn)] border px-2.5 py-2 text-left transition-shadow hover:shadow-[var(--shadow-card)]",
+                      "min-h-[58px] rounded-[var(--r-mid)] border px-2.5 py-2 text-left transition-shadow hover:shadow-[var(--shadow-card)]",
                       lvl === 0 ? "border-dashed border-[var(--hairline-strong)] text-muted-foreground" : "border-transparent text-[var(--foreground)]",
                       on && "ring-2 ring-[var(--fg-display)] ring-offset-1 ring-offset-[var(--surface)]",
                     )}

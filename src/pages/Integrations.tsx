@@ -136,7 +136,7 @@ export default function IntegrationsPage() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-[var(--gap)] md:grid-cols-4">
         <Kpi label={t("Вихідні")} value={outCount} icon={ArrowUpFromLine} tone="neutral" sub={t("куди йдуть тривоги")} />
         <Kpi label={t("Вхідні")} value={inCount} icon={ArrowDownToLine} tone="neutral" sub="Wazuh" />
         <Kpi label={t("З помилкою")} value={failing} icon={XCircle} tone={failing ? "critical" : "ok"} />
@@ -196,7 +196,7 @@ export default function IntegrationsPage() {
       </Panel>
 
       <SectionHeader icon={Plus} title={t("Каталог")} sub={t("Натисни, щоб підключити")} />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-[var(--gap)] sm:grid-cols-2 xl:grid-cols-5">
         {catalog &&
           (Object.keys(catalog) as IntegrationType[]).map((type) => (
             <button key={type} onClick={() => setEdit({ type })} className="glass flex flex-col gap-3 rounded-2xl p-5 text-left transition-colors hover:border-[var(--hairline-strong)]">
@@ -250,7 +250,7 @@ function IntegrationForm({ initial, catalog, onClose }: { initial: Partial<Integ
             ))}
           </div>
         )}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-[var(--gap)] sm:grid-cols-2">
           <label className="block sm:col-span-2">
             <div className="mb-1.5 text-[13.5px] font-medium">{t("Назва")}</div>
             <input value={f.name ?? ""} placeholder={meta?.label} onChange={(e) => setF({ ...f, name: e.target.value })} className={inputCls} />
@@ -277,7 +277,7 @@ function IntegrationForm({ initial, catalog, onClose }: { initial: Partial<Integ
         </div>
         {LEAVES[f.type as IntegrationType] && <p className="text-[13px] text-muted-foreground">{t(LEAVES[f.type as IntegrationType]!)}</p>}
         {meta?.dir === "out" && (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-[var(--gap)] sm:grid-cols-2">
             <div>
               <div className="mb-1.5 text-[13.5px] font-medium">{t("Надсилати від рівня")}</div>
               <div className="flex flex-wrap gap-1.5">

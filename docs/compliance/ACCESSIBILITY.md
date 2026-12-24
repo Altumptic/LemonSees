@@ -18,6 +18,7 @@ conformance claim is made either way.
 ## What was tested (2026-12-18, version 3.8.0-rc.1)
 
 - Tool: axe-core 4.10.3, rules tagged WCAG 2.0, 2.1 and 2.2 at levels A and AA.
+- Note (3.10.0-rc.1): the automated axe-core run below was made with the two previous themes; for Glass, Calm and Editorial only the token contrast test has run.
 - Scope: 35 pages of the interface in demo mode (all except the terminal), in the light and in the dark theme, at the
   default interface scale. 16 main pages were also checked for sideways overflow at a width of 390 px.
 - Result: one problem, white letters on light brand colours on the Integrations page (3.0:1). Fixed: those letters are

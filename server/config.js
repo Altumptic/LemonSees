@@ -1,4 +1,5 @@
 // Дані й налаштування Glinko у каталозі конфігурації: усі файли зашифровані й записуються атомарно (server/store.js).
+import { normalizeFingerprint } from "./hostkeys.js";
 import { cleanList as cleanAllowList } from "./allowlist.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -6,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
 import { ENGINES } from "./engines.js";
 import { initVault, seal, open, sealBlob, openBlob, isSealedBlob, needsReseal } from "./vault.js";
-import { readStore, writeStore, writeAtomic, noteStorage } from "./store.js";
+import { readStore, writeStore, writeAtomic, noteStorage, storageEvents } from "./store.js";
 import { cleanFimPaths } from "./fim.js";
 import { cleanHealth, HEALTH_DEFAULTS } from "./health.js";
 import { ALERT_LANGS, setAlertLang } from "./alertlang.js";
@@ -75,7 +76,8 @@ export function sanitizeHost(input, existing = null) {
     interval: Math.max(2, Math.min(120, parseInt(input.interval, 10) || 5)),
     jumpHostId: String(input.jumpHostId ?? "").trim(),
     proxy: sanitizeProxy(input.proxy, existing?.proxy),
-    hostKey: input.resetHostKey ? "" : existing?.hostKey ?? "",
+    // Очікуваний відбиток, який аналітик ввів сам, має перевагу; скидання стирає закріплення (наступне підключення: known_hosts або TOFU)
+    hostKey: normalizeFingerprint(input.expectedHostKey) || (input.resetHostKey ? "" : existing?.hostKey ?? ""),
     tags: Array.isArray(input.tags) ? input.tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 12) : existing?.tags ?? [],
     // Власні пороги сповіщень хоста; порожнє поле — діє загальне налаштування
     health: cleanHealth(input.health === undefined ? existing?.health : input.health, { partial: true }),
@@ -115,14 +117,17 @@ const NET_DEFAULTS = {
   applySsh: true,
   applyOutbound: true,
   killSwitch: true,
-  remoteDns: true,
+  requireProxy: false,
   isolateStreams: true,
   hardenedCrypto: true,
   strictHostKeys: true,
 };
 export function loadNetwork() {
   const d = readJson(NETWORK_FILE, {});
-  return { ...NET_DEFAULTS, ...d, proxy: openProxy({ ...NET_DEFAULTS.proxy, ...(d.proxy || {}) }) };
+  const n = { ...NET_DEFAULTS, ...d, proxy: openProxy({ ...NET_DEFAULTS.proxy, ...(d.proxy || {}) }) };
+  // Файл був пошкоджений або зник: попередня копія чи типові значення могли б не мати проксі. Тому напряму не йде нічого, доки аналітик не вирішить.
+  if (storageEvents().some((e) => e.file === path.basename(NETWORK_FILE) && ["recovered", "locked"].includes(e.kind))) return saveNetwork({ ...n, requireProxy: true }, n);
+  return n;
 }
 export function saveNetwork(input, existing) {
   const n = {
@@ -130,7 +135,7 @@ export function saveNetwork(input, existing) {
     applySsh: input.applySsh !== false,
     applyOutbound: input.applyOutbound !== false,
     killSwitch: input.killSwitch !== false,
-    remoteDns: input.remoteDns !== false,
+    requireProxy: input.requireProxy === true,
     isolateStreams: input.isolateStreams !== false,
     hardenedCrypto: input.hardenedCrypto !== false,
     strictHostKeys: input.strictHostKeys !== false,
@@ -156,7 +161,6 @@ export const publicIntegration = (i) => ({
   ...i,
   config: Object.fromEntries(Object.entries(i.config || {}).map(([k, v]) => [k, SECRET_KEYS.includes(k) ? (v ? "••••••" : "") : v])),
 });
-export const isSecretKey = (k) => SECRET_KEYS.includes(k);
 
 export const loadRules = () => readJson(RULES_FILE, { rules: [] }).rules || [];
 export const saveRules = (rules) => writeJson(RULES_FILE, { rules });

@@ -15,13 +15,17 @@ let CFG = {
   applySsh: true,
   applyOutbound: true,
   killSwitch: true,
-  remoteDns: true,
+  requireProxy: false, // «лише через проксі»: без проксі не йде нічого, навіть якщо його ще не задано
   isolateStreams: true, // окреме коло Tor на кожну ціль (SOCKS5-логін, див. socksAuth)
   hardenedCrypto: true,
   strictHostKeys: true,
 };
 
+// Доки маршрут не прочитано, не йде нічого: інакше перше підключення після запуску оминало б проксі.
+let configured = false;
+
 export function setNetConfig(cfg) {
+  configured = true;
   CFG = { ...CFG, ...cfg, proxy: { ...CFG.proxy, ...(cfg?.proxy || {}) } };
   dispatcher = null;
 }
@@ -30,6 +34,12 @@ export const proxyEnabled = (p = CFG.proxy) => !!p && p.type !== "none" && !!p.h
 
 /** Чи йдуть вихідні запити та syslog через проксі (тоді UDP неможливий, а імена резолвить проксі). */
 export const outboundViaProxy = () => CFG.applyOutbound && proxyEnabled();
+
+/** Викликати перед кожним прямим (без проксі) зʼєднанням. */
+export function assertDirectAllowed() {
+  if (!configured) throw new Error("Мережевий маршрут ще не завантажено: зʼєднання заблоковано");
+  if (CFG.requireProxy) throw new Error("Пряме зʼєднання заборонено: увімкнено «Лише через проксі», а проксі для цього зʼєднання немає");
+}
 
 const withTimeout = (sock, ms, reject) => {
   sock.setTimeout(ms, () => {
@@ -55,7 +65,7 @@ export function parseEnvProxy(env = process.env) {
 /** Якщо проксі задано середовищем, його, kill switch і маршрут SSH/запитів не можна послабити з UI чи API. */
 export function lockNetwork(n, envProxy) {
   if (!envProxy) return n;
-  return { ...n, proxy: { ...envProxy }, applySsh: true, applyOutbound: true, killSwitch: true, remoteDns: true, lockedByEnv: true };
+  return { ...n, proxy: { ...envProxy }, applySsh: true, applyOutbound: true, killSwitch: true, requireProxy: true, lockedByEnv: true };
 }
 
 /* ---------------- Перевірка цілі та ізоляція ---------------- */
@@ -101,6 +111,8 @@ function ipv6Bytes(host) {
   return Buffer.from(groups.flatMap((g) => [g >> 8, g & 255]));
 }
 
+const PROXY_CLOSED = "Проксі закрив зʼєднання, не відповівши";
+
 /** TCP-зʼєднання до host:port через SOCKS5. Домен передається проксі (ATYP 3): цей комп'ютер імен не резолвить. */
 function socks5(p, host, port, timeout) {
   return new Promise((resolve, reject) => {
@@ -120,6 +132,7 @@ function socks5(p, host, port, timeout) {
     const s = net.connect(p.port, p.host);
     withTimeout(s, timeout, reject);
     s.once("error", (e) => reject(new Error(`SOCKS5: ${e.message}`)));
+    s.once("close", () => reject(new Error(PROXY_CLOSED))); // без цього обіцянка висіла б вічно: таймер сокета вмирає разом із ним
     let stage = 0;
     let buf = Buffer.alloc(0);
     s.once("connect", () => s.write(Buffer.from(auth ? [5, 2, 0, 2] : [5, 1, 0])));
@@ -179,6 +192,7 @@ function httpConnect(p, host, port, timeout) {
     const s = net.connect(p.port, p.host);
     withTimeout(s, timeout, reject);
     s.once("error", (e) => reject(new Error(`HTTP-проксі: ${e.message}`)));
+    s.once("close", () => reject(new Error(PROXY_CLOSED)));
     s.once("connect", () => {
       const auth = p.user ? `Proxy-Authorization: Basic ${Buffer.from(`${p.user}:${p.pass || ""}`).toString("base64")}\r\n` : "";
       s.write(`CONNECT ${authority} HTTP/1.1\r\nHost: ${authority}\r\n${auth}\r\n`);
@@ -215,15 +229,21 @@ export function dial(host, port, p = CFG.proxy, timeout = 15000) {
   return Promise.reject(new Error("Проксі не налаштовано"));
 }
 
+// Нове коло Tor, а надто до onion-адреси, будується довше за звичайне зʼєднання
+const SSH_DIAL_MS = 60000;
+
 /** Сокет для SSH: персональний проксі хоста → глобальний → напряму (якщо дозволено). */
 export async function sshSocket(hostCfg) {
   const own = hostCfg.proxy && proxyEnabled(hostCfg.proxy) ? hostCfg.proxy : null;
   const p = own || (CFG.applySsh && proxyEnabled() ? CFG.proxy : null);
-  if (!p) return null;
+  if (!p) {
+    assertDirectAllowed();
+    return null;
+  }
   try {
-    return await dial(hostCfg.host, hostCfg.port || 22, p);
+    return await dial(hostCfg.host, hostCfg.port || 22, p, SSH_DIAL_MS);
   } catch (e) {
-    if (CFG.killSwitch) throw new Error(`${e.message} — kill switch блокує пряме зʼєднання`);
+    if (CFG.killSwitch || CFG.requireProxy) throw new Error(`${e.message} — kill switch блокує пряме зʼєднання`);
     return null;
   }
 }
@@ -246,6 +266,7 @@ export async function connectOutbound(host, port, { tls: useTls = false, timeout
       });
     });
   }
+  assertDirectAllowed();
   return new Promise((resolve, reject) => {
     const s = useTls ? tls.connect({ host, port, servername: net.isIP(host) ? undefined : host }) : net.connect(port, host);
     s.setTimeout(timeout, () => (s.destroy(), reject(new Error("timeout"))));
@@ -291,7 +312,7 @@ function getDispatcher() {
 export async function netFetch(url, init = {}) {
   const d = getDispatcher();
   if (d) return ufetch(url, { ...init, dispatcher: d });
-  if (proxyEnabled() && CFG.killSwitch && CFG.applyOutbound) throw new Error("Kill switch: проксі неактивний");
+  assertDirectAllowed();
   return fetch(url, init);
 }
 

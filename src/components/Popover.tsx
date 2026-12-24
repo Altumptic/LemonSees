@@ -57,10 +57,10 @@ export function Popover({
           ref={panel}
           role="dialog"
           aria-label={label}
-          className={`pop-in absolute z-40 max-h-[72vh] overflow-y-auto rounded-[var(--r-card)] border border-[var(--hairline)] p-1.5 shadow-[var(--shadow-raised)] ${
+          className={`pop-in absolute z-40 max-h-[72vh] overflow-y-auto menu-surface rounded-[var(--r-mid)] p-1.5 ${
             direction === "up" ? "bottom-[calc(100%+8px)]" : "top-[calc(100%+8px)]"
           } ${align === "right" ? "right-0" : "left-0"}`}
-          style={{ width, maxWidth: "calc(100vw - 24px)", background: "var(--modal-bg)" }}
+          style={{ width, maxWidth: "calc(100vw - 24px)" }}
         >
           {children(() => setOpen(false))}
         </div>

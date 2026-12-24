@@ -290,6 +290,7 @@ export function mergeThreats(items) {
     }
     for (const u of r.users ?? []) users.set(u.user, (users.get(u.user) ?? 0) + u.count);
     for (const c of r.countries ?? []) {
+      if (c.cc === "??") continue; // двигун так позначає адреси без країни: це «невідомо», а не ще одна країна
       const e = cc.get(c.cc) ?? { cc: c.cc, country: c.country, count: 0 };
       e.count += c.count;
       cc.set(c.cc, e);

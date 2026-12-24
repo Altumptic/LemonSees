@@ -1,8 +1,9 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType, type LazyExoticComponent } from "react";
-import { PanelLeftClose, PanelLeftOpen, X, Sun, Moon, FlaskConical, Plus, Keyboard, KeyRound, Search, Crosshair, ScrollText } from "lucide-react";
+import { Component, Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
+import { PanelLeftClose, PanelLeftOpen, X, Palette, FlaskConical, Plus, Keyboard, KeyRound, Search, Crosshair, ScrollText } from "lucide-react";
 import { api, setHostSelection, store, useAppState } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
+import { nextTheme, THEME_LABEL } from "@/lib/themes";
 import { useShellPoller } from "@/lib/shell";
 import { Modal, PageSkeleton, PrimaryButton } from "@/components/ui";
 import CommandPalette, { type PaletteItem } from "@/components/CommandPalette";
@@ -68,12 +69,21 @@ export default function App() {
   const tab = section.tabs.find((x) => x.id === tabId) ?? section.tabs[0];
   const Active = pageOf(tab.load);
   const expanded = settings.sidebar;
-  const toggleTheme = () => set({ theme: settings.theme === "dark" ? "light" : "dark" });
+  const toggleTheme = () => set({ theme: nextTheme(settings.theme) });
 
   useEffect(() => {
     if (settings.demo) return;
     api.info().then((i) => setAuthEnabled(i.auth)).catch(() => {});
   }, [settings.demo, authed]);
+
+  // Інциденти й сповіщення пише двигун. Поки їхньої мови не задано, вона така, як в інтерфейсі; далі її змінює лише вибір у налаштуваннях
+  useEffect(() => {
+    if (settings.demo || !authed) return;
+    api
+      .getSoc()
+      .then((soc) => (soc.lang ? null : api.setSoc({ ...soc, lang: settings.lang === "uk" ? "uk" : "en" })))
+      .catch(() => {});
+  }, [settings.demo, authed, settings.lang]);
 
   // Гарячі клавіші
   useEffect(() => {
@@ -159,7 +169,7 @@ export default function App() {
     action("new-host", t("Додати хост"), Plus, "add host new ssh", () => go("infra/hosts?new"));
     action("new-incident", t("Новий інцидент"), Plus, "new incident create", () => go("soar/incidents?new"));
     action("new-monitor", t("Додати монітор"), Plus, "new monitor uptime", () => go("uptime/monitors?new"));
-    action("theme", settings.theme === "dark" ? t("Світла тема") : t("Темна тема"), settings.theme === "dark" ? Sun : Moon, "theme тема dark light", toggleTheme);
+    action("theme", `${t("Тема")}: ${THEME_LABEL[nextTheme(settings.theme)]}`, Palette, "theme тема glass calm editorial dark light", toggleTheme);
     action("sidebar", expanded ? t("Згорнути меню") : t("Розгорнути меню"), expanded ? PanelLeftClose : PanelLeftOpen, "sidebar menu", () => set({ sidebar: !expanded }));
     action("demo", settings.demo ? t("Вимкнути демо-режим") : t("Увімкнути демо-режим"), FlaskConical, "demo sample data", () => set({ demo: !settings.demo }));
     action("shortcuts", t("Гарячі клавіші"), Keyboard, "keyboard shortcuts hotkeys", () => setShortcuts(true));
@@ -202,7 +212,7 @@ export default function App() {
       </a>
       <div className="relative z-10 flex min-h-app">
         <aside
-          className={`sticky top-0 hidden h-app shrink-0 flex-col border-r border-[var(--hairline)] bg-[var(--ink)] transition-[width] duration-200 lg:flex ${
+          className={`sticky top-0 z-20 frost hidden h-app shrink-0 flex-col border-r border-[var(--hairline)] bg-[var(--ink)] transition-[width] duration-200 lg:flex ${
             expanded ? "w-[232px]" : "w-[76px]"
           }`}
         >
@@ -216,7 +226,7 @@ export default function App() {
               role="dialog"
               aria-modal="true"
               aria-label={t("Головне меню")}
-              className="fade-in flex h-full w-[268px] max-w-[86vw] flex-col border-r border-[var(--hairline)] bg-[var(--ink)]"
+              className="fade-in menu-surface flex h-full w-[268px] max-w-[86vw] flex-col"
               onClick={(e) => e.stopPropagation()}
             >
               <button onClick={() => setMobileNav(false)} aria-label={t("Закрити меню")} className="absolute right-2 top-2.5 z-10 grid h-10 w-10 place-items-center rounded-[var(--r-btn)] text-muted-foreground hover:bg-[var(--hover)]">
@@ -233,9 +243,11 @@ export default function App() {
           <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 outline-none sm:px-6 lg:px-8">
             <div key={`${section.id}/${tab.id}`} className="fade-in mx-auto w-full max-w-[1680px]">
               <SectionNavProvider secId={section.id} tabId={tab.id}>
-                <Suspense fallback={<PageSkeleton />}>
-                  <Active go={go} />
-                </Suspense>
+                <PageGuard>
+                  <Suspense fallback={<PageSkeleton />}>
+                    <Active go={go} />
+                  </Suspense>
+                </PageGuard>
               </SectionNavProvider>
             </div>
           </main>
@@ -250,6 +262,31 @@ export default function App() {
 }
 
 /* ---------------- Частини оболонки ---------------- */
+
+/** Збій однієї сторінки не гасить усю програму: меню лишається, а помилку видно. Перехід на іншу сторінку починає з чистого стану. */
+class PageGuard extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  render() {
+    return this.state.error ? <PageFailed error={this.state.error} /> : this.props.children;
+  }
+}
+
+function PageFailed({ error }: { error: Error }) {
+  const { t } = useI18n();
+  return (
+    <div role="alert" className="card p-6">
+      <h1 className="serif text-[22px]">{t("Цю сторінку не вдалося показати")}</h1>
+      <p className="mt-2 text-[14px] text-muted-foreground">{t("Збір даних триває, інші сторінки працюють. Якщо помилка повторюється, повідом про неї разом із цим текстом:")}</p>
+      <pre className="mt-3 overflow-x-auto rounded-[var(--r-mid)] bg-[var(--code-bg)] p-3 font-mono text-[12.5px]">{String(error)}</pre>
+      <div className="mt-4">
+        <PrimaryButton onClick={() => location.reload()}>{t("Перезавантажити")}</PrimaryButton>
+      </div>
+    </div>
+  );
+}
 
 function ShortcutsModal({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
@@ -312,7 +349,7 @@ function Login() {
     <div className="app-bg grid min-h-app place-items-center px-4">
       <div className="glass relative z-10 w-full max-w-[420px] rounded-3xl p-8">
         <BrandMark className="mb-6 h-12 w-12" />
-        <h1 className="serif text-[30px] font-medium leading-tight">{t("Вхід до Glinko")}</h1>
+        <h1 className="serif text-[30px] leading-tight">{t("Вхід до Glinko")}</h1>
         <p className="mt-2 text-[15px] text-muted-foreground">{t("Цей сервер захищено токеном доступу. Його задає адміністратор у GLINKO_TOKEN (LEMONSEES_TOKEN).")}</p>
         <form
           className="mt-6 space-y-4"

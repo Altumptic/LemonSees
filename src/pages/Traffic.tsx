@@ -73,7 +73,7 @@ export default function TrafficPage() {
         action={
           <div className="flex items-center gap-2">
             <select aria-label={t("Хост")} value={active ?? ""} onChange={(e) => setHostId(e.target.value)} className="mono rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[13px] outline-none focus:border-[var(--hairline-strong)]">
-              {hosts.map((x) => <option key={x.id} value={x.id} className="bg-[var(--ink)]">{x.name}</option>)}
+              {hosts.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
             <GhostButton onClick={() => active && loadPeers(active)} disabled={peersLoading}>
               <RefreshCw className="h-3 w-3" /> {t("Оновити піри")}
@@ -92,14 +92,14 @@ export default function TrafficPage() {
         <Panel><div className="py-16 text-center text-[14.5px] text-muted-foreground">{t("Чекаю метрики…")}</div></Panel>
       ) : (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-[var(--gap)] md:grid-cols-4">
             <Kpi label={t("Вхідний")} value={fmtBps(m.netRxBps ?? 0)} icon={ArrowDownToLine} tone="info" sub={t("наживо")} />
             <Kpi label={t("Вихідний")} value={fmtBps(m.netTxBps ?? 0)} icon={ArrowUpFromLine} tone="ok" sub={t("наживо")} />
             <Kpi label={t("Зʼєднання")} value={m.connections ?? 0} icon={Cable} tone={(m.connections ?? 0) > 500 ? "warning" : "neutral"} sub={t("established")} />
             <Kpi label={t("Пірів")} value={peers.length} icon={Globe} tone="neutral" sub={t("віддалених")} />
           </div>
 
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-2">
             <Panel>
               <SectionHeader icon={ArrowDownToLine} title={t("Вхідний трафік")} right={<span className="num text-[14.5px]" style={{ color: "var(--info)" }}>{fmtBps(m.netRxBps ?? 0)}</span>} />
               <AreaChart data={h ? h.rx : []} color="var(--interactive)" fmt={fmtBps} height={72} />

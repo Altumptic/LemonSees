@@ -96,7 +96,7 @@ export default function ReportsPage() {
     const blob = new Blob([html], { type: "text/html" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `LemonSees-report-${bundle.host}-${new Date().toISOString().slice(0, 10)}.html`;
+    a.download = `Glinko-report-${bundle.host}-${new Date().toISOString().slice(0, 10)}.html`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -119,7 +119,7 @@ export default function ReportsPage() {
         action={
           <div className="flex items-center gap-2">
             <select aria-label={t("Хост")} value={active ?? ""} onChange={(e) => setHostId(e.target.value)} className="mono rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[13px] outline-none focus:border-[var(--hairline-strong)]">
-              {hosts.map((h) => <option key={h.id} value={h.id} className="bg-[var(--ink)]">{h.name}</option>)}
+              {hosts.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
             </select>
             <PrimaryButton onClick={generate} disabled={loading}><Play className="h-3 w-3" /> {loading ? t("Генерую…") : t("Згенерувати звіт")}</PrimaryButton>
           </div>
@@ -140,7 +140,7 @@ export default function ReportsPage() {
           </div>
 
           {/* Виконавче зведення */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
+          <div className="grid grid-cols-1 gap-[var(--gap)] lg:grid-cols-[280px_1fr]">
             <Panel>
               <div className="flex items-center gap-5">
                 <ScoreRing value={posture} size={104} color={toneColor(scoreTone(posture))} label={t("постура")} />
@@ -151,7 +151,7 @@ export default function ReportsPage() {
                 </div>
               </div>
             </Panel>
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-[var(--gap)] md:grid-cols-4">
               <Kpi label={t("Захищеність")} value={`${bundle.vulns.secScore}%`} icon={Bug} tone={scoreTone(bundle.vulns.secScore)} sub={`${bundle.vulns.vulnCount} ${t("вразливостей")}`} />
               <Kpi label={t("Провалені контролі")} value={bundle.auto.filter((c) => c.status === "fail").length} icon={ShieldCheck} tone="warning" sub={t("з авто")} />
               <Kpi label={t("Атаки (48 год)")} value={bundle.threats.total.toLocaleString()} icon={Crosshair} tone={bundle.threats.total > 1000 ? "critical" : "neutral"} />
@@ -162,7 +162,7 @@ export default function ReportsPage() {
           {/* Покриття стандартів — чекбари */}
           <Panel>
             <SectionHeader icon={ShieldCheck} title={t("Покриття стандартів")} sub={t("Частка виконаних контролів за фреймворками")} />
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-[var(--gap)] md:grid-cols-2">
               {cov.map((f) => (
                 <div key={f.key}>
                   <div className="mb-1.5 flex items-center justify-between text-[13.5px]">
@@ -177,7 +177,7 @@ export default function ReportsPage() {
           </Panel>
 
           {/* Ключові знахідки */}
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-2">
             <Panel>
               <SectionHeader icon={Bug} title={t("Топ вразливостей")} />
               <ul className="space-y-2">

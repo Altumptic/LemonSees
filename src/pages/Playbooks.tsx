@@ -53,7 +53,7 @@ export default function PlaybooksPage() {
       <PageHeader eyebrow="SOAR" title={t("Плейбуки")} lede={t("Автоматизації, що працюють у фоні без участі аналітика.")} />
       <Panel className="mb-5">
         <SectionHeader icon={Workflow} title={t("Правило: авто-інциденти при брутфорсі")} sub={t("SOAR — автоматична реакція без участі аналітика")} />
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-[var(--gap)] md:grid-cols-2">
           <Toggle label={t("Увімкнено")} desc={t("Створювати інцидент автоматично при перевищенні порогу.")} on={soc.autoIncidents} onChange={(v) => update({ autoIncidents: v })} />
           <div className="rounded-lg border border-[var(--hairline)] p-4">
             <div className="text-[14.5px] font-medium">{t("Поріг брутфорсу (за 24 год)")}</div>

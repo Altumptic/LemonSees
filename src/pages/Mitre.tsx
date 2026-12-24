@@ -112,7 +112,7 @@ export default function MitrePage() {
         </Widget>
       ) : (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-[var(--gap)] sm:grid-cols-2 xl:grid-cols-4">
             <StatTile
               label="Зіставлено інцидентів"
               value={`${fmtNumber(cov.mapped)} / ${fmtNumber(scoped.length)}`}
@@ -135,7 +135,7 @@ export default function MitrePage() {
             <MitreMatrix tactics={cov.tactics.map((x) => ({ id: x.id, name: x.name, count: x.count }))} catalog={cov.catalog} counts={counts} selected={focus} onSelect={pick} />
           </Widget>
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-3">
             <Widget
               title={focusTech ? t(plainTech(focusTech.id, focusTech.name)) : "Подробиці техніки"}
               caption={focusTech ? undefined : "Оберіть техніку в матриці, щоб побачити сервери, адреси й інциденти."}
@@ -197,7 +197,7 @@ export default function MitrePage() {
                 <ul>
                   {techniqueList.slice(0, 8).map((x) => (
                     <li key={x.t.id}>
-                      <button type="button" aria-pressed={focus === x.t.id} onClick={() => pick(x.t.id)} className={`block w-full rounded-[var(--r-btn)] px-2 text-left hover:bg-[var(--hover)] ${focus === x.t.id ? "bg-[var(--row-selected)]" : ""}`}>
+                      <button type="button" aria-pressed={focus === x.t.id} onClick={() => pick(x.t.id)} className={`block w-full rounded-[var(--r-mid)] px-2 text-left hover:bg-[var(--hover)] ${focus === x.t.id ? "bg-[var(--row-selected)]" : ""}`}>
                         <BarRow label={plainTech(x.t.id, x.t.name)} prefix={x.t.id} value={x.count} max={techniqueList[0].count} color="var(--chart-suspicious)" />
                       </button>
                     </li>

@@ -40,7 +40,7 @@ import {
   loadFimBaselines,
   saveFimBaselines,
 } from "./config.js";
-import { scanFim, diffFim } from "./fim.js";
+import { scanFim, changedFiles, diffFim } from "./fim.js";
 import { mountAuth, isAuthed, authEnabled } from "./auth.js";
 import { checkForUpdates } from "./updates.js";
 import https from "node:https";
@@ -48,6 +48,7 @@ import { mountExtensions } from "./extensions.js";
 import { createGuard, buildCsp, securityHeaders } from "./guard.js";
 import { loadTls } from "./tls.js";
 import { setSshHooks } from "./ssh.js";
+import { knownHostsVerdict, loadKnownHosts } from "./hostkeys.js";
 import { CONFIG_DIR, loadMetricHistory, saveMetricHistory, auditFailures, dumpStores, restoreStores } from "./config.js";
 import { Uptime } from "./uptime.js";
 import { HostConnection } from "./ssh.js";
@@ -321,10 +322,12 @@ function stopHost(id) {
   hostStates.delete(id);
 }
 
-// Бастіон (jump host) і закріплення ключів хостів (TOFU) — до першого підключення
+const hostKeyEvents = new Map();
+// Бастіон (jump host), known_hosts аналітика і закріплення ключів хостів — до першого підключення
 setSshHooks({
   jump: (id) => conns.get(id) || null,
-  onHostKey: (id, fp) => {
+  knownHosts: (c, key) => knownHostsVerdict(loadKnownHosts(), c.host, c.port || 22, key),
+  onHostKey: (id, fp, source) => {
     const h = hosts.find((x) => x.id === id);
     if (h && !h.hostKey) {
       h.hostKey = fp;
@@ -333,12 +336,25 @@ setSshHooks({
       } catch {
         /* ключ діє в памʼяті; подію записано у storageEvents() */
       }
-      audit("hostkey.pin", h.name, { fingerprint: fp });
+      audit("hostkey.pin", h.name, { fingerprint: fp, source: source || "tofu" });
     }
   },
+  // Змінений або відкликаний ключ: завжди в аудит; інцидент — і коли зʼєднання заблоковано, і коли несуворий режим його пропустив
+  onHostKeyChange: (id, ch) => {
+    // Повторні спроби підключення бачать той самий ключ: одна подія на кожен новий відбиток, без засмічення аудиту
+    const seen = `${ch.got}|${ch.expected}|${ch.blocked}`;
+    if (hostKeyEvents.get(id) === seen) return;
+    hostKeyEvents.set(id, seen);
+    const h = hosts.find((x) => x.id === id);
+    const name = h?.name ?? id;
+    audit("hostkey.mismatch", name, ch);
+    if (!loadSoc().autoIncidents) return;
+    const detail = ch.blocked
+      ? say(`Сервер показав ключ ${ch.got}, очікувався ${ch.expected || "інший"} (${ch.source}). Зʼєднання заблоковано. Перевір ключ на сервері (ssh-keygen -lf /etc/ssh/ssh_host_*_key.pub) перш ніж скидати закріплення.`, `The server presented key ${ch.got}, expected ${ch.expected || "a different one"} (${ch.source}). The connection was blocked. Check the key on the server (ssh-keygen -lf /etc/ssh/ssh_host_*_key.pub) before you reset the pin.`)
+      : say(`Сервер показав ключ ${ch.got}, очікувався ${ch.expected} (${ch.source}). Суворі ключі хостів вимкнено, тож зʼєднання НЕ заблоковано. Якщо зміну не планували, вимкни хост і перевір мережу.`, `The server presented key ${ch.got}, expected ${ch.expected} (${ch.source}). Strict host keys are off, so the connection was NOT blocked. If the change was not planned, disable the host and check the network.`);
+    addIncident({ title: say(`Змінився ключ SSH-хоста ${name}`, `SSH host key changed on ${name}`), severity: ch.blocked ? "high" : "critical", hostId: id, category: "network", detail, rule: "hostkey-changed" });
+  },
 });
-
-for (const h of hosts) startHost(h);
 
 /** Створити інцидент із дедуплікацією за правилом (поки попередній не закрито). */
 function addIncident(input) {
@@ -469,6 +485,9 @@ ext = mountExtensions(app, {
   monitorCount: () => monitors.length,
 });
 
+// Лише тепер, коли mountExtensions прочитав проксі й kill switch: раніше перше підключення кожного запуску йшло напряму
+for (const h of hosts) startHost(h);
+
 
 app.get("/api/state", (req, res) => res.json(snapshot()));
 
@@ -560,6 +579,7 @@ app.post("/api/hosts", (req, res) => {
     startHost(h);
     broadcast();
     audit("host.add", h.id, { name: h.name, addr: `${h.user}@${h.host}:${h.port}` });
+    if (h.hostKey) audit("hostkey.pin", h.name, { fingerprint: h.hostKey, source: "manual" });
     res.json(publicHost(h));
   } catch (e) {
     res.status(400).json({ error: e.message });
@@ -571,6 +591,10 @@ app.put("/api/hosts/:id", (req, res) => {
   if (idx === -1) return res.status(404).json({ error: "Хост не знайдено" });
   try {
     const h = sanitizeHost(req.body, hosts[idx]);
+    if (h.hostKey !== hosts[idx].hostKey) {
+      audit(h.hostKey ? "hostkey.pin" : "hostkey.reset", h.name, h.hostKey ? { fingerprint: h.hostKey, source: "manual" } : { previous: hosts[idx].hostKey });
+      hostKeyEvents.delete(h.id);
+    }
     hosts[idx] = h;
     saveHosts(hosts);
     stopHost(h.id);
@@ -1011,7 +1035,7 @@ function fimIncident(h, report) {
   const soc = loadSoc();
   if (!soc.autoIncidents || !report.changed) return;
   const rule = "fim-change";
-  const hit = report.files.filter((f) => f.status === "modified" || f.status === "added" || f.status === "missing");
+  const hit = changedFiles(report, fimBaselines[h.id]);
   const severity = hit.some((f) => f.critical) ? "high" : "medium";
   // Підпис зміни — шлях і новий вміст: повторна зміна того самого файлу теж нова подія
   const sign = (f) => `${f.path} [${f.status === "missing" ? "missing" : `${String(f.sha256).slice(0, 12)} ${f.mode}`.trim()}]`;
@@ -1175,7 +1199,7 @@ wssTerm.on("connection", async (ws, req) => {
 
 server.listen(PORT, HOST, () => {
   const url = `${TLS ? "https" : "http"}://${HOST}:${PORT}`;
-  console.log(`\n  Glinko ${VERSION} by Altumptic → ${url}\n  Хостів у конфігу: ${hosts.length}. Доступ: ${authEnabled() ? "токен (GLINKO_TOKEN)" : "лише локально"}. Ctrl+C — зупинити.\n`);
+  console.log(`\n  Glinko ${VERSION} by Altumptic → ${url}\n  Hosts: ${hosts.length}. Access: ${authEnabled() ? "token (GLINKO_TOKEN)" : "this computer only"}. Ctrl+C to stop.\n`);
   if (!NO_OPEN && process.platform === "win32" && fs.existsSync(DIST) && LOOPBACK.includes(HOST)) {
     cpExec(`start "" "${url}"`, { shell: "cmd.exe" });
   }

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <!-- Original landscape for Glinko themes (dusk over mountains and a lake). Brightest colour: #5E5456, darkest: #0B1619;
+       test/contrast.test.js checks text against exactly these two (the bg-peak and bg-trough tokens). -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0E2A44"/>
+      <stop offset=".45" stop-color="#245070"/>
+      <stop offset=".75" stop-color="#5B4C6B"/>
+      <stop offset=".9" stop-color="#70503F"/>
+      <stop offset="1" stop-color="#5E5456"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".68" cy=".56" r=".34">
+      <stop offset="0" stop-color="#80462E"/>
+      <stop offset="1" stop-color="#80462E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2E586A"/>
+      <stop offset="1" stop-color="#0C222C"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#sky)"/>
+  <rect width="1600" height="1000" fill="url(#sun)"/>
+  <path fill="#3E4A68" d="M0 560 170 430l110 70 190-190 150 150 120-90 150 140 170-200 140 130 120-70 280 200v120H0Z"/>
+  <path fill="#234A52" d="M0 610 220 470l160 120 150-100 210 170 180-130 190 140 230-190 260 150v120H0Z"/>
+  <path fill="#173A36" d="M0 660c150-60 260-10 390-40s200-70 340-30 230 50 370 10 320-60 500 20v80H0Z"/>
+  <rect y="680" width="1600" height="320" fill="url(#lake)"/>
+  <g fill="#6A5348" opacity=".5">
+    <rect x="980" y="706" width="220" height="3" rx="1.5"/>
+    <rect x="1020" y="728" width="150" height="3" rx="1.5"/>
+    <rect x="1050" y="752" width="90" height="3" rx="1.5"/>
+    <rect x="300" y="742" width="180" height="3" rx="1.5"/>
+  </g>
+  <path fill="#10282A" d="M0 700c120-10 190 30 300 70s150 90 190 230H0Z"/>
+  <path fill="#0B1619" d="M1600 720c-140 0-230 50-330 100s-190 90-210 180h540Z"/>
+  <path fill="#0B1619" d="m80 760 26-90 26 90h-14l22 70h-20v60h-28v-60H72l22-70Zm90 40 20-70 20 70h-11l17 55h-15v47h-22v-47h-15l17-55Zm1290-10 22-80 22 80h-12l19 62h-17v52h-24v-52h-17l19-62Z"/>
+</svg>

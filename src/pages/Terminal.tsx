@@ -72,16 +72,19 @@ function TermView({ hostId }: { hostId: string }) {
     const el = boxRef.current;
     if (!el) return;
 
+    const css = getComputedStyle(document.documentElement);
+    const token = (name: string) => css.getPropertyValue(name).trim();
     const term = new XTerm({
       fontFamily: '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace',
       fontSize: 14,
       lineHeight: 1.25,
       cursorBlink: true,
+      // Кольори терміналу — з токенів теми (--term-*)
       theme: {
         background: "#00000000",
-        foreground: "#ecebe4",
-        cursor: "#d97757",
-        selectionBackground: "#d9775740",
+        foreground: token("--term-fg"),
+        cursor: token("--term-cursor"),
+        selectionBackground: token("--term-selection"),
       },
       allowTransparency: true,
     });

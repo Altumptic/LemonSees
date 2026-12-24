@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from "react";
+import { toTheme, type ThemeId } from "./themes";
 
-export type Lang = "uk" | "en" | "ru" | "pl" | "de" | "fr" | "zh";
+export type { ThemeId };
+import { detectLang, type Lang } from "./lang";
 
-export type ThemeId = "dark" | "light";
+export type { Lang };
 
 export type PeriodId = "15m" | "1h" | "24h" | "7d";
 
@@ -10,7 +12,7 @@ export type AppSettings = {
   lang: Lang;
   theme: ThemeId;
   scale: number; // 80..150 масштаб UI; 100 = 13.5px Inter (базовий розмір дизайну)
-  effects: boolean; // мʼяке фонове сяйво
+  eco: boolean; // економний режим: без розмиття й тіней, щільніші картки, непрозорі меню
   sidebar: boolean; // розгорнутий сайдбар
   reduceMotion: boolean;
   confirmDestructive: boolean;
@@ -30,15 +32,15 @@ export type AppSettings = {
   v?: number; // версія схеми налаштувань
 };
 
-const VERSION = 5;
+const VERSION = 6;
 
 const KEY = "shok.settings";
 
 export const DEFAULTS: AppSettings = {
-  lang: "uk",
-  theme: "light",
+  lang: detectLang(navigator.languages),
+  theme: "glass",
   scale: 100,
-  effects: true,
+  eco: false,
   sidebar: true,
   reduceMotion: false,
   confirmDestructive: true,
@@ -76,6 +78,9 @@ class SettingsStore {
       if ((saved.v ?? 0) < 4) saved.geoip = false;
       // v5: новий дизайн — базовий розмір 13.5px при 100%, тож комфортний масштаб скидається один раз
       if ((saved.v ?? 0) < 5) delete saved.scale;
+      // v6: три теми замість двох — темна стає Glass, світла Editorial; «фонове сяйво» замінив економний режим
+      if (saved.theme !== undefined) saved.theme = toTheme(saved.theme);
+      delete (saved as { effects?: boolean }).effects;
       v = { ...DEFAULTS, ...saved, v: VERSION };
     } catch {
       /* ignore */
@@ -110,8 +115,8 @@ class SettingsStore {
     const root = document.documentElement;
     const v = this.value;
     root.lang = v.lang; // WCAG 3.1.1: екранний читач бере вимову звідси
-    root.dataset.theme = v.theme === "light" ? "light" : "dark";
-    root.dataset.effects = v.effects ? "on" : "off";
+    root.dataset.theme = toTheme(v.theme); // toTheme: резервна копія може принести старе значення
+    root.dataset.eco = v.eco ? "on" : "off";
     root.dataset.motion = v.reduceMotion ? "reduced" : "full";
     root.dataset.privacy = v.privacyMode ? "on" : "off";
 

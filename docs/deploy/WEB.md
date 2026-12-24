@@ -69,14 +69,13 @@ The package is not open to everyone yet. Until it is, build from source as above
 ### Verify the image
 
 ```bash
-gh attestation verify oci://ghcr.io/altumptic/lemonsees:<version> --repo Altumptic/LemonSees
+gh attestation verify oci://ghcr.io/altumptic/glinko:<version> --repo Altumptic/Glinko
 ```
 
 This proves that the release workflow of this repository built the image.
 
-Name change: the product is now called Glinko. From the first release built after the rename (21 Dec 2026) the same
-image is intended to be published also as `ghcr.io/altumptic/glinko`; the old name `ghcr.io/altumptic/lemonsees` keeps
-working. Images built up to 21 Dec 2026 are verified with `--repo Altumptic/LemonSees`, as shown above. Other release files: [../security/VERIFY.md](../security/VERIFY.md).
+From 3.9.0-rc.4 the image is published as `ghcr.io/altumptic/glinko` and, unchanged, under the old name
+`ghcr.io/altumptic/lemonsees`. Images up to 3.9.0-rc.3 have only the old name and need `--repo Altumptic/LemonSees`. Other release files: [../security/VERIFY.md](../security/VERIFY.md).
 
 ## What the image does
 

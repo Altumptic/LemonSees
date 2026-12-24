@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import type { LucideIcon } from "lucide-react";
 import type { HostStatus, ContainerState } from "@/lib/types";
 import { useI18n } from "@/lib/i18n";
@@ -6,6 +7,7 @@ import { MiniTrend } from "./charts";
 import { useSettings } from "@/lib/settings";
 import { SeverityTag as KitSeverityTag } from "./kit";
 import SectionNav from "./SectionNav";
+import TitleText from "./TitleText";
 
 /* -------- Каркас -------- */
 
@@ -23,12 +25,12 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={`min-w-0 rounded-[var(--r-card)] border border-[var(--hairline)] bg-[var(--surface)] shadow-[var(--shadow-card)] ${className}`}>
+    <section className={`min-w-0 card ${className}`}>
       {(title || eyebrow || action) && (
         <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-4">
           <div className="min-w-0">
             {title && <h2 className="text-[15px] font-semibold leading-snug text-[var(--fg-display)]">{title}</h2>}
-            {eyebrow && <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">{eyebrow}</p>}
+            {eyebrow && <p className="mt-0.5 text-[12.5px] leading-snug text-[var(--caption)]">{eyebrow}</p>}
           </div>
           {action}
         </header>
@@ -53,7 +55,7 @@ export function PageHeader({
     <div className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
       <div className="min-w-0 max-w-3xl">
         <div className="mb-1 text-[12.5px] text-muted-foreground">{eyebrow}</div>
-        <h1 className="text-[30px] font-semibold leading-[1.15] tracking-[-0.01em] text-[var(--fg-display)]">{title}</h1>
+        <h1 className="page-title">{typeof title === "string" ? <TitleText text={title} /> : title}</h1>
         {lede && <p className="mt-1.5 max-w-2xl text-[14px] leading-snug text-muted-foreground">{lede}</p>}
         <SectionNav />
       </div>
@@ -304,7 +306,7 @@ export function Kpi({
     <div
       onClick={onClick}
       role={onClick ? "button" : undefined}
-      className={`@container relative min-w-0 overflow-hidden rounded-[var(--r-card)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] transition-colors hover:border-[var(--hairline-strong)] ${onClick ? "cursor-pointer" : ""}`}
+      className={`@container relative min-w-0 overflow-hidden card p-4 transition-colors hover:border-[var(--hairline-strong)] ${onClick ? "cursor-pointer" : ""}`}
     >
       <div className="flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground">
         {tone !== "neutral" && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: c }} aria-hidden />}
@@ -454,14 +456,14 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="glass grid place-items-center gap-5 rounded-2xl px-6 py-16 text-center">
+    <div className="glass grid place-items-center gap-[var(--gap)] rounded-2xl px-6 py-16 text-center">
       {Icon && (
         <span className="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--accent-subtle)] text-[var(--primary)]">
           <Icon className="h-7 w-7" />
         </span>
       )}
       <div>
-        <div className="serif text-[24px] font-medium tracking-tight text-[var(--fg-display)]">{title}</div>
+        <div className="serif text-[24px] tracking-tight text-[var(--fg-display)]">{title}</div>
         {hint && <div className="mx-auto mt-2 max-w-md text-[15px] leading-relaxed text-muted-foreground">{hint}</div>}
       </div>
       {action && <div className="mt-1">{action}</div>}
@@ -471,25 +473,25 @@ export function EmptyState({
 
 /** Права висувна панель. */
 export function Drawer({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex justify-end" style={{ background: "var(--scrim)" }} onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         className="glass-strong fade-in h-full w-full max-w-lg overflow-y-auto p-7"
-        style={{ background: "var(--modal-bg)" }}
         onClick={(e) => e.stopPropagation()}
       >
         <EscClose onClose={onClose} />
         <div className="mb-6 flex items-center justify-between gap-3">
-          <h2 className="serif text-[22px] font-medium tracking-tight">{title}</h2>
+          <h2 className="serif text-[22px] tracking-tight">{title}</h2>
           <button onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-[var(--hover)] hover:text-foreground">
             ✕
           </button>
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -541,7 +543,7 @@ export function HostBar({
           className="min-w-[160px] cursor-pointer bg-transparent py-0.5 text-[14px] font-medium outline-none"
         >
           {hosts.map((h) => (
-            <option key={h.id} value={h.id} className="bg-[var(--ink)]">
+            <option key={h.id} value={h.id}>
               {h.name}
             </option>
           ))}
@@ -779,18 +781,17 @@ export function Modal({
   children: ReactNode;
   wide?: boolean;
 }) {
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 grid place-items-center p-4" style={{ background: "var(--scrim)" }} onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         className={`glass-strong pop-in max-h-[88vh] w-full overflow-y-auto rounded-2xl p-7 ${wide ? "max-w-4xl" : "max-w-xl"}`}
         onClick={(e) => e.stopPropagation()}
-        style={{ background: "var(--modal-bg)" }}
       >
         <EscClose onClose={onClose} />
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="serif text-[24px] font-medium tracking-tight">{title}</h2>
+          <h2 className="serif text-[24px] tracking-tight">{title}</h2>
           <button
             onClick={onClose}
             aria-label="Close"
@@ -801,7 +802,8 @@ export function Modal({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -824,7 +826,7 @@ export function PageSkeleton() {
         <div className="skeleton h-10 w-80" />
         <div className="skeleton h-4 w-[28rem] max-w-full" />
       </div>
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-[var(--gap)] sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="skeleton h-32" />
         ))}
