@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Dependencies: ssh2 2.0.0 (the SSH library), js-yaml 5.6.1, TypeScript 7.1.2. ssh2 2.0 no longer supports Pageant or offers `zlib`
+  compression by default; Glinko used neither.
+
 ## v3.10.0-rc.1 — 2026-12-24 (release candidate)
 
 **Three themes.** A pre-release: the stable version stays 3.9.1.
