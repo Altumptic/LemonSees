@@ -19,4 +19,4 @@ To verify the downloaded archive first: [docs/security/VERIFY.md](https://github
 
 > **Note:** macOS builds are not Apple-notarized yet. After verifying, open Glinko once, then choose *System Settings → Privacy & Security → Open Anyway*.
 >
-> Support: `support@altumptic.com` · Security: `security@altumptic.com`
+> Support and security: `altumptic@gmail.com`
