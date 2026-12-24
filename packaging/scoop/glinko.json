@@ -1,13 +1,13 @@
 {
-  "version": "3.9.1",
+  "version": "3.10.0",
   "description": "Agentless security and infrastructure monitor over SSH",
   "homepage": "https://github.com/Altumptic/Glinko",
   "license": "MIT",
   "notes": "Glinko (formerly LemonSees). Not signed with a Microsoft certificate. To check where the file came from: https://github.com/Altumptic/Glinko/blob/main/docs/security/VERIFY.md",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/Altumptic/Glinko/releases/download/v3.9.1/LemonSees-3.9.1-win-x64.zip",
-      "hash": "0fed263f91aa3e25174956b55ea8210d506fa8b254f8302b010f10570a3a4b26"
+      "url": "https://github.com/Altumptic/Glinko/releases/download/v3.10.0/LemonSees-3.10.0-win-x64.zip",
+      "hash": "9cf51071e9f229fb76e4edbf98d2d7510c8c84199237a1f89b6802d0c6a1b484"
     }
   },
   "shortcuts": [
