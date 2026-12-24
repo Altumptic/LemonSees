@@ -87,7 +87,12 @@ test("the three themes, the chart palettes and the base font are as specified", 
 });
 
 test("the wallpaper stays within the two colours the contrast is computed against", () => {
-  const svg = fs.readFileSync(new URL("../public/wallpaper.svg", import.meta.url), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+  let svg = fs.readFileSync(new URL("../public/wallpaper.svg", import.meta.url), "utf8");
+  let prev;
+  do {
+    prev = svg;
+    svg = svg.replace(/<!--[\s\S]*?-->/g, "");
+  } while (svg !== prev);
   const { get } = surfaces(THEMES.glass, "bg-peak");
   const [hi, lo] = [lum(get("bg-peak")), lum(get("bg-trough"))];
   const outside = [...svg.matchAll(/#[0-9a-f]{6}/gi)].map((m) => m[0]).filter((c) => { const l = lum(color({}, c)); return l > hi + 0.005 || l < lo - 0.005; });
