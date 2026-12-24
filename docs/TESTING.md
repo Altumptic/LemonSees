@@ -30,7 +30,7 @@ It only reads data. See [features/ssh-hygiene.md](features/ssh-hygiene.md) for w
 
 ## What to report
 
-Open an issue, or write to altumptic@gmail.com, with the details below. Please **do not** attach raw logs or real IP
+Open an issue, or write to contact@altumptic.com, with the details below. Please **do not** attach raw logs or real IP
 addresses. A security problem goes to [SECURITY.md](../SECURITY.md), not to a public issue.
 
 - System and version (`cat /etc/os-release`, `winver`, `sw_vers`, `uname -a`), OpenSSH version (`ssh -V`).

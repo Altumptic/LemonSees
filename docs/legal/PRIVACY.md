@@ -77,7 +77,7 @@ addresses. Include them only if you need to.
 ## What Altumptic sees
 
 - **The software:** nothing. The optional update check asks GitHub for the list of releases; it carries no identifier.
-- **E-mail you send** to altumptic@gmail.com: read by the maintainer only to answer you, and not shared.
+- **E-mail you send** to contact@altumptic.com or security@altumptic.com: read by the maintainer only to answer you, and not shared.
 - **This repository:** GitHub processes visits, issues, discussions and downloads under
   [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
   Do not put server logs, IP addresses or secrets in issues. [TESTING.md](../TESTING.md) shows how to redact.

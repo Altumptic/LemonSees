@@ -58,7 +58,7 @@ a copy of the key taken earlier would still open old copies. Use full-disk encry
 | (3) Regular tests and reviews | CI, CodeQL, fuzzing, differential tests; [VALIDATION.md](../VALIDATION.md) for real hosts | Met in practice |
 | (4) Disclose fixed vulnerabilities | GitHub Security Advisories, CHANGELOG "Security" section with identifiers | Met (one advisory published so far) |
 | (5) Coordinated disclosure policy | [SECURITY.md](../../SECURITY.md), following the structure of ISO/IEC 29147 | Met |
-| (6) Contact address for reports | Private advisories; altumptic@gmail.com; `/.well-known/security.txt` | Met |
+| (6) Contact address for reports | Private advisories; security@altumptic.com; `/.well-known/security.txt` | Met |
 | (7) Secure distribution of updates | Releases built by CI only, SHA256SUMS signed with Sigstore, build provenance attestations | Met (no platform code signing yet) |
 | (8) Updates without delay and free of charge, with advisories | All releases are free; advisories name affected versions | Met |
 

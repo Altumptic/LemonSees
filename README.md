@@ -294,8 +294,8 @@ Design system: [DESIGN.md](DESIGN.md) · Changes: [CHANGELOG.md](CHANGELOG.md) �
 | Check it against Strata, ISO 27001, GDPR, NIS2, the CRA or WCAG | [docs/compliance/README.md](docs/compliance/README.md) (alignment, not certification; every fact dated, sources in [SOURCES.md](docs/compliance/SOURCES.md)) |
 | Contribute code or docs | [CONTRIBUTING.md](CONTRIBUTING.md) · [development guide](docs/DEVELOPMENT.md) |
 | Ask a question or share a setup | [GitHub Discussions](https://github.com/Altumptic/Glinko/discussions) |
-| Report a security issue | [SECURITY.md](SECURITY.md): private advisory or altumptic@gmail.com (never a public issue) |
-| Get support or send test results | altumptic@gmail.com · [issues](https://github.com/Altumptic/Glinko/issues) |
+| Report a security issue | [SECURITY.md](SECURITY.md): private advisory or security@altumptic.com (never a public issue) |
+| Get support or send test results | contact@altumptic.com · [issues](https://github.com/Altumptic/Glinko/issues) |
 
 Community standards: [Code of Conduct](CODE_OF_CONDUCT.md).
 

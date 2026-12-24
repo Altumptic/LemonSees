@@ -27,4 +27,4 @@ the page says so instead of asserting the fact.
 - Platform signing (Authenticode, Apple notarisation), which needs certificates the project does not have.
 - A legal opinion on whether the CRA applies to a free, open-source tool from a lab that also sells security work.
 
-Corrections are welcome: [SECURITY.md](../../SECURITY.md) lists the channels, including altumptic@gmail.com.
+Corrections are welcome: [SECURITY.md](../../SECURITY.md) lists the channels, including security@altumptic.com.
