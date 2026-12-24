@@ -1,11 +1,12 @@
-# Site kit: Glinko (state of 2026-12-23)
+# Site kit: Glinko (state of 2026-12-24)
 
 Facts for altumptic.com, taken from this repository. Each line can be checked against the file it names. Before you publish,
-check that 3.9.1 is on the releases page.
+check that 3.10.0 is on the releases page.
 
 ## Status line
 
-- **Stable once released:** 3.9.1 (check [the latest release](https://github.com/Altumptic/Glinko/releases/latest) first; before it: 3.7.0, Linux hosts only): Windows, macOS,
+- **New in 3.10.0:** three themes (Glass, Calm, Editorial) and an economy mode. Source: `CHANGELOG.md`, sections *v3.10.0* and *v3.10.0-rc.1*.
+- **Stable once released:** 3.10.0 (check [the latest release](https://github.com/Altumptic/Glinko/releases/latest) first; before it: 3.7.0, Linux hosts only): Windows, macOS,
   FreeBSD and OpenBSD hosts, new interface, new name. Beta, `AUDIT:NONE`. Source: [CHANGELOG.md](../../CHANGELOG.md).
 - **New in 3.9.1 since the last candidate:** no direct connection before the proxy settings are read, *Only through a proxy*,
   host key check against `known_hosts`, an incident for every host key change, twelve more Linux checks (36 in total),

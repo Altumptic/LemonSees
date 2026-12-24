@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## v3.10.0 — 2026-12-24 (stable)
+
+The three themes of 3.10.0-rc.1 (below) are now stable. This version did not wait the usual 14 days after a release candidate: the
+owner decided to release it the same day.
+
+New since the release candidate, and therefore not part of any candidate:
 
 - Dependencies: ssh2 2.0.0 (the SSH library), js-yaml 5.6.1, TypeScript 7.1.2. ssh2 2.0 no longer supports Pageant or offers `zlib`
   compression by default; Glinko used neither.

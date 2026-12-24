@@ -126,7 +126,7 @@ Nothing is installed on the host. A value the account is not allowed to read is 
 </tr>
 <tr>
 <td><img src=".github/assets/screens/overview-editorial.png" alt="Editorial theme" /><br/><sub><b>Editorial</b> (light) theme</sub></td>
-<td><img src=".github/assets/screens/themes.png" alt="Theme settings" /><br/><sub>Three <b>themes</b> and an economy mode (3.10.0-rc.1)</sub></td>
+<td><img src=".github/assets/screens/themes.png" alt="Theme settings" /><br/><sub>Three <b>themes</b> and an economy mode (3.10.0)</sub></td>
 </tr>
 </table>
 
