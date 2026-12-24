@@ -32,6 +32,8 @@ jobs:
             xattr -dr com.apple.quarantine /Applications/LemonSees.app # what "Open Anyway" does; CI has nobody to click it
             node scripts/smoke-desktop.mjs "$(basename "$f" .rb)" "$v" "$HOME/Library/Application Support/LemonSees/config" /Applications/LemonSees.app/Contents/MacOS/LemonSees
             brew uninstall --zap --cask "$c"
+            # zap leaves the Keychain item of safeStorage: an unsigned build of another version would wait on a dialog nobody can answer
+            security delete-generic-password -s "LemonSees Safe Storage" || echo "no Keychain item to delete"
           done
 
   aur:
