@@ -152,7 +152,7 @@ export const IncidentDetail = forwardRef<
       ref={ref}
       tabIndex={-1}
       aria-label={`${t("Картка інциденту")} ${displayId(inc.id)}`}
-      className="rounded-[var(--r-card)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] outline-offset-2 xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:overflow-y-auto"
+      className="card p-5 outline-offset-2 xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:overflow-y-auto"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <SeverityTag level={inc.severity} />
@@ -165,7 +165,7 @@ export const IncidentDetail = forwardRef<
         </span>
       </div>
 
-      <h2 className="serif mt-4 text-[22px] font-semibold leading-tight text-[var(--fg-display)]">{inc.title}</h2>
+      <h2 className="serif mt-4 text-[22px] leading-tight text-[var(--fg-display)]">{inc.title}</h2>
       <p className="mt-2 text-[14px] leading-relaxed text-[var(--foreground)]">
         {summary.map((m, i) => (
           <span key={i}>

@@ -38,14 +38,14 @@ export default function PersistencePage() {
         <Panel><div className="py-14 text-center text-[14.5px] text-muted-foreground">{t("Аналізую механізми автозапуску…")}</div></Panel>
       ) : data ? (
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-[var(--gap)] md:grid-cols-4">
             <Kpi label={t("Заплановані задачі")} value={data.counts.cron} icon={Clock} tone={data.counts.cron > 0 ? "info" : "neutral"} />
             <Kpi label={t("Служби (running)")} value={data.counts.running} icon={Cog} tone="neutral" />
             <Kpi label={t("В автозапуску")} value={data.counts.enabled} icon={Zap} tone="neutral" />
             <Kpi label={t("Таймери")} value={data.counts.timers} icon={Clock} tone="neutral" />
           </div>
 
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-3">
             <Panel>
               <SectionHeader icon={Zap} title={t("Механізми автозапуску")} />
               <Donut
@@ -82,7 +82,7 @@ export default function PersistencePage() {
             )}
           </Panel>
 
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-2">
             <Panel>
               <SectionHeader icon={Cog} title={t("Активні служби")} right={<span className="mono text-[12px] text-muted-foreground">{data.running.length}</span>} />
               <div className="flex flex-wrap gap-1.5">

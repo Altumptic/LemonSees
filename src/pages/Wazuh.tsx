@@ -69,14 +69,14 @@ export default function WazuhPage({ go }: { go: Nav }) {
         }
       />
       <div className="space-y-6">
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-[var(--gap)] md:grid-cols-4">
           <Kpi label={t("Агенти Wazuh")} value={agents.length} icon={Server} tone="neutral" sub={`${agents.filter((a) => a.status === "active").length} ${t("активних")}`} />
           <Kpi label={t("Тривоги, 24 год")} value={alerts.length} icon={Siren} tone={alerts.length ? "warning" : "ok"} trend={hourly.map((h) => h.values.reduce((a, b) => a + b, 0))} />
           <Kpi label={t("Рівень ≥ 12")} value={alerts.filter((a) => a.level >= 12).length} icon={Shield} tone="critical" sub={t("стають інцидентами")} />
           <Kpi label={t("Техніки MITRE")} value={new Set(alerts.flatMap((a) => a.mitre)).size} icon={RadarIcon} tone="info" />
         </div>
 
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-3">
           <Panel className="xl:col-span-2">
             <SectionHeader icon={Activity} title={t("Тривоги Wazuh по годинах")} />
             <StackedBars data={hourly} keys={SEVS.map((s) => ({ name: t(SEV_TXT[s]), color: SEV_COLOR[s] }))} height={220} />

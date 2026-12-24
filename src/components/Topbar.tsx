@@ -15,19 +15,19 @@ import {
   LogOut,
   Menu,
   Minus,
-  Moon,
   Plus,
   Search,
   Server,
   Settings as SettingsIcon,
   ShieldAlert,
   Siren,
-  Sun,
+  Palette,
 } from "lucide-react";
 import { api, store, useAppState, useHostSelection } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { usePeriod, PERIODS, type PeriodId } from "@/lib/period";
 import { isElectron, useSettings, type Lang } from "@/lib/settings";
+import ThemeSwitch from "@/components/ThemeSwitch";
 import { useEnvironment, useOpenIncidents } from "@/lib/shell";
 import { fmtWhen } from "@/lib/types";
 import { go } from "@/nav";
@@ -74,7 +74,7 @@ function AlertsBell() {
           </div>
           {count === 0 && down.length === 0 && <div className="px-3 py-6 text-center text-[13.5px] text-muted-foreground">{t("Усе спокійно. Активних тривог немає.")}</div>}
           {open.slice(0, 6).map((i) => (
-            <button key={i.id} onClick={() => (close(), go("soar/incidents"))} className="flex min-h-[48px] w-full items-start gap-3 rounded-[var(--r-btn)] px-3 py-2 text-left hover:bg-[var(--hover)]">
+            <button key={i.id} onClick={() => (close(), go("soar/incidents"))} className="flex min-h-[48px] w-full items-start gap-3 rounded-[var(--r-mid)] px-3 py-2 text-left hover:bg-[var(--hover)]">
               <Siren className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13.5px]">{i.title}</span>
@@ -155,7 +155,6 @@ function AvatarMenu({ onShortcuts, authEnabled }: { onShortcuts: () => void; aut
   const { hosts } = useAppState();
   const [sel, setSel] = useHostSelection();
   const env = useEnvironment();
-  const dark = settings.theme === "dark";
   const initials = initialsOf(settings.profileName) || "А";
   const active = hosts.find((h) => h.id === sel);
   return (
@@ -201,7 +200,7 @@ function AvatarMenu({ onShortcuts, authEnabled }: { onShortcuts: () => void; aut
                 key={h.id}
                 onClick={() => (setSel(h.id), close())}
                 aria-pressed={active?.id === h.id}
-                className="flex min-h-[40px] w-full items-center gap-2.5 rounded-[var(--r-btn)] px-3 py-1 text-left hover:bg-[var(--hover)]"
+                className="flex min-h-[40px] w-full items-center gap-2.5 rounded-[var(--r-mid)] px-3 py-1 text-left hover:bg-[var(--hover)]"
               >
                 <StatusDot tone={h.status === "online" ? "ok" : h.status === "connecting" ? "warn" : "bad"} label={h.status} />
                 <span className="min-w-0 flex-1">
@@ -226,7 +225,6 @@ function AvatarMenu({ onShortcuts, authEnabled }: { onShortcuts: () => void; aut
 
           <MenuSep />
           <MenuLabel>{t("Вигляд")}</MenuLabel>
-          <MenuItem icon={dark ? Sun : Moon} onClick={() => set({ theme: dark ? "light" : "dark" })}>{dark ? t("Світла тема") : t("Темна тема")}</MenuItem>
           <MenuItem icon={settings.privacyMode ? EyeOff : Eye} active={settings.privacyMode} aria-pressed={settings.privacyMode} aria-label={t("Режим приватності")} onClick={() => set({ privacyMode: !settings.privacyMode })}>
             {t("Режим приватності")}
           </MenuItem>
@@ -290,7 +288,7 @@ export default function Topbar({ onMenu, onSearch, onShortcuts, authEnabled }: {
   const periods = PERIODS.map((p) => ({ id: p.id, label: p.short }));
   return (
     <header
-      className={`sticky top-0 z-30 flex h-[60px] items-center gap-2.5 border-b border-[var(--hairline)] px-3 sm:px-5 lg:px-7 ${isElectron ? "drag-region" : ""}`}
+      className={`sticky top-0 z-30 frost flex h-[60px] items-center gap-2.5 border-b border-[var(--hairline)] px-3 sm:px-5 lg:px-7 ${isElectron ? "drag-region" : ""}`}
       style={{ background: "var(--topbar-bg)", paddingRight: isElectron ? 150 : undefined } as CSSProperties}
     >
       <button onClick={onMenu} aria-label={t("Відкрити меню")} className={`${iconBtn} no-drag lg:hidden`}>
@@ -334,6 +332,7 @@ export default function Topbar({ onMenu, onSearch, onShortcuts, authEnabled }: {
           ))}
         </select>
         <LiveToggle />
+        <ThemeSwitch className={iconBtn} />
         <AlertsBell />
         <AvatarMenu onShortcuts={onShortcuts} authEnabled={authEnabled} />
       </div>

@@ -150,7 +150,7 @@ export default function HygienePage() {
         <EmptyState icon={ScanSearch} title={t("Ще не скановано")} hint={t("Натисни «Сканувати парк». Усі команди лише читають дані.")} />
       ) : (
         <>
-          <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="mb-6 grid grid-cols-2 gap-[var(--gap)] md:grid-cols-4">
             <Kpi label={t("Хостів перевірено")} value={`${report.hosts_scanned}/${report.hosts_total}`} icon={Lock} tone={report.hosts_scanned === report.hosts_total ? "ok" : "neutral"} sub={view?.scannedAt ? fmtWhen(view.scannedAt) : undefined} />
             <Kpi label={t("Ключів")} value={report.keys_total} icon={KeyRound} tone="neutral" sub={`${report.unique_keys} ${t("унікальних")}`} />
             <Kpi label={t("Критичні та високі")} value={urgent} icon={AlertTriangle} tone={urgent ? "critical" : "ok"} />
@@ -340,7 +340,7 @@ export default function HygienePage() {
             )}
           </Panel>
 
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-2">
             <Panel>
               <SectionHeader
                 icon={FileKey2}

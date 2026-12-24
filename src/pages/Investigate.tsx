@@ -65,14 +65,14 @@ export default function InvestigatePage() {
 
       {data && (
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-[var(--gap)] md:grid-cols-4">
             <Kpi label={t("Репутація")} value={data.known ? t("шкідливий") : t("невідомо")} icon={data.known ? ShieldAlert : ShieldCheck} tone={data.known ? "critical" : "neutral"} sub={data.known ? `${data.attackCount} ${t("атак")}` : ""} />
             <Kpi label={t("Країна")} value={data.geo ? `${flag(data.geo.countryCode)} ${data.geo.countryCode || "?"}` : "—"} icon={Globe} tone="neutral" sub={data.geo?.city || ""} />
             <Kpi label="ISP" value={(data.geo?.isp || "—").slice(0, 16)} icon={Server} tone="neutral" />
             <Kpi label="rDNS" value={(data.rdns || "—").slice(0, 18)} icon={Globe} tone="neutral" />
           </div>
 
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-2">
             <Panel>
               <SectionHeader icon={Globe} title={t("Геолокація")} />
               <dl className="mono space-y-1.5 text-[13.5px]">

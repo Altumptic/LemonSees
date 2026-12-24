@@ -37,14 +37,14 @@ export default function ProcessesPage() {
         <Panel><div className="py-14 text-center text-[14.5px] text-muted-foreground">{t("Читаю таблицю процесів…")}</div></Panel>
       ) : data ? (
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-[var(--gap)] md:grid-cols-4">
             <Kpi label={t("Процесів")} value={data.total} icon={Activity} tone="neutral" />
             <Kpi label={t("CPU (сума)")} value={`${Math.round(data.cpuSum * 10) / 10}%`} icon={Cpu} tone={data.cpuSum > 120 ? "warning" : "neutral"} />
             <Kpi label={t("RAM (сума)")} value={`${Math.round(data.memSum * 10) / 10}%`} icon={MemoryStick} tone={data.memSum > 85 ? "warning" : "neutral"} />
             <Kpi label={t("Топ-споживач")} value={data.processes[0]?.comm.slice(0, 14) || "—"} icon={Cpu} tone="neutral" sub={`${data.processes[0]?.cpu ?? 0}% CPU`} />
           </div>
 
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-2">
             <Panel>
               <SectionHeader icon={Cpu} title={t("Топ за CPU")} />
               <BarList items={data.processes.slice(0, 8).map((p) => ({ label: p.comm, value: p.cpu, sub: `${p.cpu}%`, color: p.cpu > 50 ? "var(--danger)" : "var(--primary)" }))} />

@@ -1,5 +1,19 @@
 # Changelog
 
+## v3.10.0-rc.1 — 2026-12-24 (release candidate)
+
+**Three themes.** A pre-release: the stable version stays 3.9.1.
+
+- **Glass** (dark, the default): clear frosted cards over a landscape. **Calm** (dark, muted): the background is strongly blurred, for long
+  sessions. **Editorial** (light): warm paper, dark text, serif headings (Cambria, or Times New Roman where Cambria is missing).
+- Switch from the palette button in the top bar, in Settings, or in the command palette. The old light theme becomes Editorial and the old
+  dark theme becomes Glass.
+- **Economy mode** for slow computers: no blur or shadows, denser cards, opaque menus. It replaces the *Background glow* switch.
+- Larger, lighter page headings; round buttons and switches; one gap between cards.
+- Contrast is checked for all three themes and economy mode, with the transparency and the background taken into account. So that text passes,
+  the landscape is a dusk picture, and in Glass and Calm the accent colour of text is lighter than the button fill.
+- Source Serif 4 is no longer bundled. Exported reports use it only if your system has it.
+
 ## v3.9.1 — 2026-12-23 (stable)
 
 **LemonSees is now Glinko.** This is the first stable version with the new name. It installs over 3.7.0 and keeps your servers,

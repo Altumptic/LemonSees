@@ -106,7 +106,7 @@ export default function Containers() {
       </div>
 
       {all.length > 0 && (
-        <div className="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <div className="mb-6 grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-3">
           <Panel>
             <SectionHeader icon={Boxes} title={t("Стан контейнерів")} />
             <Donut
@@ -236,7 +236,7 @@ function SelectRow({
       className="rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[13px] text-muted-foreground outline-none focus:border-[var(--hairline-strong)] font-medium"
     >
       {options.map(([v, l]) => (
-        <option key={v} value={v} className="bg-[var(--ink)]">
+        <option key={v} value={v}>
           {l}
         </option>
       ))}

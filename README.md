@@ -122,7 +122,11 @@ Nothing is installed on the host. A value the account is not allowed to read is 
 </tr>
 <tr>
 <td><img src=".github/assets/screens/compliance.png" alt="Compliance" /><br/><sub><b>Compliance</b> evidence</sub></td>
-<td><img src=".github/assets/screens/overview-dark.png" alt="Ink theme" /><br/><sub><b>Ink</b> (dark) theme</sub></td>
+<td><img src=".github/assets/screens/overview-calm.png" alt="Calm theme" /><br/><sub><b>Calm</b> theme (the pictures above use <b>Glass</b>)</sub></td>
+</tr>
+<tr>
+<td><img src=".github/assets/screens/overview-editorial.png" alt="Editorial theme" /><br/><sub><b>Editorial</b> (light) theme</sub></td>
+<td><img src=".github/assets/screens/themes.png" alt="Theme settings" /><br/><sub>Three <b>themes</b> and an economy mode (3.10.0-rc.1)</sub></td>
 </tr>
 </table>
 

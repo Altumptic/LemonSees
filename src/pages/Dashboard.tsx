@@ -119,7 +119,7 @@ export default function Dashboard({ go }: { go: Nav }) {
     return (
       <>
         <PageTitle title="Огляд безпеки" subtitle="Підключи перший сервер, і тут з'явиться стан безпеки." />
-        <div className="rounded-[var(--r-card)] border border-[var(--hairline)] bg-[var(--surface)] px-6 py-14 text-center shadow-[var(--shadow-card)]">
+        <div className="card px-6 py-14 text-center">
           <span className="mx-auto grid h-12 w-12 place-items-center rounded-[var(--r-card)] bg-[var(--code-bg)] text-[var(--primary)]">
             <Server className="h-6 w-6" aria-hidden />
           </span>
@@ -187,14 +187,14 @@ export default function Dashboard({ go }: { go: Nav }) {
       {show("kpis") && <MetricRow m={model} prevLabel={period.prevLabel} />}
 
       {(show("chart") || show("feed")) && (
-        <div className={`mb-4 grid grid-cols-1 gap-4 ${show("chart") && show("feed") ? "xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]" : ""}`}>
+        <div className={`mb-4 grid grid-cols-1 gap-[var(--gap)] ${show("chart") && show("feed") ? "xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]" : ""}`}>
           {show("chart") && <EventsChart m={model} onMore={() => go("siem/analytics")} />}
           {show("feed") && <LiveFeed items={model.feed} go={go} />}
         </div>
       )}
 
       {(show("geo") || show("ips") || show("tech")) && (
-        <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="mb-4 grid grid-cols-1 gap-[var(--gap)] lg:grid-cols-3">
           {show("geo") && <GeoList m={model} hasData={data.merged != null} />}
           {show("ips") && <IpList m={model} hasData={data.merged != null} />}
           {show("tech") && <TechniqueList m={model} />}
@@ -216,7 +216,7 @@ export default function Dashboard({ go }: { go: Nav }) {
                   role="switch"
                   aria-checked={on}
                   onClick={() => set({ hiddenWidgets: on ? [...hidden, id] : hidden.filter((x) => x !== id) })}
-                  className={`flex min-h-[44px] items-center justify-between rounded-[var(--r-btn)] border px-4 py-3 text-left text-[14.5px] transition-colors ${on ? "border-[var(--primary)] bg-[var(--accent-subtle)]" : "border-[var(--hairline)]"}`}
+                  className={`flex min-h-[44px] items-center justify-between rounded-[var(--r-mid)] border px-4 py-3 text-left text-[14.5px] transition-colors ${on ? "border-[var(--primary)] bg-[var(--accent-subtle)]" : "border-[var(--hairline)]"}`}
                 >
                   {t(label)}
                   <span aria-hidden className={`grid h-5 w-5 place-items-center rounded-md border text-[12px] leading-none ${on ? "border-[var(--primary)] bg-[var(--primary)] text-white" : "border-[var(--hairline-strong)]"}`}>{on ? "✓" : ""}</span>

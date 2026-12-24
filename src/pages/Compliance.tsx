@@ -86,7 +86,7 @@ export default function CompliancePage() {
               className="mono rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[13px] outline-none focus:border-[var(--hairline-strong)]"
             >
               {hosts.map((h) => (
-                <option key={h.id} value={h.id} className="bg-[var(--ink)]">{h.name}</option>
+                <option key={h.id} value={h.id}>{h.name}</option>
               ))}
             </select>
             <GhostButton onClick={() => active && run(active)} disabled={loading}>
@@ -96,7 +96,7 @@ export default function CompliancePage() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
+      <div className="mb-6 grid grid-cols-1 gap-[var(--gap)] lg:grid-cols-[280px_1fr]">
         <Panel>
           <div className="flex items-center gap-5">
             <ScoreRing value={score.pct} size={104} color={toneColor(st)} label={t("скор")} />
@@ -107,7 +107,7 @@ export default function CompliancePage() {
             </div>
           </div>
         </Panel>
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-[var(--gap)] md:grid-cols-4">
           <Kpi label={t("Авто-контролі")} value={`${score.autoPass}/${score.autoTotal || 0}`} icon={ClipboardCheck} tone={score.autoTotal && score.autoPass === score.autoTotal ? "ok" : "info"} sub={t("пройдено")} />
           <Kpi label={t("Провалено")} value={(results ?? []).filter((c) => c.status === "fail").length} icon={X} tone="warning" sub={t("авто-перевірок")} />
           <Kpi label={t("Ручні")} value={`${score.manAtt}/${score.manCount}`} icon={FileCheck2} tone="neutral" sub={t("атестовано")} />
@@ -118,7 +118,7 @@ export default function CompliancePage() {
       {err && <Panel className="mb-6"><div className="mono py-4 text-center text-[14.5px] text-[var(--danger)]">{err}</div></Panel>}
 
       {(results?.length ?? 0) > 0 && (
-        <div className="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <div className="mb-6 grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-3">
           <Panel>
             <SectionHeader icon={ClipboardCheck} title={t("Результати")} sub={t("Авто + ручні контролі")} />
             <Donut

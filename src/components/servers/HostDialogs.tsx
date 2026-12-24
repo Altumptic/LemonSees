@@ -36,7 +36,7 @@ export function useHostDialogs(hosts: HostState[], opts: { intents?: boolean } =
   const dialogs: ReactNode = (
     <>
       {error && (
-        <div role="alert" className="fixed bottom-5 right-5 z-40 max-w-sm rounded-[var(--r-card)] border border-[var(--alert-crit-border)] bg-[var(--alert-crit-bg)] px-4 py-3 text-[13.5px] text-[var(--foreground)] shadow-[var(--shadow-raised)]">
+        <div role="alert" className="fixed bottom-5 right-5 z-40 max-w-sm rounded-[var(--r-mid)] border border-[var(--alert-crit-border)] bg-[var(--alert-crit-bg)] px-4 py-3 text-[13.5px] text-[var(--foreground)] shadow-[var(--shadow-raised)]">
           <div className="flex items-start justify-between gap-3">
             <span>{error}</span>
             <button type="button" onClick={() => setError("")} aria-label={t("Закрити")} className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[var(--r-btn)] hover:bg-[var(--hover)]">

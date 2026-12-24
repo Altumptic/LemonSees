@@ -107,17 +107,17 @@ export default function HostForm({
   return (
     <Modal title={editingId ? t("Редагувати сервер") : t("Додати сервер")} onClose={onClose}>
       <form
-        className="grid gap-4"
+        className="grid gap-[var(--gap)]"
         onSubmit={(e) => {
           e.preventDefault();
           if (!busy) void submit();
         }}
       >
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-[var(--gap)]">
           <TextInput label={t("Назва (як показувати)")} value={form.name} onChange={(v) => set("name", v)} placeholder="vps-01" />
           <TextInput label={t("Адреса (IP або домен)")} value={form.host} onChange={(v) => set("host", v)} placeholder="203.0.113.10" />
         </div>
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-3 gap-[var(--gap)]">
           <TextInput label={t("Порт")} value={String(form.port)} onChange={(v) => set("port", parseInt(v, 10) || 22)} />
           <TextInput label={t("Користувач")} value={form.user} onChange={(v) => set("user", v)} placeholder="root" />
           <TextInput label={t("Інтервал, с")} value={String(form.interval)} onChange={(v) => set("interval", parseInt(v, 10) || 5)} />
@@ -136,7 +136,7 @@ export default function HostForm({
         </div>
 
         {form.authType === "key" ? (
-          <div className="grid gap-4">
+          <div className="grid gap-[var(--gap)]">
             <TextInput label={t("Шлях до приватного ключа")} value={form.keyPath} onChange={(v) => set("keyPath", v)} placeholder="~/.ssh/id_ed25519" />
             <TextInput label={t("Пароль ключа (якщо є)")} type="password" value={form.passphrase} onChange={(v) => set("passphrase", v)} />
           </div>
@@ -150,7 +150,7 @@ export default function HostForm({
           {advanced ? "−" : "+"} {t("Маршрут і приватність (бастіон, проксі, Tor)")}
         </button>
         {advanced && (
-          <div className="grid gap-4 rounded-[var(--r-card)] bg-[var(--surface-raised)] p-4">
+          <div className="grid gap-[var(--gap)] rounded-[var(--r-card)] bg-[var(--surface-raised)] p-4">
             <label className="block">
               <div className="mb-1.5 text-[13.5px] font-medium text-[var(--foreground)]">{t("Бастіон (jump host)")}</div>
               <select value={form.jumpHostId ?? ""} onChange={(e) => set("jumpHostId", e.target.value)} className={selectCls}>
@@ -209,7 +209,7 @@ export default function HostForm({
           {alerts ? "−" : "+"} {t("Власні пороги сповіщень")}
         </button>
         {alerts && (
-          <div className="grid gap-4 rounded-[var(--r-card)] bg-[var(--surface-raised)] p-4">
+          <div className="grid gap-[var(--gap)] rounded-[var(--r-card)] bg-[var(--surface-raised)] p-4">
             <label className="flex min-h-[34px] items-center gap-2 text-[14px]">
               <input
                 type="checkbox"
@@ -237,9 +237,9 @@ export default function HostForm({
           </div>
         )}
 
-        {testResult && <div className="rounded-[var(--r-btn)] border border-[var(--hairline)] px-3 py-2 font-mono text-[12.5px] text-muted-foreground">{testResult}</div>}
+        {testResult && <div className="rounded-[var(--r-mid)] border border-[var(--hairline)] px-3 py-2 font-mono text-[12.5px] text-muted-foreground">{testResult}</div>}
         {error && (
-          <div role="alert" className="rounded-[var(--r-btn)] border border-[var(--alert-crit-border)] bg-[var(--alert-crit-bg)] px-3 py-2 text-[13.5px] text-[var(--foreground)]">
+          <div role="alert" className="rounded-[var(--r-mid)] border border-[var(--alert-crit-border)] bg-[var(--alert-crit-bg)] px-3 py-2 text-[13.5px] text-[var(--foreground)]">
             {error}
           </div>
         )}

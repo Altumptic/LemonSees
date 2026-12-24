@@ -36,9 +36,9 @@ export function IncidentForm({ hosts, initial, editId, onClose }: { hosts: { id:
 
   return (
     <Modal title={editId ? t("Редагувати інцидент") : t("Новий інцидент")} onClose={() => onClose(false)}>
-      <div className="grid gap-4">
+      <div className="grid gap-[var(--gap)]">
         <TextInput label={t("Назва")} value={f.title} onChange={(v) => set("title", v)} placeholder={t("Напр.: підозра на брутфорс SSH")} />
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-[var(--gap)]">
           <label className="block">
             <span className="mb-1.5 block text-[13.5px] font-medium">{t("Важливість")}</span>
             <select value={f.severity} onChange={(e) => set("severity", e.target.value as IncidentInput["severity"])} className={field}>
@@ -60,7 +60,7 @@ export function IncidentForm({ hosts, initial, editId, onClose }: { hosts: { id:
             </select>
           </label>
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-[var(--gap)]">
           <label className="block">
             <span className="mb-1.5 block text-[13.5px] font-medium">{t("Сервер")}</span>
             <select value={f.hostId} onChange={(e) => set("hostId", e.target.value)} className={field}>

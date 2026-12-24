@@ -94,7 +94,7 @@ export default function PrivacyPage() {
         </div>
       )}
 
-      <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-[var(--gap)] md:grid-cols-4">
         <Kpi label={t("Маршрут")} value={<span className="text-[26px]">{proxyOn ? net!.proxy.type.toUpperCase() : net?.requireProxy ? t("Заблоковано") : t("Напряму")}</span>} icon={Network} tone={proxyOn ? "ok" : "neutral"} sub={proxyOn ? `${net!.proxy.host}:${net!.proxy.port}` : net?.requireProxy ? t("без проксі нічого не йде") : t("IP ПК видно серверам")} />
         <Kpi label={t("Секрети")} value={<span className="text-[26px]">AES-256</span>} icon={Lock} tone="ok" sub={sec ? keySourceLabel(sec.vault.keySource, t) : "—"} />
         <Kpi label={t("Закріплені ключі")} value={sec ? `${sec.pinnedHosts}/${sec.totalHosts}` : "—"} icon={Fingerprint} tone={sec && sec.pinnedHosts === sec.totalHosts ? "ok" : "info"} sub={t("захист від MITM")} />
@@ -114,7 +114,7 @@ export default function PrivacyPage() {
         </Notice>
       )}
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-2">
         <Panel title={<Title icon={EyeOff}>{t("Проксі · VPN · Tor")}</Title>}>
           <div className="mb-4 flex flex-wrap gap-2">
             {PRESETS.map((p) => (
@@ -268,7 +268,7 @@ export default function PrivacyPage() {
         </Panel>
 
         <Panel title={<Title icon={Lock}>{t("Шифрування даних")}</Title>} className="xl:col-span-2">
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-[var(--gap)] md:grid-cols-3">
             <Info icon={Lock} title={t("Секрети на диску")} text={t("Паролі SSH, passphrase, паролі БД, проксі та токени інтеграцій шифруються AES-256-GCM. Ключ")} strong={sec ? keySourceLabel(sec.vault.keySource, t) : "…"} />
             <Info icon={ServerCog} title={t("Тунелі до серверів")} text={t("SSH з сучасними алгоритмами; бази даних — лише через SSH-тунель, порти БД назовні не відкриваються.")} strong={net?.hardenedCrypto ? "chacha20 / AES-GCM" : t("сумісний режим")} />
             <Info icon={ShieldCheck} title={t("Веб-доступ")} text={t("HTTPS через GLINKO_TLS=self або власний сертифікат, вхід за токеном, HttpOnly-сесії, HSTS.")} strong={sec?.tls ? "HTTPS" : t("локально (HTTP)")} />

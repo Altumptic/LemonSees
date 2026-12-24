@@ -21,6 +21,8 @@ import { Activity,
 import { PageHeader, Panel, GhostButton, PrimaryButton } from "@/components/ui";
 import { BrandMark } from "@/components/Brand";
 import { useSettings, isElectron, DEFAULTS, type AppSettings, type Lang, type ThemeId } from "@/lib/settings";
+import { THEME_IDS, THEME_LABEL } from "@/lib/themes";
+import { THEME_HINT } from "@/components/ThemeSwitch";
 import { useI18n } from "@/lib/i18n";
 import { api } from "@/lib/api";
 import { useIntent } from "@/lib/intent";
@@ -34,11 +36,6 @@ const LANGS: ReadonlyArray<readonly [Lang, string]> = [
   ["de", "Deutsch"],
   ["fr", "Français"],
   ["zh", "中文 · 部分翻译"],
-];
-
-const THEMES: ReadonlyArray<{ id: ThemeId; label: string; swatch: string; bg: string; card: string; fg: string }> = [
-  { id: "light", label: "Кремова", swatch: "#c15f3c", bg: "#f0eee6", card: "#fffefb", fg: "#1f1e1d" },
-  { id: "dark", label: "Графітова", swatch: "#d97757", bg: "#1a1917", card: "#262624", fg: "#ecebe4" },
 ];
 
 const SCALES: ReadonlyArray<readonly [number, string]> = [
@@ -181,39 +178,34 @@ export default function SettingsPage() {
 
       {msg && <div className="fade-in mb-5 rounded-xl bg-[var(--accent-subtle)] px-4 py-3 text-[14.5px] text-[var(--primary)]">{msg}</div>}
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-2">
         {/* Тема */}
         <Panel title={<Title icon={Palette}>{t("Тема")}</Title>}>
-          <div className="grid grid-cols-2 gap-4">
-            {THEMES.map((th) => {
-              const active = settings.theme === th.id;
+          <div className="grid grid-cols-1 gap-[var(--gap)] sm:grid-cols-3">
+            {THEME_IDS.map((id) => {
+              const active = settings.theme === id;
               return (
                 <button
-                  key={th.id}
-                  onClick={() => set({ theme: th.id })}
+                  key={id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => set({ theme: id })}
                   className={`flex flex-col gap-3 rounded-2xl border p-3 text-left transition-colors ${active ? "border-[var(--primary)] bg-[var(--accent-subtle)]" : "border-[var(--hairline)] hover:border-[var(--hairline-strong)]"}`}
                 >
-                  <span className="flex h-24 w-full gap-2 rounded-xl p-2.5" style={{ background: th.bg }}>
-                    <span className="flex w-1/4 flex-col gap-1.5">
-                      <span className="h-3 w-3 rounded-[4px]" style={{ background: th.swatch }} />
-                      <span className="h-1.5 w-full rounded-full opacity-30" style={{ background: th.fg }} />
-                      <span className="h-1.5 w-3/4 rounded-full opacity-30" style={{ background: th.fg }} />
+                  <ThemePreview id={id} />
+                  <span className="px-1">
+                    <span className="flex items-center justify-between text-[15px] font-medium">
+                      {THEME_LABEL[id]}
+                      {active && <span aria-hidden className="text-[13px] text-[var(--primary)]">✓</span>}
                     </span>
-                    <span className="flex flex-1 flex-col justify-between rounded-lg p-2" style={{ background: th.card }}>
-                      <span className="h-2 w-1/2 rounded-full opacity-70" style={{ background: th.fg }} />
-                      <span className="h-6 w-full rounded-md opacity-25" style={{ background: th.swatch }} />
-                    </span>
-                  </span>
-                  <span className="flex items-center justify-between px-1 text-[15px] font-medium">
-                    {t(th.label)}
-                    {active && <span className="text-[13px] text-[var(--primary)]">✓</span>}
+                    <span className="block text-[12.5px] leading-snug text-muted-foreground">{t(THEME_HINT[id])}</span>
                   </span>
                 </button>
               );
             })}
           </div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <Toggle label={t("Фонове сяйво")} desc={t("Мʼякий теплий градієнт згори.")} on={settings.effects} onChange={(v) => set({ effects: v })} />
+            <Toggle label={t("Економний режим")} desc={t("Без розмиття й тіней, щільніші картки, непрозорі меню. Для слабких компʼютерів.")} on={settings.eco} onChange={(v) => set({ eco: v })} />
             <Toggle label={t("Менше анімацій")} desc={t("Без пульсації та переходів.")} on={settings.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
           </div>
         </Panel>
@@ -279,7 +271,7 @@ export default function SettingsPage() {
 
         {/* SOC */}
         <Panel title={<Title icon={ShieldAlert}>{t("SOC-двигун")}</Title>} className="xl:col-span-2">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-[var(--gap)] md:grid-cols-2 xl:grid-cols-3">
             <Toggle label={t("Автоінциденти")} desc={t("Брутфорс SSH, підозрілі входи, зміни SSH-гігієни та критичних файлів (FIM) стають інцидентами автоматично.")} on={soc.autoIncidents} onChange={(v) => updateSoc({ autoIncidents: v })} />
             <Toggle label={t("Сповіщення про даунтайм")} desc={t("Десктоп-сповіщення, коли монітор сайту падає чи відновлюється.")} on={soc.notifyDowntime !== false} onChange={(v) => updateSoc({ notifyDowntime: v })} />
             <Toggle label={t("Гео-IP збагачення (opt-in)")} desc={t("Країна та провайдер атакуючих. Надсилає лише публічні IP атакуючих у ipwho.is по HTTPS (через проксі, якщо налаштовано). За замовчуванням вимкнено.")} on={settings.geoip} onChange={(v) => set({ geoip: v })} />
@@ -296,7 +288,7 @@ export default function SettingsPage() {
         {/* Стан хостів */}
         <Panel title={<Title icon={Activity}>{t("Сповіщення про стан хостів")}</Title>} className="xl:col-span-2">
           <p className="mb-4 max-w-3xl text-[14.5px] text-muted-foreground">{t("Перевищення порога стає інцидентом, лише якщо тримається вказаний час, і закривається саме, коли стан відновився. Окремі пороги для хоста задаються в його картці.")}</p>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-[var(--gap)] md:grid-cols-2 xl:grid-cols-3">
             <Toggle label={t("Стежити за станом")} desc={t("Процесор, памʼять, кожен диск, inode і втрата звʼязку.")} on={health.enabled !== false} onChange={(v) => setHealth({ enabled: v })} />
             {health.enabled !== false && (
               <>
@@ -450,6 +442,20 @@ export default function SettingsPage() {
         </div>
       </div>
     </>
+  );
+}
+
+// Мініатюра теми: блок з власним data-theme бере її справжні токени, тож власних кольорів тут немає.
+function ThemePreview({ id }: { id: ThemeId }) {
+  return (
+    <span aria-hidden data-theme={id} className="relative flex h-24 w-full overflow-hidden rounded-xl" style={{ background: "var(--bg-color) var(--bg-image) center / cover" }}>
+      <span className="absolute inset-0" style={{ background: "var(--bg-tint)" }} />
+      <span className="relative m-2.5 flex flex-1 flex-col justify-between rounded-[10px] border border-[var(--hairline)] p-2" style={{ background: "var(--surface)" }}>
+        <span className="h-2 w-1/2 rounded-full" style={{ background: "var(--fg-display)" }} />
+        <span className="h-1.5 w-3/4 rounded-full" style={{ background: "var(--caption)" }} />
+        <span className="h-4 w-12 rounded-full" style={{ background: "var(--cta)" }} />
+      </span>
+    </span>
   );
 }
 

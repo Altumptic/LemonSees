@@ -132,7 +132,7 @@ export default function IncidentsPage() {
 
   return (
     <>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
+      <div className="grid items-start gap-[var(--gap)] xl:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
         <div className="min-w-0">
           <PageTitle
             title="Інциденти"
@@ -172,12 +172,12 @@ export default function IncidentsPage() {
           </div>
 
           {actionErr && (
-            <p role="alert" className="mb-3 rounded-[var(--r-btn)] border border-[var(--alert-crit-border)] bg-[var(--alert-crit-bg)] px-3 py-2 text-[13.5px] text-[var(--foreground)]">
+            <p role="alert" className="mb-3 rounded-[var(--r-mid)] border border-[var(--alert-crit-border)] bg-[var(--alert-crit-bg)] px-3 py-2 text-[13.5px] text-[var(--foreground)]">
               {actionErr}
             </p>
           )}
 
-          <div className="overflow-hidden rounded-[var(--r-card)] border border-[var(--hairline)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+          <div className="overflow-hidden card">
             {items === null ? (
               <Message text={failed ? t("Не вдалося отримати інциденти від двигуна. Перевірте зʼєднання; список оновиться сам.") : t("Завантаження…")} />
             ) : tab === "mine" && !me ? (

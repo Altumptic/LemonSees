@@ -74,7 +74,7 @@ export default function MetricsPage() {
         </div>
       )}
 
-      <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-6">
+      <div className="mb-6 grid grid-cols-2 gap-[var(--gap)] md:grid-cols-3 2xl:grid-cols-6">
         <Kpi label="CPU" value={pct(m?.cpu)} icon={Cpu} tone={(m?.cpu ?? 0) >= 85 ? "warning" : "neutral"} />
         <Kpi label={t("Памʼять")} value={pct(m?.memPct)} icon={MemoryStick} tone={(m?.memPct ?? 0) >= 85 ? "warning" : "neutral"} />
         <Kpi label={t("Диск")} value={pct(m?.diskPct)} icon={HardDrive} tone={(m?.diskPct ?? 0) >= 85 ? "warning" : "neutral"} />
@@ -110,7 +110,7 @@ export default function MetricsPage() {
       {hist.length < 2 ? (
         <Panel><div className="py-16 text-center text-[14.5px] text-muted-foreground">{t("Збираю історію… графіки зʼявляться за кілька циклів опитування.")}</div></Panel>
       ) : (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-[var(--gap)] xl:grid-cols-2">
           <ChartCard icon={Cpu} title="CPU %" {...series("cpu")} color="var(--primary)" unit="%" />
           <ChartCard icon={MemoryStick} title={t("Памʼять %")} {...series("memPct")} color="var(--interactive)" unit="%" />
           <ChartCard icon={HardDrive} title={t("Диск %")} {...series("diskPct")} color="var(--warning)" unit="%" />

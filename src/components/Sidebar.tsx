@@ -46,7 +46,7 @@ function EnvSwitcher({ compact }: { compact: boolean }) {
               aria-expanded={open}
               title={`${t("Середовище")}: ${t(env.name)}`}
               aria-label={`${t("Середовище")}: ${t(env.name)}`}
-              className="mx-auto grid h-11 w-11 place-items-center rounded-[var(--r-btn)] border border-[var(--hairline)] bg-[var(--surface-raised)] text-[14px] font-semibold"
+              className="mx-auto grid h-11 w-11 place-items-center rounded-[var(--r-mid)] border border-[var(--hairline)] bg-[var(--surface-raised)] text-[14px] font-semibold"
             >
               {[...env.name][0]?.toUpperCase()}
             </button>
@@ -55,7 +55,7 @@ function EnvSwitcher({ compact }: { compact: boolean }) {
               onClick={toggle}
               aria-haspopup="dialog"
               aria-expanded={open}
-              className="flex min-h-[52px] w-full items-center gap-2 rounded-[var(--r-btn)] border border-[var(--hairline)] bg-[var(--surface-raised)] px-3 py-1.5 text-left transition-colors hover:bg-[var(--surface)]"
+              className="flex min-h-[52px] w-full items-center gap-2 rounded-[var(--r-mid)] border border-[var(--hairline)] bg-[var(--surface-raised)] px-3 py-1.5 text-left transition-colors hover:bg-[var(--surface)]"
             >
               <span className="min-w-0 flex-1 leading-tight">
                 <span className="block text-[12px] text-muted-foreground">{t("Середовище")}</span>
@@ -206,7 +206,7 @@ function Status({ compact }: { compact: boolean }) {
   if (compact)
     return <span title={[head, ...parts].join(" · ")} role="img" aria-label={[head, ...parts].join(" · ")} className="h-2.5 w-2.5 rounded-full" style={{ background: dot }} />;
   return (
-    <div className="min-w-0 flex-1 rounded-[var(--r-btn)] border border-[var(--hairline)] bg-[var(--surface-raised)] px-3 py-2.5 leading-snug" role="status">
+    <div className="min-w-0 flex-1 rounded-[var(--r-mid)] border border-[var(--hairline)] bg-[var(--surface-raised)] px-3 py-2.5 leading-snug" role="status">
       <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--fg-display)]">
         <span className={`h-2 w-2 shrink-0 rounded-full ${connected && live && !demo && online > 0 ? "live-dot" : ""}`} style={{ background: dot }} aria-hidden />
         <span className="truncate">{head}</span>

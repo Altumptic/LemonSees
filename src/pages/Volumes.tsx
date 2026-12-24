@@ -36,11 +36,11 @@ export default function Volumes() {
           onChange={(e) => setHostFilter(e.target.value)}
           className="rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[13px] text-muted-foreground outline-none focus:border-[var(--hairline-strong)] font-medium"
         >
-          <option value="all" className="bg-[var(--ink)]">
+          <option value="all">
             {t("Всі хости")}
           </option>
           {hosts.map((h) => (
-            <option key={h.id} value={h.id} className="bg-[var(--ink)]">
+            <option key={h.id} value={h.id}>
               {h.name}
             </option>
           ))}

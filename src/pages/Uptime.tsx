@@ -65,7 +65,7 @@ export default function UptimePage() {
         action={<PrimaryButton onClick={() => { setEditId(null); setForm(EMPTY); }}><Plus className="h-3 w-3" /> {t("Додати монітор")}</PrimaryButton>}
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-[var(--gap)] md:grid-cols-4">
         <Kpi label={t("Моніторів")} value={agg.total} icon={Globe} tone="neutral" />
         <Kpi label={t("Онлайн")} value={agg.up} icon={CheckCircle2} tone={agg.down === 0 ? "ok" : "neutral"} />
         <Kpi label={t("Офлайн")} value={agg.down} icon={Activity} tone={agg.down > 0 ? "critical" : "ok"} />
@@ -221,10 +221,10 @@ function MonitorForm({ initial, editId, onClose }: { initial: MonitorInput; edit
 
   return (
     <Modal title={editId ? t("Редагувати монітор") : t("Новий монітор")} onClose={() => onClose(false)}>
-      <div className="grid gap-4">
+      <div className="grid gap-[var(--gap)]">
         <TextInput label="URL" value={f.url} onChange={(v) => set("url", v)} placeholder="https://example.com/health" />
         <TextInput label={t("Назва")} value={f.name} onChange={(v) => set("name", v)} placeholder={t("автоматично з URL")} />
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-3 gap-[var(--gap)]">
           <label className="block">
             <div className="eyebrow mb-1">{t("Метод")}</div>
             <select value={f.method} onChange={(e) => set("method", e.target.value)} className="mono w-full rounded-md border border-[var(--hairline)] bg-transparent px-3 py-2 text-[14.5px] outline-none focus:border-[var(--hairline-strong)]">

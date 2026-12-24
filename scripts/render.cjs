@@ -77,26 +77,28 @@ async function icons() {
 /* ---------------- Скриншоти застосунку ---------------- */
 
 const SHOTS = [
-  ["overview", "#/siem/overview", "light", 0],
-  ["analytics", "#/siem/analytics", "light", 0],
-  ["mitre", "#/cti/mitre", "light", 380],
-  ["threats", "#/cti/threats", "light", 0],
-  ["incidents", "#/soar/incidents", "light", 0],
-  ["compliance", "#/grc/compliance", "light", 0],
-  ["fim", "#/edr/fim", "light", 0],
-  ["overview-dark", "#/siem/overview", "dark", 0],
-  ["endpoints-dark", "#/edr/endpoints", "dark", 0],
-  ["analytics-flow", "#/siem/analytics", "light", 700],
-  ["privacy", "#/system/privacy", "light", 0],
-  ["integrations", "#/system/integrations", "light", 0],
-  ["wazuh", "#/siem/wazuh", "light", 0],
-  ["agents", "#/edr/agents", "light", 360],
-  ["rules", "#/soar/rules", "light", 0],
-  ["posture-windows", "#/edr/posture", "light", 0, "h_win"],
-  ["metrics", "#/infra/metrics", "light", 0, "h_win"],
-  ["hygiene", "#/edr/hygiene", "light", 0, "h_web01", "en", "Scan fleet"],
-  ["overview-de", "#/siem/overview", "light", 0, "h_web01", "de"],
-  ["rules-fr", "#/soar/rules", "light", 0, "h_web01", "fr"],
+  ["overview", "#/siem/overview", "glass", 0],
+  ["analytics", "#/siem/analytics", "glass", 0],
+  ["mitre", "#/cti/mitre", "glass", 380],
+  ["threats", "#/cti/threats", "glass", 0],
+  ["incidents", "#/soar/incidents", "glass", 0],
+  ["compliance", "#/grc/compliance", "glass", 0],
+  ["fim", "#/edr/fim", "glass", 0],
+  ["overview-editorial", "#/siem/overview", "editorial", 0],
+  ["overview-calm", "#/siem/overview", "calm", 0],
+  ["themes", "#/system/settings", "glass", 0],
+  ["endpoints-calm", "#/edr/endpoints", "calm", 0],
+  ["analytics-flow", "#/siem/analytics", "glass", 700],
+  ["privacy", "#/system/privacy", "glass", 0],
+  ["integrations", "#/system/integrations", "glass", 0],
+  ["wazuh", "#/siem/wazuh", "glass", 0],
+  ["agents", "#/edr/agents", "glass", 360],
+  ["rules", "#/soar/rules", "glass", 0],
+  ["posture-windows", "#/edr/posture", "glass", 0, "h_win"],
+  ["metrics", "#/infra/metrics", "glass", 0, "h_win"],
+  ["hygiene", "#/edr/hygiene", "glass", 0, "h_web01", "en", "Scan fleet"],
+  ["overview-de", "#/siem/overview", "glass", 0, "h_web01", "de"],
+  ["rules-fr", "#/soar/rules", "glass", 0, "h_web01", "fr"],
 ];
 
 async function shots() {
@@ -112,7 +114,7 @@ async function shots() {
   for (const [name, hash, theme, scrollY, hostId = "h_web01", lang = "en", press] of SHOTS) {
     if (only && !only.includes(name)) continue;
     await w.webContents.executeJavaScript(
-      `localStorage.setItem("shok.settings", JSON.stringify({ v: 5, demo: true, theme: ${JSON.stringify(theme)}, scale: 100, lang: ${JSON.stringify(lang)}, sidebar: true, effects: true, geoip: true, refreshSec: 0, notify: false, clock24: true, hostId: ${JSON.stringify(hostId)} })); true`,
+      `localStorage.setItem("shok.settings", JSON.stringify({ v: 6, demo: true, theme: ${JSON.stringify(theme)}, scale: 100, lang: ${JSON.stringify(lang)}, sidebar: true, effects: true, geoip: true, refreshSec: 0, notify: false, clock24: true, hostId: ${JSON.stringify(hostId)} })); true`,
     );
     await w.loadURL(`${base}?r=${n++}${hash}`);
     w.webContents.setZoomFactor(Z);
@@ -143,15 +145,15 @@ const GALLERY = [
   { file: "08-integrations", shot: "integrations", kicker: "Works alone. Plays well with others.", title: "Datadog, Slack, Wazuh and more.", sub: "Forward alerts to Datadog, Splunk, Elastic, Syslog CEF, PagerDuty or chat — or pull agents and alerts from the Wazuh you already run." },
   { file: "09-flow", shot: "analytics-flow", kicker: "Deeper analytics", title: "Follow every alert to its end.", sub: "Sankey flows, response SLA gauges, handling funnels and a half-year activity calendar — built in, no plugins." },
   { file: "10-real-attack", shot: "../guide/incidents", kicker: "Not a mock-up", title: "A real attack, caught.", sub: "Three test servers, 17 wrong passwords, one right one, a changed file and a new SSH key. Glinko opened exactly three incidents. Run the same lab on your computer." },
-  { file: "06-dark", shot: "overview-dark", kicker: "Web · Windows · Linux · macOS", title: "Runs where you work.", sub: "Self-host the web app, or install the desktop app for Windows, Linux or macOS. Paper and Ink themes, WCAG 2.2 AA contrast." },
+  { file: "06-dark", shot: "overview-calm", kicker: "Web · Windows · Linux · macOS", title: "Runs where you work.", sub: "Self-host the web app, or install the desktop app for Windows, Linux or macOS. Glass, Calm and Editorial themes, WCAG 2.2 AA contrast." },
 ];
 
 function galleryHtml(g, img) {
-  const dark = g.shot.includes("dark");
+  const dark = g.shot.includes("calm");
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-  @font-face{font-family:"Glinko Serif";src:url("${path.join(ROOT, "node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2").replace(/\\/g, "/")}") format("woff2");font-weight:200 800}
+  @font-face{font-family:"Glinko Serif";src:url("${path.join(ROOT, "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2").replace(/\\/g, "/")}") format("woff2");font-weight:200 800}
   @font-face{font-family:Sans;src:url("${path.join(ROOT, "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2").replace(/\\/g, "/")}") format("woff2");font-weight:100 900}
-  @font-face{font-family:Brand;src:url("${path.join(ROOT, "node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2").replace(/\\/g, "/")}") format("woff2");font-weight:400 800}
+  @font-face{font-family:Brand;src:url("${path.join(ROOT, "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2").replace(/\\/g, "/")}") format("woff2");font-weight:400 800}
   *{box-sizing:border-box}html,body{margin:0;width:1270px;height:760px;overflow:hidden}
   body{background:${dark ? "#141614" : "#ece7dd"};font-family:Sans,system-ui;color:${dark ? "#ece7dd" : "#191c1a"};position:relative}
   .glow{position:absolute;inset:0;background:radial-gradient(60% 55% at 85% 10%, ${dark ? "rgba(224,135,92,.16)" : "rgba(201,109,66,.13)"}, transparent 70%)}

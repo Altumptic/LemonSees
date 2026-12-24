@@ -1,46 +1,18 @@
-// WCAG 2.2 AA: контраст пар «текст на поверхні» у світлій (Clay) і темній темі, прямо з токенів src/styles.css.
+// WCAG 2.2 AA: контраст пар «текст на поверхні» в темах Glass, Calm і Editorial (і в економному режимі), прямо з токенів src/styles.css.
+// Поверхні напівпрозорі, тож кожна пара рахується поверх фону: картинка (найсвітліша й найтемніша точки) → тонування → картка → вкладена поверхня.
 // Нова пара тексту й фону має потрапити сюди, інакше тест не побачить, що її зламали.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { THEMES, SPOTS, css, color, lum, ratio, surfaces } from "./theme-tokens.js";
 
-const css = fs.readFileSync(new URL("../src/styles.css", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-
-function block(selector) {
-  const start = css.indexOf(`${selector} {`);
-  assert.ok(start >= 0, `no block ${selector}`);
-  return css.slice(start, css.indexOf("\n}", start));
-}
-function tokens(selector) {
-  const out = {};
-  for (const m of block(selector).matchAll(/--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) out[m[1]] = m[2];
-  return out;
-}
-const THEMES = {
-  light: tokens(":root"),
-  dark: { ...tokens(":root"), ...tokens(':root[data-theme="dark"]') },
-};
-
-const lin = (c) => {
-  c /= 255;
-  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-};
-const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const lum = (hex) => {
-  const [r, g, b] = rgb(hex).map(lin);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-export const ratio = (a, b) => {
-  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
-  return (x + 0.05) / (y + 0.05);
-};
-const over = (fg, bg, alpha) => "#" + rgb(fg).map((c, i) => Math.round(c * alpha + rgb(bg)[i] * (1 - alpha)).toString(16).padStart(2, "0")).join("");
 
 // Текст: ≥ 4.5:1
 const TEXT_PAIRS = [
   // основний і другорядний текст на всіх поверхнях
-  ...["background", "surface", "ink", "surface-raised", "code-bg", "topbar-bg", "row-selected", "alert-crit-bg", "alert-warn-bg", "hairline-soft", "live-bg"].map((bg) => ["foreground", bg]),
-  ...["background", "surface", "ink", "surface-raised", "code-bg", "topbar-bg", "row-selected", "hairline-soft"].map((bg) => ["muted-foreground", bg]),
+  ...["background", "surface", "ink", "surface-raised", "code-bg", "topbar-bg", "modal-bg", "row-selected", "alert-crit-bg", "alert-warn-bg", "hairline-soft", "live-bg"].map((bg) => ["foreground", bg]),
+  ...["background", "surface", "ink", "surface-raised", "code-bg", "topbar-bg", "modal-bg", "row-selected", "hairline-soft"].map((bg) => ["muted-foreground", bg]),
+  ...["surface", "modal-bg"].map((bg) => ["caption", bg]), // підписи --caption лише на картках і в меню
   ["fg-display", "background"],
   ["fg-display", "surface"],
   ["fg-display", "ink"],
@@ -62,60 +34,62 @@ const TEXT_PAIRS = [
   // кнопки, аватари, темний блок журналу
   ["primary-foreground", "primary"],
   ["primary-foreground", "primary-hover"],
-  ["primary-foreground", "info"],
-  ["primary-foreground", "success"],
-  ["primary-foreground", "warning"],
-  ["primary-foreground", "c5"],
+  ...[1, 2, 3, 4, 5].map((n) => ["primary-foreground", `avatar-${n}`]),
   ["dark-action-foreground", "dark-action"],
   ["dark-action-foreground", "dark-action-hover"],
+  ["cta-foreground", "cta"],
   ["cta-foreground", "cta-hover"],
   ["log-fg", "log-bg"],
   ["log-muted", "log-bg"],
 ];
 
-for (const [theme, t] of Object.entries(THEMES))
+for (const [theme, vars] of Object.entries(THEMES))
   test(`${theme}: text pairs reach 4.5:1`, () => {
     const bad = [];
-    for (const [fg, bg] of TEXT_PAIRS) {
-      assert.ok(t[fg] && t[bg], `${theme}: token --${fg} or --${bg} is missing or not a #rrggbb colour`);
-      const r = ratio(t[fg], t[bg]);
-      if (r < 4.5) bad.push(`--${fg} ${t[fg]} on --${bg} ${t[bg]} = ${r.toFixed(2)}`);
+    for (const spot of SPOTS) {
+      const { at, text } = surfaces(vars, spot);
+      for (const [fg, bg] of TEXT_PAIRS) {
+        const r = ratio(text(fg, bg), at(bg));
+        if (r < 4.5) bad.push(`--${fg} on --${bg} (${spot}) = ${r.toFixed(2)}`);
+      }
     }
     assert.deepEqual(bad, []);
-  });
-
-for (const [theme, t] of Object.entries(THEMES))
-  test(`${theme}: the call-to-action keeps the brand fill (accepted ~4.0:1 exception) and its hover reaches 4.5:1`, () => {
-    // Accepted exception (DESIGN.md): the brand fill #C4643A with white is ~4.0:1; only the hover state must reach AA.
-    assert.ok(ratio(t["cta-foreground"], t["cta"]) >= 3.9, `cta ${ratio(t["cta-foreground"], t["cta"]).toFixed(2)}`);
-    assert.ok(ratio(t["cta-foreground"], t["cta-hover"]) >= 4.5, `cta-hover ${ratio(t["cta-foreground"], t["cta-hover"]).toFixed(2)}`);
-    assert.ok(lum(t["cta-hover"]) < lum(t["cta"]), "hover is darker than the fill");
-  });
-
-for (const [theme, t] of Object.entries(THEMES))
-  test(`${theme}: control borders, checkboxes and the warning icon reach 3:1`, () => {
-    for (const bg of ["surface", "background", "surface-raised"]) assert.ok(ratio(t["control-border"], t[bg]) >= 3, `control-border on ${bg} ${ratio(t["control-border"], t[bg]).toFixed(2)}`);
-    assert.ok(ratio(t["on-warning"], t["warning"]) >= 3, `warning icon ${ratio(t["on-warning"], t["warning"]).toFixed(2)}`);
   });
 
 // Елементи інтерфейсу й графіки: ≥ 3:1 до поверхні (WCAG 1.4.11)
-for (const [theme, t] of Object.entries(THEMES))
-  test(`${theme}: focus ring and data colours reach 3:1 on cards`, () => {
+for (const [theme, vars] of Object.entries(THEMES))
+  test(`${theme}: control borders, focus ring, warning icon and data colours reach 3:1`, () => {
     const bad = [];
-    for (const bg of ["surface", "background", "ink", "topbar-bg"]) {
-      const ring = over(t["primary"], t[bg], 0.8); // --ring = primary на 80 %
-      if (ratio(ring, t[bg]) < 3) bad.push(`ring on ${bg} ${ratio(ring, t[bg]).toFixed(2)}`);
-    }
-    // --chart-suspicious (#D9884F, задано брендом) дає ~2.8:1 на білому: це заливка стовпчика, значення завжди дублюються числом/легендою,
-    // тому тут перевіряємо лише кольори, що несуть самостійний смисл (заблоковано, добре).
-    for (const c of ["chart-blocked", "chart-good"]) {
-      const r = ratio(t[c], t["surface"]);
-      if (r < 3) bad.push(`--${c} on surface ${r.toFixed(2)}`);
+    for (const spot of SPOTS) {
+      const { at, text, get } = surfaces(vars, spot);
+      for (const bg of ["surface", "background"]) {
+        for (const c of ["control-border", "primary"]) if (ratio(text(c, bg), at(bg)) < 3) bad.push(`${c} on ${bg} (${spot}) ${ratio(text(c, bg), at(bg)).toFixed(2)}`);
+      }
+      for (const c of ["chart-blocked", "chart-good"]) if (ratio(text(c, "surface"), at("surface")) < 3) bad.push(`${c} (${spot}) ${ratio(text(c, "surface"), at("surface")).toFixed(2)}`);
+      if (ratio(get("on-warning"), get("warning")) < 3) bad.push("on-warning");
     }
     assert.deepEqual(bad, []);
   });
 
-test("the base interface font is 13.5px", () => {
+test("the three themes, the chart palettes and the base font are as specified", () => {
+  const list = (id) => [1, 2, 3, 4, 5, 6, 7, 8].map((n) => THEMES[id][`c${n}`]);
+  const dark = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
+  assert.deepEqual(list("glass"), dark);
+  assert.deepEqual(list("calm"), dark);
+  assert.deepEqual(list("editorial"), ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]);
+  assert.equal(THEMES.glass["card-alpha"], "0.52");
+  assert.equal(THEMES.calm["card-alpha"], "0.74");
+  assert.equal(THEMES.editorial["card-alpha"], "0.86");
+  assert.equal(THEMES["glass (eco)"]["card-blur"], "none");
+  assert.equal(THEMES["glass (eco)"]["card-alpha"], "0.88");
   assert.match(css, /--ui-size:\s*13\.5px/);
   assert.match(css, /font-size:\s*var\(--ui-size\)/);
+});
+
+test("the wallpaper stays within the two colours the contrast is computed against", () => {
+  const svg = fs.readFileSync(new URL("../public/wallpaper.svg", import.meta.url), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+  const { get } = surfaces(THEMES.glass, "bg-peak");
+  const [hi, lo] = [lum(get("bg-peak")), lum(get("bg-trough"))];
+  const outside = [...svg.matchAll(/#[0-9a-f]{6}/gi)].map((m) => m[0]).filter((c) => { const l = lum(color({}, c)); return l > hi + 0.005 || l < lo - 0.005; });
+  assert.deepEqual(outside, []);
 });

@@ -74,7 +74,7 @@ Rendered from the demo on 2026-12-23 with `npx electron scripts/render.cjs shots
 | File | Caption |
 |---|---|
 | `overview.png` | Security overview: events, break-in attempts, incidents, servers online |
-| `overview-dark.png` | The same in the dark (Ink) theme |
+| `overview-calm.png`, `overview-editorial.png` | The same in the Calm and Editorial themes |
 | `threats.png` | Attacks and threats: sources, targeted accounts, suspicious logins |
 | `incidents.png` | Incident register |
 | `fim.png` | File integrity |

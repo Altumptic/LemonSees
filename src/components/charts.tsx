@@ -4,7 +4,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "reac
 
 /* ---------------- Палітри ---------------- */
 
-export const SERIES = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)", "var(--c6)"];
+export const SERIES = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)", "var(--c6)", "var(--c7)", "var(--c8)"];
 
 export const SEV_COLOR: Record<string, string> = {
   critical: "var(--sev-critical)",
@@ -45,8 +45,8 @@ function Tooltip({ x, y, width, children }: { x: number; y: number; width: numbe
   const left = Math.min(Math.max(8, x + 14), Math.max(8, width - 196));
   return (
     <div
-      className="pointer-events-none absolute z-10 min-w-[150px] max-w-[190px] rounded-xl border border-[var(--hairline-strong)] px-3 py-2 text-[12.5px] shadow-[var(--shadow-raised)]"
-      style={{ left, top: Math.max(0, y - 12), background: "var(--modal-bg)" }}
+      className="pointer-events-none absolute z-10 min-w-[150px] max-w-[190px] menu-surface rounded-xl px-3 py-2 text-[12.5px]"
+      style={{ left, top: Math.max(0, y - 12) }}
     >
       {children}
     </div>

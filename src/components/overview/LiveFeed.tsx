@@ -38,7 +38,7 @@ export default function LiveFeed({ items, go }: { items: FeedItem[]; go: (path: 
         <ul aria-live="polite" aria-relevant="additions">
           {items.map((it) => (
             <li key={it.id} className="border-b border-[var(--hairline-soft)] last:border-b-0">
-              <button type="button" onClick={() => go(ROUTE[it.kind])} className="flex w-full min-h-[44px] items-stretch gap-3 rounded-[var(--r-btn)] py-2.5 text-left hover:bg-[var(--hover)]">
+              <button type="button" onClick={() => go(ROUTE[it.kind])} className="flex w-full min-h-[44px] items-stretch gap-3 rounded-[var(--r-mid)] py-2.5 text-left hover:bg-[var(--hover)]">
                 <SeverityStripe level={it.severity} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13.5px] font-medium leading-snug text-[var(--foreground)]">{text(it)}</span>

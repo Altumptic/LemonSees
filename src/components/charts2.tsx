@@ -255,7 +255,7 @@ export function Gauge({ value, label, sub, color = "var(--primary)", size = 200 
       <svg width={size} height={size / 2 + 16} viewBox={`0 0 ${size} ${size / 2 + 16}`}>
         <path d={arc(100)} fill="none" stroke="var(--hairline)" strokeWidth={14} strokeLinecap="round" />
         {v > 0.5 && <path d={arc(v)} fill="none" stroke={color} strokeWidth={14} strokeLinecap="round" />}
-        <text x={cx} y={cy - 4} textAnchor="middle" fontSize="34" fontFamily="var(--font-serif)" fill="var(--fg-display)">
+        <text x={cx} y={cy - 4} textAnchor="middle" fontSize="34" fontFamily="var(--font-heading)" fill="var(--fg-display)">
           {Math.round(v)}%
         </text>
       </svg>

@@ -99,7 +99,7 @@ export default function EndpointsPage() {
     return (
       <>
         <PageTitle title="Сервери й агенти" subtitle="Поки що немає жодного сервера" actions={<Button variant="primary" icon={Plus} onClick={dlg.add}>{t("Додати сервер")}</Button>} />
-        <div className="rounded-[var(--r-card)] border border-[var(--hairline)] bg-[var(--surface)] px-6 py-14 text-center shadow-[var(--shadow-card)]">
+        <div className="card px-6 py-14 text-center">
           <Server className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden />
           <h2 className="serif mt-3 text-[20px] text-[var(--fg-display)]">{t("Немає серверів")}</h2>
           <p className="mx-auto mt-1.5 max-w-lg text-[14px] text-muted-foreground">{t("Додай сервер за адресою й SSH-ключем: агент на ньому не потрібен, метрики зʼявляться за кілька секунд. Дані лишаються тільки на цьому ПК.")}</p>
@@ -140,7 +140,7 @@ export default function EndpointsPage() {
         </AlertStrip>
       )}
 
-      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-[var(--gap)] sm:grid-cols-2 xl:grid-cols-4">
         <StatTile
           className={TILE}
           label="Сервери на звʼязку"
@@ -175,7 +175,7 @@ export default function EndpointsPage() {
         />
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 items-start gap-[var(--gap)] xl:grid-cols-[minmax(0,1fr)_360px]">
         <Widget title="Усі сервери" caption="Стан, навантаження й останні дані кожного сервера" more={{ label: "Керувати", to: "infra/hosts" }} flush>
           <div className="flex flex-wrap items-center gap-2 px-5 pb-3">
             <CountTabs

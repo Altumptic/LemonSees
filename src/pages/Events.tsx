@@ -104,7 +104,7 @@ export default function EventsPage() {
       <PageHeader eyebrow="SIEM" title={t("Події")} lede={t("Логи хоста та журнал подій застосунку в одному місці.")} />
       <HostBar hosts={hosts} value={active} onChange={setHostId} onRefresh={() => active && tail(active, current)} loading={loading} />
 
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-[var(--gap)] xl:grid-cols-3">
         <Panel className="xl:col-span-2">
           <SectionHeader
             icon={FileText}

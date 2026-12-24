@@ -84,7 +84,7 @@ with exact versions,** in \`THIRD-PARTY-LICENSES.txt\` (inside the installers an
 
 ## Notes
 
-- **Fonts.** Inter, JetBrains Mono and Source Serif 4 are bundled through the \`@fontsource-variable/*\` packages under the
+- **Fonts.** Inter and JetBrains Mono are bundled through the \`@fontsource-variable/*\` packages under the
   SIL Open Font License 1.1. Their copyright notices and the licence text are in each package's \`LICENSE\` file, which is
   included in the full texts. The fonts are used unmodified.
 - **Unicode data.** The \`regex-syntax\` crate (a dependency of the Rust core) contains Unicode data under the Unicode-3.0

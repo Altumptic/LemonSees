@@ -28,6 +28,7 @@ import { Check, ChevronDown, Plus, TriangleAlert, type LucideIcon } from "lucide
 import { go } from "@/nav";
 import { useI18n } from "@/lib/i18n";
 import SectionNav from "@/components/SectionNav";
+import TitleText from "@/components/TitleText";
 import { compactNumber, fullNumber } from "@/lib/numfmt";
 
 /* ---------------- Допоміжне ---------------- */
@@ -37,6 +38,8 @@ function useT() {
   const { t } = useI18n();
   return (v: ReactNode): ReactNode => (typeof v === "string" ? t(v) : v);
 }
+
+const heading = (v: ReactNode) => (typeof v === "string" ? <TitleText text={v} /> : v);
 
 const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(" ");
 
@@ -194,13 +197,13 @@ export function TextLink({ children, onClick, to, className = "", "aria-label": 
 
 /* ---------------- Заголовок сторінки ---------------- */
 
-/** Серифний заголовок (Source Serif 4, 600), підзаголовок-висновок і слот дій праворуч. На сторінці має бути один. */
+/** Заголовок сторінки (.page-title: великий тонкий, ключове слово жирніше), підзаголовок-висновок і слот дій праворуч. На сторінці має бути один. */
 export function PageTitle({ title, subtitle, actions }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
   const t = useT();
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        <h1 className="text-[30px] font-semibold leading-[1.15] tracking-[-0.01em] text-[var(--fg-display)]">{t(title)}</h1>
+        <h1 className="page-title">{heading(t(title))}</h1>
         {subtitle && <p className="mt-1.5 text-[14px] leading-snug text-muted-foreground">{t(subtitle)}</p>}
         <SectionNav />
       </div>
@@ -245,13 +248,13 @@ export function Widget({
   const uid = useId();
   const hid = `${id ?? "w"}-${uid.replace(/:/g, "")}`;
   return (
-    <section aria-labelledby={hid} className={cx("min-w-0 rounded-[var(--r-card)] border border-[var(--hairline)] bg-[var(--surface)] shadow-[var(--shadow-card)]", className)}>
+    <section aria-labelledby={hid} className={cx("min-w-0 card", className)}>
       <header className="flex items-start justify-between gap-4 px-5 pt-4">
         <div className="min-w-0">
           <h2 id={hid} className="text-[15px] font-semibold leading-snug text-[var(--fg-display)]">
             {t(title)}
           </h2>
-          {caption && <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">{t(caption)}</p>}
+          {caption && <p className="mt-0.5 text-[12.5px] leading-snug text-[var(--caption)]">{t(caption)}</p>}
         </div>
         {(right || more) && (
           <div className="-mt-1 flex shrink-0 items-center gap-3">
@@ -509,7 +512,7 @@ export function StatTile({
       {caption && <div className="mt-2 text-[12.5px] leading-snug text-muted-foreground">{t(caption)}</div>}
     </>
   );
-  const cls = cx("block min-w-0 rounded-[var(--r-card)] border border-[var(--hairline)] bg-[var(--surface)] p-4 text-left shadow-[var(--shadow-card)]", className);
+  const cls = cx("block min-w-0 card p-4 text-left", className);
   if (onClick || to)
     return (
       <button type="button" onClick={() => (onClick ? onClick() : to && go(to))} className={cx(cls, "flex w-full flex-col justify-start transition-colors hover:bg-[var(--surface-raised)]")}>
@@ -550,7 +553,7 @@ export function AlertStrip({ title, children, action, tone = "critical" }: { tit
 
 /* ---------------- Люди й сутності ---------------- */
 
-const AVATAR_FILL = ["var(--primary)", "var(--info)", "var(--success)", "var(--warning)", "var(--c5)"];
+const AVATAR_FILL = ["var(--avatar-1)", "var(--avatar-2)", "var(--avatar-3)", "var(--avatar-4)", "var(--avatar-5)"];
 
 /** Кружок з ініціалами; колір стабільно береться з імені. Текст — --primary-foreground (≥ 4.5:1 на всіх заливках в обох темах). */
 export function Avatar({ name, size = 28, title }: { name: string | null | undefined; size?: number; title?: string }) {
@@ -656,10 +659,10 @@ function arrowNav(e: KeyboardEvent<HTMLElement>, ids: string[], cur: string, pic
   requestAnimationFrame(() => root?.querySelector<HTMLElement>(`[data-id="${CSS.escape(ids[n])}"]`)?.focus());
 }
 
-const groupCls = "inline-flex items-center gap-0.5 rounded-[var(--r-btn)] border border-[var(--hairline)] bg-[var(--surface)] p-[3px] shadow-[var(--shadow-card)]";
+const groupCls = "inline-flex items-center gap-0.5 rounded-[var(--r-btn)] border border-[var(--hairline)] bg-[var(--surface)] p-[3px]";
 const segBtn = (on: boolean) =>
   cx(
-    "inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-[7px] px-3 text-[13.5px] transition-colors",
+    "inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-[var(--r-pill)] px-3 text-[13.5px] transition-colors",
     on ? "bg-[var(--code-bg)] font-semibold text-[var(--fg-display)]" : "text-muted-foreground hover:bg-[var(--hover)] hover:text-[var(--foreground)]",
   );
 
@@ -768,7 +771,7 @@ export function FilterSelect({ label, value, options, onChange, allId = "all" }:
     <div ref={ref} className="relative">
       <FilterButton label={label} value={cur?.label ?? "усі"} active={value !== allId} onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} />
       {open && (
-        <div role="menu" aria-label={t(label)} className="pop-in absolute left-0 top-[calc(100%+6px)] z-30 min-w-[190px] rounded-[var(--r-card)] border border-[var(--hairline)] bg-[var(--modal-bg)] p-1.5 shadow-[var(--shadow-raised)]">
+        <div role="menu" aria-label={t(label)} className="pop-in absolute left-0 top-[calc(100%+6px)] z-30 min-w-[190px] menu-surface rounded-[var(--r-mid)] p-1.5">
           {options.map((o) => (
             <button
               key={o.id}
@@ -854,7 +857,7 @@ export function Checklist({ items, onToggle, title, ariaLabel }: { items: { id: 
 
 /** Класи для звичайних <table>: `<table className={tableCls}><thead><tr><th className={thCls}>…` */
 export const tableCls = "w-full border-collapse text-left text-[13.5px]";
-export const thCls = "whitespace-nowrap border-b border-[var(--hairline-soft)] px-4 py-3 text-[12.5px] font-normal text-muted-foreground";
+export const thCls = "whitespace-nowrap border-b border-[var(--hairline-soft)] px-4 py-3 text-[12.5px] font-normal text-[var(--caption)]";
 export const tdCls = "border-b border-[var(--hairline-soft)] px-4 py-3 align-middle";
 /** Рядок: `selected` підсвічує (як вибраний інцидент). */
 export const trCls = (selected = false, clickable = true) =>

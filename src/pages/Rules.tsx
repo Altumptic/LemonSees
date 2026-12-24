@@ -57,7 +57,7 @@ export default function RulesPage() {
       />
       {err && <div className="mb-4 rounded-xl bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] px-4 py-3 text-[14px] text-[var(--danger)]">{err}</div>}
 
-      <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-[var(--gap)] md:grid-cols-4">
         <Kpi label={t("Правил")} value={rules.length} icon={ListChecks} tone="neutral" />
         <Kpi label={t("Активні")} value={enabled} icon={Zap} tone={enabled ? "ok" : "neutral"} />
         <Kpi label={t("Спрацювали за 24 год")} value={hits} icon={ScanSearch} tone={hits ? "warning" : "ok"} />
@@ -111,7 +111,7 @@ export default function RulesPage() {
       <RuleSharing onChanged={load} />
 
       <SectionHeader icon={Plus} title={t("Шаблони")} sub={t("Типові сценарії — додай одним кліком і підлаштуй")} />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-[var(--gap)] md:grid-cols-2 xl:grid-cols-4">
         {presets.map((p) => (
           <button key={p.name} onClick={() => setEdit({ ...BLANK, ...p, name: t(p.name || "") })} className="glass rounded-2xl p-5 text-left transition-colors hover:border-[var(--hairline-strong)]">
             <div className="flex items-center justify-between gap-2">
@@ -151,7 +151,7 @@ function RuleForm({ initial, hosts, onClose, onSave }: { initial: Partial<Detect
 
   return (
     <Modal title={f.id ? t("Редагувати правило") : t("Нове правило")} onClose={onClose} wide>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-[var(--gap)] sm:grid-cols-2">
         <L label={t("Назва")} full>
           <input value={f.name ?? ""} onChange={(e) => set({ name: e.target.value })} className={inputCls} />
         </L>

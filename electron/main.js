@@ -147,14 +147,14 @@ if (!gotLock) {
       show: false,
       // Прозорий фон вікна + акриловий матеріал Windows 11 — «скляний» блюр робочого столу.
       // Поки в застосунку не ввімкнено скляний режим, тіло непрозоре й вікно виглядає звично.
-      backgroundColor: process.platform === "win32" ? "#00000000" : "#F5F1EA",
+      backgroundColor: process.platform === "win32" ? "#00000000" : "#1B2A2E",
       ...(process.platform === "win32" ? { backgroundMaterial: "acrylic" } : {}),
       title: "Glinko — by Altumptic",
       icon: path.join(__dirname, "..", "buildResources", "icon.png"),
       autoHideMenuBar: true,
       // Ховаємо системний заголовок — нейтральні кнопки вікна читаються на обох темах
       titleBarStyle: "hidden",
-      titleBarOverlay: { color: "#00000000", symbolColor: "#8a877d", height: 60 },
+      titleBarOverlay: { color: "#00000000", symbolColor: "#9aa3a5", height: 60 },
       webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, spellcheck: false },
     });
     // Одразу на весь екран

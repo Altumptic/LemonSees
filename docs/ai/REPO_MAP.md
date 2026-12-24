@@ -154,6 +154,8 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/components/SectionNav.tsx` | «Ще в цьому розділі»: під заголовком сторінки одна стисла кнопка зі списком усіх сторінок пункту меню, щоб другорядні екрани |
 | `src/components/Sidebar.tsx` | Лівий сайдбар Glinko (232px): знак і «by Altumptic», перемикач середовища, меню простою мовою у трьох групах, |
 | `src/components/SshConfigImport.tsx` | Причини й попередження приходять із сервера англійською: тут вони відповідають локалізованим рядкам. |
+| `src/components/ThemeSwitch.tsx` | Перемикач тем: Glass, Calm, Editorial. Кнопка верхньої панелі з меню; той самий список на сторінці налаштувань. |
+| `src/components/TitleText.tsx` | Заголовок сторінки: тонкий, з жирнішим ключовим словом (останнє слово назви; у назві з одного слова — вона вся). |
 | `src/components/Topbar.tsx` | Верхня панель: пошук із підказкою синтаксису (ip:, host:, user:) і гарячою клавішею «/», період (15 хв … 7 днів), |
 | `src/components/charts.tsx` | Легка SVG-бібліотека графіків без залежностей: лінійні, стовпчикові з накопиченням, |
 | `src/components/charts2.tsx` | Розширені графіки аналітики: Sankey, Treemap, воронка, календарна теплова карта, шкала. |
@@ -207,6 +209,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/lib/redactCore.js` | Режим приватності для скриншотів: чиста логіка пошуку чутливих фрагментів у тексті (без DOM, тестується в Node). |
 | `src/lib/settings.ts` |  |
 | `src/lib/shell.ts` | Спільний стан оболонки: середовище, швидкість подій, відкриті інциденти. |
+| `src/lib/themes.ts` | Три теми інтерфейсу. Кольори й розміри живуть у src/styles.css (data-theme); тут лише список і міграція старих значень. |
 | `src/lib/threatsUi.ts` | Чиста логіка екрана «Атаки й загрози» і матриці MITRE: злиття звітів кількох серверів, підсумки по країнах, |
 | `src/lib/types.ts` | Пороги сповіщень про стан; 0 — перевірку вимкнено. У хоста — лише поля, що відрізняються від загальних. |
 | `src/lib/worldDots.ts` | Згенеровано scripts/world-dots.mjs — не редагувати вручну. |
@@ -256,7 +259,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/authfallback.test.js` | JS-відповідник пошуку підозрілих входів (server/authfallback.js) мусить поводитись так само, як Rust-ядро. |
 | `test/bins.test.js` | Command names: the new Glinko names exist next to the old LemonSees ones; every bin target and launcher exists. |
 | `test/cli.test.js` |  |
-| `test/contrast.test.js` | WCAG 2.2 AA: контраст пар «текст на поверхні» у світлій (Clay) і темній темі, прямо з токенів src/styles.css. |
+| `test/contrast.test.js` | WCAG 2.2 AA: контраст пар «текст на поверхні» в темах Glass, Calm і Editorial (і в економному режимі), прямо з токенів src/styles.css. |
 | `test/core.test.js` | Тести Rust-ядра (WASM) та його інтеграції. Якщо .wasm не зібрано (npm run build:core) — тести ядра пропускаються, |
 | `test/csp.test.js` | CSP (PSB §5.1): жодного 'unsafe-inline' ні для скриптів, ні для стилів; nonce для стилів випадковий на кожну відповідь. |
 | `test/deploy.test.js` | Web deployment: invariants of the Dockerfile, docker-compose.yml, the release workflow and docs/deploy/WEB.md, |
@@ -291,6 +294,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `test/sshfallback.test.js` | SSH-гігієна без ядра: JS-дзеркало (server/sshfallback.js) має давати ТОЙ САМИЙ результат, що й Rust (core/.../ssh.rs). |
 | `test/suspects.test.js` | Підозрілі входи: серйозність, дедуплікація, збір журналу (одне джерело), наскрізно через ядро. |
 | `test/terminal.test.js` | Термінал (/ws/term): завеликий кадр чи порушення протоколу не повинні зупиняти двигун. |
+| `test/theme-tokens.js` | Токени трьох тем із src/styles.css для тестів контрасту: каскад блоків, var(), прозорість і накладання на фон. |
 | `test/threats-ui.test.js` | Екран «Атаки й загрози» і матриця MITRE: чиста логіка (src/lib/threatsUi.ts) і читабельність теплової шкали в обох темах. |
 | `test/tls.test.js` | HTTPS-режим: самопідписаний сертифікат має бути SHA-256 / RSA-2048, з SAN і чесним терміном дії (PSB §2.1). |
 | `test/tor-deploy.test.js` | Статична перевірка Tor-розгортання: torrc, compose-файли, entrypoint. Контейнерів тут не запускаємо. |
