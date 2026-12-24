@@ -126,7 +126,7 @@ if (!gotLock) {
       useOsVault();
       await import("../server/index.js");
     } catch (e) {
-      dialog.showErrorBox("Glinko", `Glinko could not open its encrypted data and stopped so that nothing is overwritten.\n\n${e?.message || e}\n\nData folder: ${configDir}\nHelp: altumptic@gmail.com (never send keys or passwords).`);
+      dialog.showErrorBox("Glinko", `Glinko could not open its encrypted data and stopped so that nothing is overwritten.\n\n${e?.message || e}\n\nData folder: ${configDir}\nHelp: contact@altumptic.com (never send keys or passwords).`);
       app.exit(1);
       return;
     }

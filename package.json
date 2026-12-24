@@ -4,7 +4,7 @@
   "description": "Glinko by Altumptic — agentless SOC platform over SSH: SIEM, EDR, FIM, NDR, MITRE ATT&CK, SOAR, GRC, Wazuh/Datadog integrations, optional agents, proxy/Tor routing with kill switch and encrypted secrets. Web app or portable desktop app for Windows and Linux.",
   "author": {
     "name": "Altumptic",
-    "email": "altumptic@gmail.com",
+    "email": "contact@altumptic.com",
     "url": "https://altumptic.com"
   },
   "license": "MIT",
@@ -167,7 +167,7 @@
       ],
       "icon": "buildResources/icon.png",
       "category": "Network",
-      "maintainer": "Altumptic <altumptic@gmail.com>",
+      "maintainer": "Altumptic <contact@altumptic.com>",
       "vendor": "Altumptic",
       "synopsis": "Agentless SOC platform",
       "executableName": "lemonsees"

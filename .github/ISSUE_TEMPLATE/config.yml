@@ -10,5 +10,5 @@ contact_links:
     url: https://github.com/Altumptic/Glinko/blob/main/docs/TESTING.md
     about: Help us test Glinko on real Linux servers and send redacted results.
   - name: E-mail Altumptic
-    url: mailto:altumptic@gmail.com
+    url: mailto:contact@altumptic.com
     about: Support, test reports and private notes. Never send passwords, keys or raw logs.

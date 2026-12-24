@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **New contact addresses:** contact@altumptic.com for support and test results, security@altumptic.com for vulnerability reports.
+
 ## v3.10.0 — 2026-12-24 (stable)
 
 The three themes of 3.10.0-rc.1 (below) are now stable. This version did not wait the usual 14 days after a release candidate: the

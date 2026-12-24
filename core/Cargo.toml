@@ -8,7 +8,7 @@ version = "0.2.0"
 edition = "2021"
 rust-version = "1.85"
 license = "MIT"
-authors = ["Altumptic <altumptic@gmail.com>"]
+authors = ["Altumptic <contact@altumptic.com>"]
 repository = "https://github.com/Altumptic/LemonSees"
 
 [profile.release]

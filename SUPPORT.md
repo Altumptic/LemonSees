@@ -6,7 +6,7 @@
 | Report a bug or ask for a feature | [Issues](https://github.com/Altumptic/Glinko/issues/new/choose) |
 | Report a vulnerability | [Private advisory](https://github.com/Altumptic/Glinko/security/advisories/new), see [SECURITY.md](SECURITY.md) |
 | Send a test report from your own servers | [docs/TESTING.md](docs/TESTING.md) |
-| Write to a person | altumptic@gmail.com |
+| Write to a person | contact@altumptic.com |
 
 **Never send passwords, SSH keys, tokens or payment details** to anyone, by e-mail or in an issue. Altumptic will never ask for them.
 Before you post logs or output, remove real IP addresses and host names.

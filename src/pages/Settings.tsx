@@ -392,8 +392,8 @@ export default function SettingsPage() {
                     <ExtLink href="https://github.com/Altumptic/Glinko/issues">{t("Повідомити про проблему")}</ExtLink>
                     <ExtLink href="https://github.com/Altumptic/Glinko/blob/main/docs/compliance/README.md">{t("Стандарти й регуляції")}</ExtLink>
                   </div>
-                  <a href="mailto:altumptic@gmail.com" className="mt-3 inline-flex items-center gap-2 text-[14px] font-medium text-[var(--primary)] hover:underline">
-                    <Mail className="h-4 w-4" aria-hidden="true" /> altumptic@gmail.com
+                  <a href="mailto:contact@altumptic.com" className="mt-3 inline-flex items-center gap-2 text-[14px] font-medium text-[var(--primary)] hover:underline">
+                    <Mail className="h-4 w-4" aria-hidden="true" /> contact@altumptic.com
                   </a>
                   <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{t("Підтримка, результати тестування, повідомлення про вразливості. Ми ніколи не просимо паролі, ключі чи оплату листом.")}</p>
                   <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -429,7 +429,7 @@ export default function SettingsPage() {
                   <dd>Ed25519 / Cv25519 · expires 13 Oct 2028</dd>
                   <dt className="text-muted-foreground">E-mail</dt>
                   <dd>
-                    <ExtLink href="mailto:altumptic@gmail.com">altumptic@gmail.com</ExtLink>
+                    <ExtLink href="mailto:security@altumptic.com">security@altumptic.com</ExtLink>
                   </dd>
                   <dt className="text-muted-foreground">Machine-readable</dt>
                   <dd>

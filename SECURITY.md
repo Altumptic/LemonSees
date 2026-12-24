@@ -9,7 +9,7 @@ Please **do not open public GitHub issues** for security problems. Report privat
 **[GitHub private vulnerability reporting](https://github.com/Altumptic/Glinko/security/advisories/new)**.
 The report stays visible only to maintainers until a fix and advisory are published.
 
-You can also write to **[altumptic@gmail.com](mailto:altumptic@gmail.com)** (subject: `Glinko security`). For anything sensitive, encrypt the
+You can also write to **[security@altumptic.com](mailto:security@altumptic.com)** (subject: `Glinko security`). For anything sensitive, encrypt the
 message with the key below or send only a short note and we will move to a private advisory. Our public key:
 
 | | |
@@ -27,10 +27,10 @@ Every Glinko instance also serves this contact information at `/.well-known/secu
 
 | What | Where |
 |---|---|
-| Vulnerability | Private advisory (above) or altumptic@gmail.com, encrypted if sensitive |
-| Results of testing on your servers | [docs/TESTING.md](docs/TESTING.md), then an issue or altumptic@gmail.com |
-| Bug or problem | [Issues](https://github.com/Altumptic/Glinko/issues) or altumptic@gmail.com |
-| Questions and ideas | [Discussions](https://github.com/Altumptic/Glinko/discussions) or altumptic@gmail.com |
+| Vulnerability | Private advisory (above) or security@altumptic.com, encrypted if sensitive |
+| Results of testing on your servers | [docs/TESTING.md](docs/TESTING.md), then an issue or contact@altumptic.com |
+| Bug or problem | [Issues](https://github.com/Altumptic/Glinko/issues) or contact@altumptic.com |
+| Questions and ideas | [Discussions](https://github.com/Altumptic/Glinko/discussions) or contact@altumptic.com |
 
 Altumptic will never ask you for passwords, SSH keys, tokens or payments by e-mail or chat. Do not send raw logs or real
 IP addresses: redact them first.
