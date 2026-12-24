@@ -5,6 +5,6 @@ Glinko is developed and maintained by **[Altumptic](https://altumptic.com)** —
 | Avatar | GitHub | Role |
 |--------|--------|------|
 | ![Altumptic](https://github.com/Altumptic.png?size=64) | [@Altumptic](https://github.com/Altumptic) | Maintainer organisation |
-| ![kiurakku](https://github.com/kiurakku.png?size=64) | [@kiurakku](https://github.com/kiurakku) | Founder, lead developer |
+| ![thefear078](https://github.com/thefear078.png?size=64) | [@thefear078](https://github.com/thefear078) | Founder, lead developer |
 
 Security reports: see [SECURITY.md](SECURITY.md).
