@@ -3,6 +3,7 @@
 // Агентлес-режим лишається основним: агент потрібен для безперервної історії, коли двигун офлайн,
 // або для хостів, до яких двигун не має постійного SSH.
 import crypto from "node:crypto";
+import { isOnion, proxyEnabled } from "./netproxy.js";
 
 export const AGENT_VERSION = "1.0.0";
 const DIR = "$HOME/.lemonsees-agent";
@@ -53,6 +54,22 @@ export function checkPushUrl(value) {
   const url = String(value ?? "").trim();
   if (!url) return "";
   if (url.length > 500 || !/^https?:\/\/[A-Za-z0-9.\-:[\]]+(?:\/[A-Za-z0-9._~\-/%?=&+,:@]*)?$/.test(url) || !URL.canParse(url)) throw new Error(PUSH_URL_ERROR);
+  return url;
+}
+
+const LOOPBACK = /^(127(\.\d{1,3}){3}|localhost|\[::1\])$/i;
+
+/**
+ * Push-агент записує адресу двигуна на сам сервер. Поки аналітик ходить на нього через проксі чи бастіон, пряма адреса
+ * видала б його кожному, хто прочитає agent.conf. Лишаються onion-адреса та локальна (вона нікого не називає);
+ * `allow` — явний вибір аналітика записати адресу попри це.
+ */
+export function checkPushRoute(url, net, host, allow = false) {
+  if (!url || allow) return url;
+  const hidden = net.requireProxy || (net.applySsh !== false && proxyEnabled(net.proxy)) || (!!host?.proxy && proxyEnabled(host.proxy)) || !!host?.jumpHostId;
+  const name = new URL(url).hostname;
+  if (hidden && !isOnion(name) && !LOOPBACK.test(name))
+    throw Object.assign(new Error("Маршрут до цього сервера прихований (проксі чи бастіон): пряма адреса двигуна лишилася б на сервері. Підійде .onion-адреса"), { code: "exposes-address" });
   return url;
 }
 

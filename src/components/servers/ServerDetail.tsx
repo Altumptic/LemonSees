@@ -11,6 +11,7 @@ import { alertText } from "@/lib/health";
 import type { HostStatusInfo } from "@/lib/hostStatus.js";
 import { Button, EntityTag, SeverityTag, Sparkline, TextLink, fmtNumber, sevLabel, toSeverity, type Severity } from "@/components/kit";
 import { attemptsInWindow, hostEvents, loadValues, osLabel, routeKind } from "@/components/servers/logic.js";
+import { useRouteLocked } from "./useRouteLocked";
 import { Dl, HostStatusLabel, LoadBar } from "@/components/servers/parts";
 import { collectionLabel, type ServerRow } from "@/components/servers/ServerTable";
 import { useHostThreats } from "@/components/servers/useHostThreats";
@@ -29,6 +30,7 @@ const SUMMARY: Record<HostStatusInfo["id"], string> = {
 
 export default function ServerDetail({ row, incidents, onEdit, onRemove }: { row: ServerRow; incidents: Incident[] | null; onEdit: (h: HostState) => void; onRemove: (h: HostState) => void }) {
   const { t } = useI18n();
+  const routeLocked = useRouteLocked();
   const { host: h, status, agent, agentsKnown } = row;
   const period = usePeriod();
   const { hosts } = useAppState();
@@ -47,8 +49,9 @@ export default function ServerDetail({ row, incidents, onEdit, onRemove }: { row
 
   const containers = h.containers ?? [];
   const hasDocker = !!h.dockerVersion && h.dockerVersion !== "-";
+  const kind = routeKind(h, routeLocked);
   const routeText =
-    routeKind(h) === "bastion" ? `${t("Через бастіон")} ${hosts.find((x) => x.id === h.jumpHostId)?.name ?? ""}`.trim() : routeKind(h) === "proxy" ? `${t("Через проксі")} ${h.proxy?.type ?? ""}`.trim() : t("Напряму");
+    kind === "bastion" ? `${t("Через бастіон")} ${hosts.find((x) => x.id === h.jumpHostId)?.name ?? ""}`.trim() : kind === "proxy" ? `${t("Через проксі")} ${h.proxy?.type ?? ""}`.trim() : t("Глобальний маршрут");
 
   return (
     <aside aria-label={`${t("Сервер")} ${h.name}`} className="card p-5">

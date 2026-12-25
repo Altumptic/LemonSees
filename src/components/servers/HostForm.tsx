@@ -4,6 +4,8 @@
 import { useState, type ReactNode } from "react";
 import { Plug } from "lucide-react";
 import { api } from "@/lib/api";
+import { isDefaultKey } from "@/lib/sshimport";
+import { useRouteLocked } from "./useRouteLocked";
 import { useI18n } from "@/lib/i18n";
 import type { HealthLimits, HostInput, HostState } from "@/lib/types";
 import { Modal, TextInput } from "@/components/ui";
@@ -72,6 +74,7 @@ export default function HostForm({
   };
   const [busy, setBusy] = useState(false);
   const [testResult, setTestResult] = useState<string>("");
+  const routeLocked = useRouteLocked();
   const [error, setError] = useState("");
 
   const set = <K extends keyof HostInput>(k: K, v: HostInput[K]) => setForm((f) => ({ ...f, [k]: v }));
@@ -137,7 +140,10 @@ export default function HostForm({
 
         {form.authType === "key" ? (
           <div className="grid gap-[var(--gap)]">
-            <TextInput label={t("Шлях до приватного ключа")} value={form.keyPath} onChange={(v) => set("keyPath", v)} placeholder="~/.ssh/id_ed25519" />
+            <div>
+              <TextInput label={t("Шлях до приватного ключа")} value={form.keyPath} onChange={(v) => set("keyPath", v)} placeholder="~/.ssh/id_ed25519" />
+              {isDefaultKey(form.keyPath) && <p className="mt-1.5 text-[12.5px] text-muted-foreground">{t("Це типовий особистий ключ: за ним сервери можна повʼязати між собою й з тобою. Для Glinko краще окремий ключ.")}</p>}
+            </div>
             <TextInput label={t("Пароль ключа (якщо є)")} type="password" value={form.passphrase} onChange={(v) => set("passphrase", v)} />
           </div>
         ) : (
@@ -175,6 +181,11 @@ export default function HostForm({
                     </FilterButtonLike>
                   ))}
                 </div>
+                {proxy.type !== "none" && (
+                  <p className="text-[12.5px] text-muted-foreground">
+                    {routeLocked ? t("Маршрут задано змінною GLINKO_SOCKS5: проксі окремого сервера не застосовується.") : t("Проксі сервера веде лише SSH: перевірки сайтів і гео-IP ідуть загальним маршрутом.")}
+                  </p>
+                )}
                 {proxy.type !== "none" && (
                   <div className="grid grid-cols-3 gap-3">
                     <TextInput label={t("Адреса проксі")} value={proxy.host} onChange={(v) => setProxy({ host: v })} />

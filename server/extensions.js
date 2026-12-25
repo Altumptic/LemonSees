@@ -14,11 +14,11 @@ import {
   saveAgents,
   sanitizeIncident,
 } from "./config.js";
-import { setNetConfig, egressCheck, getNetConfig, proxyEnabled, parseEnvProxy, lockNetwork } from "./netproxy.js";
+import { setNetConfig, egressCheck, getNetConfig, proxyEnabled, parseEnvProxy, lockNetwork, unlockedNetwork, restorePlan } from "./netproxy.js";
 import { vaultInfo, encryptBackup, decryptBackup } from "./vault.js";
 import { GEO_PROVIDER } from "./geoip.js";
 import { CATALOG, sanitizeIntegration, dispatch, wazuhPull, integrationDestinations } from "./integrations.js";
-import { AGENT_VERSION, checkPushUrl, installCommand, uninstallCommand, statusCommand, parseStatus, newAgentToken, sanitizeSample } from "./agent.js";
+import { AGENT_VERSION, checkPushUrl, checkPushRoute, installCommand, uninstallCommand, statusCommand, parseStatus, newAgentToken, sanitizeSample } from "./agent.js";
 import { authEnabled } from "./auth.js";
 import { osOf } from "./platform.js";
 import { say } from "./alertlang.js";
@@ -147,8 +147,9 @@ export function mountExtensions(app, ctx) {
   app.put("/api/network", (req, res) => {
     try {
       // під замком середовища на диск іде лише те, що аналітик може змінювати; заблоковані поля лишаються як є
-      const body = envProxy ? { ...(req.body || {}), proxy: network.proxy, applySsh: network.applySsh, applyOutbound: network.applyOutbound, killSwitch: network.killSwitch, requireProxy: network.requireProxy } : req.body || {};
-      network = saveNetwork(body, network);
+      const body = unlockedNetwork(req.body || {}, network, envProxy);
+      // чого запит не назвав, лишається як було: часткове оновлення не знімає захист
+      network = saveNetwork({ ...network, ...body }, network);
       setNetConfig(lockNetwork(network, envProxy));
       ctx.audit("network.update", proxyEnabled(network.proxy) ? `${network.proxy.type}://${network.proxy.host}:${network.proxy.port}` : "direct", { killSwitch: network.killSwitch, requireProxy: network.requireProxy });
       ctx.reconnectAll?.();
@@ -218,18 +219,23 @@ export function mountExtensions(app, ctx) {
       const count = (v) => (Array.isArray(v) ? v.length : 0);
       const summary = { full: data.full === true, hosts: count(data.hosts), dbs: count(data.dbs), incidents: count(data.incidents), monitors: count(data.monitors), rules: count(data.rules) };
       let skipped = 0;
+      let routeKept = false;
+      let globalSsh = false;
       if (req.body?.restore === true) {
         const valid = (r) => { try { return r(); } catch { skipped++; return null; } };
         if (Array.isArray(data.rules)) saveRules((rules = data.rules.map((r) => valid(() => sanitizeRule(r, { id: String(r.id || "") || undefined, lastHit: r.lastHit ?? null }))).filter(Boolean)));
         if (data.full === true) {
           if (Array.isArray(data.integrations)) saveIntegrations((integrations = data.integrations.map((i) => valid(() => sanitizeIntegration(i, { id: i.id }))).filter(Boolean)));
-          if (data.network) setNetConfig(lockNetwork((network = saveNetwork(data.network, null)), envProxy)); // копія не послаблює проксі, заданий середовищем
+          // копія не послаблює маршрут цього компʼютера, а тим паче проксі, заданий середовищем
+          const plan = restorePlan(lockNetwork(network, envProxy), data.network, ctx.hosts());
+          ({ routeKept, globalSsh } = plan);
+          if (plan.network) setNetConfig(lockNetwork((network = saveNetwork(unlockedNetwork(plan.network, network, envProxy), network)), envProxy));
           if (data.agents && typeof data.agents === "object") saveAgents((agents = data.agents));
         }
-        skipped += ctx.restoreBackup(data).skipped;
+        skipped += ctx.restoreBackup(data, { globalSsh }).skipped;
       }
       ctx.audit("backup.import", req.body?.restore === true ? "restore" : "read", { ...summary, skipped });
-      res.json({ settings: data.settings || {}, soc: data.soc || null, exportedAt: data.exportedAt, summary, restored: req.body?.restore === true, skipped });
+      res.json({ settings: data.settings || {}, soc: data.soc || null, exportedAt: data.exportedAt, summary, restored: req.body?.restore === true, skipped, routeKept });
     } catch (e) {
       res.status(400).json({ error: e.message });
     }
@@ -469,8 +475,9 @@ export function mountExtensions(app, ctx) {
     let pushUrl = "";
     try {
       if (mode === "push" && !(pushUrl = checkPushUrl(req.body?.pushUrl))) throw new Error("Для push-режиму вкажи URL двигуна (https://…/api/agent/ingest)");
+      checkPushRoute(pushUrl, getNetConfig(), ctx.hosts().find((h) => h.id === req.params.id), req.body?.exposeAddress === true);
     } catch (e) {
-      return res.status(400).json({ error: e.message });
+      return res.status(400).json({ error: e.message, code: e.code });
     }
     if ((await osOf(conn).catch(() => "")) !== "linux") return res.status(400).json({ error: "Агент працює лише на Linux. Для цієї системи моніторинг іде по SSH без агента." });
     try {
@@ -524,9 +531,9 @@ export function mountExtensions(app, ctx) {
     const interval = Math.max(10, Math.min(60, parseInt(req.body?.interval, 10) || 30));
     let pushUrl;
     try {
-      pushUrl = checkPushUrl(req.body?.pushUrl);
+      pushUrl = checkPushRoute(checkPushUrl(req.body?.pushUrl), getNetConfig(), ctx.hosts().find((h) => h.id === req.params.id), req.body?.exposeAddress === true);
     } catch (e) {
-      return res.status(400).json({ error: e.message });
+      return res.status(400).json({ error: e.message, code: e.code });
     }
     agents[req.params.id] = { ...(agents[req.params.id] || {}), mode: pushUrl ? "push" : "pull", token, interval, pushUrl, installedAt: agents[req.params.id]?.installedAt || Date.now() };
     saveAgents(agents);

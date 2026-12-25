@@ -381,7 +381,8 @@ export class Poller {
     } finally {
       this.state.updatedAt = Date.now();
       this.running = false;
-      this.onUpdate(this.cfg.id, this.state);
+      // зупинений опитувач уже замінено: його помилка не має затирати стан нового зʼєднання
+      if (!this.stopped) this.onUpdate(this.cfg.id, this.state);
     }
   }
 

@@ -217,14 +217,27 @@ export default function AgentsPage() {
           hostId={deploy}
           hostName={hosts.find((h) => h.id === deploy)?.name ?? ""}
           onClose={() => setDeploy(null)}
-          onDeploy={(o) => act(deploy, () => api.deployAgent(deploy, o)).then(() => setDeploy(null))}
+          onDeploy={async (o) => {
+            setBusy(deploy);
+            setErr("");
+            try {
+              await api.deployAgent(deploy, o);
+              await reload();
+              setDeploy(null);
+              return null;
+            } catch (e) {
+              return e as Error & { code?: string };
+            } finally {
+              setBusy(null);
+            }
+          }}
         />
       )}
     </>
   );
 }
 
-function DeployModal({ hostId, hostName, onClose, onDeploy }: { hostId: string; hostName: string; onClose: () => void; onDeploy: (o: { mode: "pull" | "push"; interval: number; pushUrl?: string; insecure?: boolean }) => void }) {
+function DeployModal({ hostId, hostName, onClose, onDeploy }: { hostId: string; hostName: string; onClose: () => void; onDeploy: (o: { mode: "pull" | "push"; interval: number; pushUrl?: string; insecure?: boolean; exposeAddress?: boolean }) => Promise<(Error & { code?: string }) | null> }) {
   const { t } = useI18n();
   const [mode, setMode] = useState<"pull" | "push">("pull");
   const [interval, setInterval_] = useState(30);
@@ -232,7 +245,14 @@ function DeployModal({ hostId, hostName, onClose, onDeploy }: { hostId: string; 
   const [insecure, setInsecure] = useState(false);
   const [cmd, setCmd] = useState("");
   const [copied, setCopied] = useState(false);
-  const opts = { mode, interval, pushUrl: mode === "push" ? pushUrl : "", insecure };
+  const [failure, setFailure] = useState<(Error & { code?: string }) | null>(null);
+  const [expose, setExpose] = useState(false);
+  const [asked, setAsked] = useState(false); // двигун уже відмовив через адресу: показуємо явний вибір
+  const opts = { mode, interval, pushUrl: mode === "push" ? pushUrl : "", insecure, exposeAddress: mode === "push" && expose };
+  const fail = (e: (Error & { code?: string }) | null) => {
+    setFailure(e);
+    if (e?.code === "exposes-address") setAsked(true);
+  };
   return (
     <Modal title={`${t("Розгорнути агента")} · ${hostName}`} onClose={onClose} wide>
       <div className="space-y-4">
@@ -261,6 +281,12 @@ function DeployModal({ hostId, hostName, onClose, onDeploy }: { hostId: string; 
               <input type="checkbox" checked={insecure} onChange={(e) => setInsecure(e.target.checked)} className="h-4 w-4 accent-[var(--primary)]" />
               {t("Самопідписаний сертифікат двигуна")}
             </label>
+            {asked && (
+              <label className="flex min-h-[34px] items-center gap-2 text-[14px]">
+                <input type="checkbox" checked={expose} onChange={(e) => setExpose(e.target.checked)} className="h-4 w-4 accent-[var(--primary)]" />
+                {t("Усе одно записати пряму адресу: сервер її запамʼятає")}
+              </label>
+            )}
           </>
         )}
         {cmd && (
@@ -285,11 +311,16 @@ function DeployModal({ hostId, hostName, onClose, onDeploy }: { hostId: string; 
             </CodeBlock>
           </div>
         )}
+        {failure && (
+          <p role="alert" className="text-[13.5px] text-[var(--danger)]">
+            {failure.message}
+          </p>
+        )}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button icon={TermIcon} onClick={() => api.agentCommand(hostId, opts).then((r) => setCmd(r.command)).catch(() => {})}>
+          <Button icon={TermIcon} onClick={() => { setCmd(""); fail(null); api.agentCommand(hostId, opts).then((r) => setCmd(r.command)).catch(fail); }}>
             {t("Показати команду")}
           </Button>
-          <Button variant="primary" icon={Rocket} onClick={() => onDeploy(opts)}>
+          <Button variant="primary" icon={Rocket} onClick={() => { fail(null); void onDeploy(opts).then(fail); }}>
             {t("Розгорнути по SSH")}
           </Button>
         </div>

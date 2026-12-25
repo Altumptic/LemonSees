@@ -4,6 +4,41 @@
 
 - **New contact addresses:** contact@altumptic.com for support and test results, security@altumptic.com for vulnerability reports.
 
+### Privacy of the person running Glinko
+- **A restored backup no longer replaces your proxy.** A full backup made where there was no proxy switched the route back to
+  direct and reconnected every server. Now, where this computer has a proxy, it is kept and the screen says so. A proxy or
+  bastion of a single server is kept too, with its kill switch; where your proxy carries SSH, per-server proxies from the
+  backup are not taken.
+- **A partial `PUT /api/network` keeps what it does not name.** Before, a missing field turned "Only through a proxy" off.
+- **A proxy saved on one server no longer replaces the route set by `GLINKO_SOCKS5`**, and is no longer shown as that
+  server's route.
+- **`.onion` addresses are never tried directly**, a redirect to one included, so they do not reach your DNS resolver.
+- **Changing the route drops SSH connections that were still being made** on the old one. Before, they finished and stayed
+  open.
+- **Your computer's name is no longer sent** in syslog, Splunk and Datadog messages. Where it stood (the syslog host name,
+  and the Splunk and Datadog host of an event that names no server) the word is now `glinko`. If a rule in your SIEM
+  matched on your computer's name, change it.
+- **PostgreSQL takes the sign-in from Glinko only.** With an empty user it signed in with the user name of your computer, and
+  it read `PGPASSWORD`, `pgpass`, `PGDATABASE`, `PGAPPNAME` and `PGOPTIONS`. If you relied on the first three, enter the
+  values in the connection.
+- **MongoDB no longer learns the operating system** of your computer from the driver's greeting.
+- **Import from `~/.ssh/config`** no longer ticks hosts that would sign in with your local user name or your default key.
+- **Push agent:** where the route to a server is hidden (proxy or bastion), a direct address of the engine is written to it
+  only if you tick the new box. Agents installed earlier keep the address they have: reinstall or remove them.
+- **A link printed by a server in the terminal no longer opens on click** (it opened outside the proxy); the address is
+  shown under the terminal.
+- Choosing a Tor preset for the first time also turns **Only through a proxy** on, when SSH and outbound requests go through
+  the proxy. If Tor was set up before this version, turn the switch on yourself.
+- "Which IP do servers see?" now says when SSH goes direct while web requests use the proxy, or would fall back to direct
+  because the kill switch is off.
+- After a route change, a server no longer shows "offline" because of the connection that was just dropped.
+- "Erase all data" also clears what the page keeps in the browser, such as the profile name. In the desktop app, servers
+  from a folder of the app's old name no longer come back after it; that old folder itself stays on disk.
+- Privacy mode for screenshots also hides your profile name and the user folder in file paths.
+- The server form says that a proxy of one server carries SSH only, and warns about your default SSH key.
+- The page sends `X-DNS-Prefetch-Control: off`.
+- Jump hosts that point back to each other now give an error; before, the engine followed them until it ran out of stack.
+
 ## v3.10.0 — 2026-12-24 (stable)
 
 The three themes of 3.10.0-rc.1 (below) are now stable. This version did not wait the usual 14 days after a release candidate: the

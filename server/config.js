@@ -536,10 +536,77 @@ export function dumpStores({ hosts, dbs, incidents, monitors, fimBaselines }) {
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 /**
+ * Відновлення не змінює, яким шляхом цей компʼютер ходить на сервер. Власний проксі чи бастіон наявного сервера лишається
+ * цілим. Коли загальний проксі тут веде SSH (`globalSsh`), проксі окремого сервера з копії не беремо: він обійшов би
+ * цей маршрут. Той самий сервер упізнаємо за id, інакше за адресою й користувачем.
+ */
+export function keepHostRoutes(current, restored, globalSsh) {
+  const alike = (a, b) => a.host === b.host && a.port === b.port && a.user === b.user;
+  const ownRoute = (h) => (!!h.proxy && h.proxy.type !== "none") || !!h.jumpHostId;
+  const bastion = (list, h) => list.find((x) => x.id === h.jumpHostId)?.host;
+  const match = (h) => {
+    const byId = current.find((c) => c.id === h.id);
+    if (byId) return byId;
+    // однакова внутрішня адреса за різними бастіонами — це різні машини
+    const like = current.filter((c) => alike(c, h) && !(bastion(current, c) && bastion(restored, h) && bastion(current, c) !== bastion(restored, h)));
+    return like.find(ownRoute) ?? like[0];
+  };
+  // адреси всіх кроків до сервера: записи з однаковим шляхом і проксі — це та сама машина
+  const hops = (h) => {
+    const seen = new Set();
+    const out = [];
+    for (let x = h; x?.jumpHostId && !seen.has(x); ) {
+      seen.add(x);
+      x = current.find((c) => c.id === x.jumpHostId);
+      out.push(x ? `${x.user}@${x.host}:${x.port}` : "?");
+    }
+    return out.join(" ");
+  };
+  const twin = (a, b) => a === b || (alike(a, b) && hops(a) === hops(b) && JSON.stringify(a.proxy) === JSON.stringify(b.proxy));
+  const mine = new Map(); // запис із копії → наявний сервер
+  const keep = (h, cur) => Object.assign(h, { proxy: cur.proxy, jumpHostId: cur.jumpHostId ?? "" });
+  for (const h of restored) {
+    const cur = match(h);
+    if (cur) mine.set(h, cur);
+    // маршрут беремо цілим: бастіон із копії інакше обійшов би наявний проксі, і навпаки
+    if (cur && ownRoute(cur)) keep(h, cur);
+    else if (globalSsh) h.proxy = sanitizeProxy(null);
+  }
+  // бастіон із наявного маршруту в копії може мати інший id або бути відсутнім: шукаємо ту саму машину, інакше лишаємо запис
+  const remap = () => {
+    for (const h of restored) {
+      if (!h.jumpHostId || restored.some((x) => x.id === h.jumpHostId)) continue;
+      const jump = current.find((c) => c.id === h.jumpHostId);
+      if (!jump) continue;
+      const same = restored.find((x) => x !== h && mine.has(x) && twin(mine.get(x), jump));
+      if (same) h.jumpHostId = same.id;
+      else {
+        const copy = { ...jump };
+        mine.set(copy, jump);
+        restored.push(copy);
+      }
+    }
+  };
+  const loops = (h) => {
+    const seen = new Set();
+    for (let x = h; x?.jumpHostId; x = restored.find((r) => r.id === x.jumpHostId)) {
+      if (seen.has(x)) return true;
+      seen.add(x);
+    }
+    return false;
+  };
+  remap();
+  // бастіон з копії разом із наявним міг замкнути коло: тим серверам повертаємо їхній теперішній маршрут цілим
+  for (const h of restored.filter(loops)) if (mine.has(h)) keep(h, mine.get(h));
+  remap();
+  return restored;
+}
+
+/**
  * Відновлює дані з розшифрованої копії. Кожен запис проходить ту саму перевірку, що й дані з форми; непридатні пропускаються
  * і рахуються. Розділи, яких у копії немає, лишаються як є.
  */
-export function restoreStores(d) {
+export function restoreStores(d, { globalSsh = false } = {}) {
   let skipped = 0;
   const each = (list, fn) =>
     list.flatMap((x) => {
@@ -551,7 +618,7 @@ export function restoreStores(d) {
         return [];
       }
     });
-  if (d.full === true && Array.isArray(d.hosts)) saveHosts(each(d.hosts, (h) => sanitizeHost(h, { id: h.id, hostKey: String(h.hostKey ?? "") })));
+  if (d.full === true && Array.isArray(d.hosts)) saveHosts(keepHostRoutes(loadHosts(), each(d.hosts, (h) => sanitizeHost(h, { id: h.id, hostKey: String(h.hostKey ?? "") })), globalSsh));
   if (d.full === true && Array.isArray(d.dbs)) saveDbs(each(d.dbs, (x) => sanitizeDb(x, { id: x.id, password: "" })));
   if (Array.isArray(d.monitors)) saveMonitors(each(d.monitors, (m) => sanitizeMonitor(m, { id: m.id })));
   if (Array.isArray(d.incidents))

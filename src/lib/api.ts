@@ -68,7 +68,10 @@ async function req<T>(url: string, init?: RequestInit): Promise<T> {
     store.setAuth(false);
     throw new AuthError("Unauthorized");
   }
-  if (!r.ok) throw new Error(tr((data as { error?: string }).error || `HTTP ${r.status}`));
+  if (!r.ok) {
+    const { error, code } = data as { error?: string; code?: string };
+    throw Object.assign(new Error(tr(error || `HTTP ${r.status}`)), { code });
+  }
   return data as T;
 }
 
@@ -159,7 +162,7 @@ export const api = {
   // Приватність і мережа
   network: () => req<NetworkConfig>("/api/network"),
   setNetwork: (n: Omit<Partial<NetworkConfig>, "proxy"> & { proxy?: unknown }) => req<NetworkConfig>("/api/network", { method: "PUT", body: JSON.stringify(n) }),
-  egress: () => req<{ ip: string; viaProxy: boolean; ms: number }>("/api/network/test", { method: "POST" }),
+  egress: () => req<{ ip: string; viaProxy: boolean; ssh?: "proxy" | "fallback" | "direct" | "blocked"; ms: number }>("/api/network/test", { method: "POST" }),
   securityStatus: () => req<SecurityStatus>("/api/security/status"),
   resetHostKey: (id: string) => req<{ ok: boolean }>(`/api/hosts/${id}/hostkey/reset`, { method: "POST" }),
 
@@ -168,7 +171,7 @@ export const api = {
   checkUpdates: () => req<{ current: string; channel: string; checkedAt: string; newer: boolean; latest: { version: string; url: string; publishedAt: string; prerelease: boolean } | null }>("/api/updates/check", { method: "POST" }),
   eraseAllData: (confirm: string) => req<{ ok: boolean; removed: number; left: string[]; restarting: boolean }>("/api/data/erase", { method: "POST", body: JSON.stringify({ confirm }) }),
   backupImport: (blob: unknown, passphrase: string, restore = false) =>
-    req<{ settings: Record<string, unknown>; soc: SocConfig | null; exportedAt: string; restored: boolean; skipped: number; summary: { full: boolean; hosts: number; dbs: number; incidents: number; monitors: number; rules: number } }>("/api/backup/import", { method: "POST", body: JSON.stringify({ blob, passphrase, restore }) }),
+    req<{ settings: Record<string, unknown>; soc: SocConfig | null; exportedAt: string; restored: boolean; skipped: number; routeKept?: boolean; summary: { full: boolean; hosts: number; dbs: number; incidents: number; monitors: number; rules: number } }>("/api/backup/import", { method: "POST", body: JSON.stringify({ blob, passphrase, restore }) }),
 
   // Інтеграції
   integrations: () => req<{ catalog: IntegrationCatalog; integrations: Integration[] }>("/api/integrations"),
@@ -188,10 +191,10 @@ export const api = {
 
   // Агенти
   agents: () => req<{ version: string; agents: AgentView[] }>("/api/agents"),
-  deployAgent: (id: string, o: { mode: "pull" | "push"; interval: number; pushUrl?: string; insecure?: boolean }) => req<AgentView>(`/api/agents/${id}/deploy`, { method: "POST", body: JSON.stringify(o) }),
+  deployAgent: (id: string, o: { mode: "pull" | "push"; interval: number; pushUrl?: string; insecure?: boolean; exposeAddress?: boolean }) => req<AgentView>(`/api/agents/${id}/deploy`, { method: "POST", body: JSON.stringify(o) }),
   removeAgent: (id: string) => req<{ ok: boolean }>(`/api/agents/${id}/remove`, { method: "POST" }),
   syncAgent: (id: string) => req<AgentView | null>(`/api/agents/${id}/sync`, { method: "POST" }),
-  agentCommand: (id: string, o: { interval: number; pushUrl?: string; insecure?: boolean }) => req<{ command: string; uninstall: string }>(`/api/agents/${id}/command`, { method: "POST", body: JSON.stringify(o) }),
+  agentCommand: (id: string, o: { interval: number; pushUrl?: string; insecure?: boolean; exposeAddress?: boolean }) => req<{ command: string; uninstall: string }>(`/api/agents/${id}/command`, { method: "POST", body: JSON.stringify(o) }),
 
   // Доступ (веб-режим із токеном)
   login: (token: string) => req<{ ok: boolean }>("/api/auth/login", { method: "POST", body: JSON.stringify({ token }) }),

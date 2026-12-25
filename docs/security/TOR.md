@@ -5,12 +5,28 @@
 ## Route Glinko through Tor (outbound)
 
 *Settings → Security & network*: proxy type SOCKS5, host `127.0.0.1`, port `9050` (Tor daemon) or `9150` (Tor Browser).
-Leave the kill switch **on** (default) and turn **Only through a proxy** on, best before you add the first server. Then:
+Leave the kill switch **on** (default). Choosing one of the two Tor presets also turns **Only through a proxy** on, but only
+when Tor was not already set and SSH and outbound requests go through the proxy. Otherwise (Tor set up earlier, or a port of
+your own) turn it on yourself, best before you add the first server. Then:
 
 - SSH to your servers, the update check, geo-IP, uptime monitors, HTTP integrations and TCP/TLS syslog all go through the proxy.
 - Hostnames are sent to the proxy as names (SOCKS5 address type 3), so this machine does not resolve your servers' names.
 - If Tor is down, connections fail. There is no clearnet fallback for HTTP, syslog or SSH with the kill switch on.
 - UDP syslog cannot go through Tor or a SOCKS5/HTTP proxy. While the proxy is active it is refused with an error; use TCP or TLS.
+- `.onion` addresses are never tried directly: without a proxy the connection fails before any name lookup.
+- Restoring a backup keeps the proxy already set on this computer, and a proxy or bastion of a single server together with
+  the kill switch. Where this computer's proxy carries SSH, per-server proxies from the backup are not taken. Where only
+  single servers have proxies here, or only **Only through a proxy** is on, a proxy in the backup is added.
+- Your settings win also when they send SSH direct: with *SSH through proxy* off, servers from the backup that have no
+  proxy of their own are reached directly, like the others.
+- Glinko does not read `HTTP_PROXY`. If you start Node with its own environment proxy (`NODE_USE_ENV_PROXY=1`), web
+  requests that would otherwise go direct still use it. SSH, syslog and integrations with certificate checking turned off
+  do not. The kill switch knows nothing about that proxy.
+- A redirect to a `.onion` name is checked the same way as the address you entered.
+- If your whole system already goes through Tor (Tails, Whonix, a transparent proxy), still set the SOCKS proxy for `.onion`
+  addresses.
+- Not hidden by Tor: what you type as a user name, the SSH key you offer (a default personal key links your servers to each
+  other), and the language of comments inside the read-only scripts.
 
 ### Stream isolation
 
@@ -84,7 +100,11 @@ outside the audited files, so a new path cannot be added silently.
 | First connection after a start | **Leak found and fixed in 3.9.1:** hosts were started before the proxy settings were read, so each start opened one direct connection per host. Now nothing connects before the settings are read | `engine start: … not even the first connection goes direct` |
 | No proxy set yet, or a proxy that covers only one host | Direct by design, unless *Only through a proxy* is on. An uptime monitor uses the global proxy, not the one of a single host | `only through a proxy: …` |
 | Damaged network settings | **Fixed in 3.9.1:** *Only through a proxy* turns itself on | `engine start: damaged network settings…` |
-| SSH per-host proxy | Same dialer and kill switch | `proxy down: SSH socket is refused…` |
+| SSH per-host proxy | Same dialer and kill switch. Ignored while `GLINKO_SOCKS5` sets the route: one server's proxy could otherwise replace it | `proxy down: SSH socket is refused…`, `env-locked route: a proxy saved on one server…` |
+| Backup restore | **Leak found and fixed:** the network settings of a backup replaced the current ones, so a backup made without a proxy made every server reconnect directly | `a restore does not weaken the route…`, `engine: restoring a full backup…` |
+| `PUT /api/network` with some fields missing | **Fixed:** missing fields fell back to "off". Now they keep their value | `engine: a partial network update…` |
+| SSH connection still being made when the route changes | **Leak found and fixed:** it completed on the old route and stayed open | `a connection still being made is dropped…` |
+| `.onion` names without a proxy | **Fixed:** the name went to the local resolver. Now refused before any lookup | `.onion without a proxy…` |
 | SSH through a bastion | The bastion connection itself uses the first two rows; the final hop is opened by the bastion (it resolves the name, not this machine). Not separately tested | covered by the rows above only |
 | Update check (`updates.js`) | `netFetch`; only on a button press; proxy failure is an error | `proxy down: outbound HTTP never reaches…` |
 | Geo-IP (`geoip.js`) | `netFetch`; opt-in | same |
@@ -97,8 +117,10 @@ outside the audited files, so a new path cannot be added silently.
 | Stream isolation | **Was absent.** Now one SOCKS5 login per target host | `stream isolation: …` (4 tests) |
 | DB adapters (`db.js`) | Listen on `127.0.0.1` and reach the database through an SSH tunnel; the only HTTP request goes to `127.0.0.1` | inventory test |
 | Agents (`agent.js`) | Pull mode runs over SSH. Push mode is the monitored host calling the engine: inbound, not an engine connection (the host must be able to reach the engine; with Tor that means the onion address, which the host cannot resolve without Tor) | n/a |
+| What messages say about this computer | **Fixed:** syslog, Splunk and Datadog carried the machine's host name; PostgreSQL with no user set sent the local account name and read `PG*` variables; the MongoDB driver's greeting described the operating system. Now `glinko`, only the typed values, and `unknown` | `syslog, Splunk and Datadog-style payloads…`, `PostgreSQL with no user set…` |
+| Push agent address | Where the route to a server is hidden (proxy or bastion), only an `.onion` or local address is written, unless the analyst ticks the box. Agents installed earlier keep their address | `push mode does not write a direct address…`, `push mode: a server behind a bastion…` |
 | Headless check (`cli.js`) | Talks to the local engine only | inventory test |
-| Electron shell | Loads `127.0.0.1` only. **Leak found and fixed in 3.9.1:** Electron asked Google for a spell-check dictionary at start (`test/electron-privacy.test.js`). A link the analyst clicks opens in the system browser, outside Glinko and outside its proxy | n/a |
+| Electron shell | Loads `127.0.0.1` only. **Leak found and fixed in 3.9.1:** Electron asked Google for a spell-check dictionary at start (`test/electron-privacy.test.js`). A link the analyst clicks opens in the system browser, outside Glinko and outside its proxy. Links printed by a monitored server in the terminal do not open; the address is only shown | n/a |
 | "SSH/outbound through proxy" switched off | Direct by design when the analyst turns it off. With `GLINKO_SOCKS5` these switches are locked on | `env-locked network…`, `engine: GLINKO_SOCKS5 seeds Tor routing…` |
 | Proxy host name itself | If the proxy is configured by name (for example `tor`), this machine resolves that one name. It is the proxy's address, not a target | n/a |
 | DNS for targets | Never resolved here while a proxy is active: there is no `dns.lookup` in the engine; names go to the proxy | `SOCKS5: a hostname reaches the proxy…` (`.invalid` names would fail locally) |
@@ -118,10 +140,10 @@ outside the audited files, so a new path cannot be added silently.
 ## Privacy mode for screenshots
 
 *Settings → Workflow → Privacy mode*, or the eye button in the top bar, hides IP addresses, host names, host addresses and SSH
-user names of your configured hosts on screen, and blurs the terminal. It is display-only: the text stays in the page
+user names of your configured hosts, your profile name and the user folder in file paths on screen, and blurs the terminal. It is display-only: the text stays in the page
 (select-all and copy still work) and a screen reader still reads it; nothing is changed on the server or in exports. It recognises IPv4/IPv6
 addresses by pattern and your configured host names, addresses and users by value; a name that appears only in remote data
-(an attacker's user name, a file path) is not recognised. Check a screenshot before you publish it. The choice is stored in the browser (`localStorage`).
+(an attacker's user name, another file path, a key comment) is not recognised. Check a screenshot before you publish it. The choice is stored in the browser (`localStorage`).
 
 ## What Tor does and does not hide
 

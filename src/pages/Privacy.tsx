@@ -3,6 +3,7 @@ import { EyeOff, Globe2, KeyRound, Lock, Network, RefreshCw, ShieldCheck, Finger
 import { api, useAppState } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
+import { turnsOnOnlyProxy } from "@/lib/route";
 import type { NetworkConfig, ProxyType, SecurityStatus } from "@/lib/types";
 import { GhostButton, Kpi, PageHeader, Panel, Pill, PrimaryButton, SectionHeader, StatusDot, Notice } from "@/components/ui";
 
@@ -19,7 +20,7 @@ export default function PrivacyPage() {
   const [net, setNet] = useState<NetworkConfig | null>(null);
   const [form, setForm] = useState({ type: "none" as ProxyType, host: "", port: 1080, user: "", pass: "" });
   const [sec, setSec] = useState<SecurityStatus | null>(null);
-  const [egress, setEgress] = useState<{ ip: string; viaProxy: boolean; ms: number } | null>(null);
+  const [egress, setEgress] = useState<Awaited<ReturnType<typeof api.egress>> | null>(null);
   const [busy, setBusy] = useState(false);
   const { settings } = useSettings();
   const [outbound, setOutbound] = useState<Awaited<ReturnType<typeof api.outbound>> | null>(null);
@@ -40,9 +41,12 @@ export default function PrivacyPage() {
     setBusy(true);
     setMsg(null);
     try {
-      const n = await api.setNetwork({ ...net, ...patch, proxy: withProxy ? form : { ...net.proxy } });
+      // Хто обирає Tor, той не хоче прямих зʼєднань і тоді, коли проксі прибрано: вмикаємо «Лише через проксі» разом із маршрутом
+      const tor = withProxy && turnsOnOnlyProxy({ ...net, ...patch }, form);
+      const n = await api.setNetwork({ ...net, ...patch, ...(tor ? { requireProxy: true } : {}), proxy: withProxy ? form : { ...net.proxy } });
       setNet(n);
-      setMsg({ ok: true, text: t("Збережено. SSH-зʼєднання перепідключаються через новий маршрут.") });
+      const saved = t("Збережено. SSH-зʼєднання перепідключаються через новий маршрут.");
+      setMsg({ ok: true, text: tor ? `${saved} ${t("Увімкнено «Лише через проксі».")}` : saved });
       api.securityStatus().then(setSec).catch(() => {});
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message });
@@ -90,6 +94,8 @@ export default function PrivacyPage() {
           <EyeOff className="h-4 w-4 text-[var(--primary)]" />
           {t("Зовнішні сервіси бачать IP")} <span className="mono font-semibold">{egress.ip}</span>
           <Pill color={egress.viaProxy ? "var(--success)" : "var(--warning)"} dot>{egress.viaProxy ? t("через проксі") : t("напряму")}</Pill>
+          {egress.viaProxy && egress.ssh === "direct" && <Pill color="var(--warning)" dot>{t("SSH іде напряму: сервери бачать інший IP")}</Pill>}
+          {egress.ssh === "fallback" && <Pill color="var(--warning)" dot>{t("Kill switch вимкнено: якщо проксі не відповість, SSH піде напряму")}</Pill>}
           <span className="num text-muted-foreground">{egress.ms} ms</span>
         </div>
       )}
@@ -205,7 +211,7 @@ export default function PrivacyPage() {
                         </span>
                       </td>
                       <td className="px-3 py-2.5 text-[13px] text-muted-foreground">
-                        {h.jumpHostId ? `${t("бастіон")} → ${hosts.find((x) => x.id === h.jumpHostId)?.name ?? "?"}` : h.proxy && h.proxy.type !== "none" ? `${h.proxy.type}://${h.proxy.host}:${h.proxy.port}` : proxyOn ? t("глобальний проксі") : t("напряму")}
+                        {h.jumpHostId ? `${t("бастіон")} → ${hosts.find((x) => x.id === h.jumpHostId)?.name ?? "?"}` : h.proxy && h.proxy.type !== "none" && !net?.lockedByEnv ? `${h.proxy.type}://${h.proxy.host}:${h.proxy.port}` : proxyOn && net?.applySsh ? t("глобальний проксі") : net?.requireProxy ? t("Заблоковано") : t("напряму")}
                       </td>
                       <td className="mono px-3 py-2.5 text-[12.5px]">{h.hostKey || <span className="text-muted-foreground">{t("ще не отримано")}</span>}</td>
                       <td className="px-3 py-2.5 text-right">

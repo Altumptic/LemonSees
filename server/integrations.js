@@ -6,9 +6,8 @@
 import crypto from "node:crypto";
 import dgram from "node:dgram";
 import net from "node:net";
-import os from "node:os";
-import { Agent, fetch as ufetch } from "undici";
-import { netFetch, assertDirectAllowed, proxyEnabled, outboundViaProxy, connectOutbound } from "./netproxy.js";
+import { fetch as ufetch } from "undici";
+import { netFetch, assertDirectAllowed, directAgent, proxyEnabled, outboundViaProxy, connectOutbound } from "./netproxy.js";
 
 const SEV_RANK = { info: 0, low: 1, medium: 2, high: 3, critical: 4 };
 
@@ -80,7 +79,7 @@ export function sanitizeIntegration(input, existing) {
 
 /* ---------------- HTTP ---------------- */
 
-const insecureAgent = new Agent({ connect: { rejectUnauthorized: false } });
+const insecureAgent = directAgent({ rejectUnauthorized: false });
 
 /** Максимальний розмір відповіді, яку ми читаємо в памʼять (захист від «гігантської» відповіді). */
 export const MAX_BODY = 1024 * 1024;
@@ -122,7 +121,7 @@ async function http(url, init, insecure, opts = {}) {
   const o = { ...init, signal: AbortSignal.timeout(opts.timeout || 15000), ...(opts.noRedirect ? { redirect: "manual" } : {}) };
   try {
     // Самопідписані сертифікати (типово для Wazuh/Elastic у LAN) — лише якщо явно дозволено і без проксі
-    if (insecure && !proxyEnabled()) assertDirectAllowed();
+    if (insecure && !proxyEnabled()) assertDirectAllowed(URL.parse(String(url))?.hostname);
     const r = insecure && !proxyEnabled() ? await ufetch(url, { ...o, dispatcher: insecureAgent }) : await netFetch(url, o);
     if (opts.noRedirect && r.status >= 300 && r.status < 400) {
       r.body?.cancel().catch(() => {});
@@ -150,6 +149,9 @@ const post = (url, body, headers = {}, insecure = false) => {
 
 /* ---------------- Відправники ---------------- */
 
+// Імʼя джерела в тому, що йде назовні. Навмисно не імʼя цього компʼютера: воно часто називає людину чи фірму.
+const SOURCE = "glinko";
+
 const icon = (s) => ({ critical: "🔴", high: "🟠", medium: "🟡", low: "🔵", info: "⚪" })[s] || "⚪";
 
 const SENDERS = {
@@ -164,7 +166,7 @@ const SENDERS = {
       host: e.host || undefined,
       tags,
     }, { "DD-API-KEY": c.apiKey });
-    await post(`https://http-intake.logs.${site}/api/v2/logs`, [{ ddsource: "lemonsees", service: "lemonsees-soc", hostname: e.host || os.hostname(), status: e.severity, message: `${e.title} — ${e.text}`, ddtags: tags.join(",") }], { "DD-API-KEY": c.apiKey }).catch(() => {});
+    await post(`https://http-intake.logs.${site}/api/v2/logs`, [{ ddsource: "lemonsees", service: "lemonsees-soc", hostname: e.host || SOURCE, status: e.severity, message: `${e.title} — ${e.text}`, ddtags: tags.join(",") }], { "DD-API-KEY": c.apiKey }).catch(() => {});
   },
   slack: (c, e) => post(c.webhookUrl, { text: `${icon(e.severity)} *${e.title}*\n${e.text}${e.host ? `\nHost: \`${e.host}\`` : ""}` }),
   teams: (c, e) => post(c.webhookUrl, { "@type": "MessageCard", "@context": "https://schema.org/extensions", summary: e.title, themeColor: e.severity === "critical" ? "B4322A" : "C15F3C", title: `${icon(e.severity)} ${e.title}`, text: e.text }),
@@ -174,7 +176,7 @@ const SENDERS = {
     const sig = c.secret ? crypto.createHmac("sha256", c.secret).update(body).digest("hex") : "";
     return http(c.url, { method: "POST", headers: { "content-type": "application/json", ...(sig ? { "X-LemonSees-Signature": `sha256=${sig}` } : {}) }, body });
   },
-  splunk: (c, e) => post(c.url.replace(/\/$/, "") + (c.url.includes("/services/collector") ? "" : "/services/collector/event"), { time: Math.floor(e.at / 1000), host: e.host || os.hostname(), source: "lemonsees", sourcetype: "lemonsees:alert", index: c.index || undefined, event: e }, { Authorization: `Splunk ${c.token}` }, !!c.insecure),
+  splunk: (c, e) => post(c.url.replace(/\/$/, "") + (c.url.includes("/services/collector") ? "" : "/services/collector/event"), { time: Math.floor(e.at / 1000), host: e.host || SOURCE, source: "lemonsees", sourcetype: "lemonsees:alert", index: c.index || undefined, event: e }, { Authorization: `Splunk ${c.token}` }, !!c.insecure),
   elastic: (c, e) => post(`${c.url.replace(/\/$/, "")}/${c.index || "lemonsees-alerts"}/_doc`, { "@timestamp": new Date(e.at).toISOString(), ...e, "event.module": "lemonsees" }, c.apiKey ? { Authorization: `ApiKey ${c.apiKey}` } : {}, !!c.insecure),
   ntfy: (c, e) => ntfySend(c, e),
   matrix: (c, e) => matrixSend(c, e),
@@ -184,13 +186,13 @@ const SENDERS = {
     const cefHeader = (v) => String(v ?? "").replace(/[\\|]/g, (ch) => "\\" + ch).replace(/[\r\n]/g, " ");
     const cefExt = (v) => String(v ?? "").replace(/[\\=]/g, (ch) => "\\" + ch).replace(/[\r\n]/g, " ");
     const sev = { info: 1, low: 3, medium: 5, high: 8, critical: 10 }[e.severity] ?? 5;
-    const msg = `<${sev >= 8 ? 10 : 13}>${new Date(e.at).toISOString()} ${os.hostname()} CEF:0|Altumptic|${cefHeader(cefProductName(c.cefProduct))}|3|${cefHeader(e.kind)}|${cefHeader(e.title)}|${sev}|msg=${cefExt(e.text)} dhost=${cefExt(e.host)} rt=${e.at}`;
+    const msg = `<${sev >= 8 ? 10 : 13}>${new Date(e.at).toISOString()} ${SOURCE} CEF:0|Altumptic|${cefHeader(cefProductName(c.cefProduct))}|3|${cefHeader(e.kind)}|${cefHeader(e.title)}|${sev}|msg=${cefExt(e.text)} dhost=${cefExt(e.host)} rt=${e.at}`;
     const port = parseInt(c.port, 10) || 514;
     const protocol = c.protocol || "udp";
     if (protocol === "udp") {
       // UDP не проходить через SOCKS5/HTTP-проксі й Tor: з активним проксі він був би прямим витоком (і локальним DNS-запитом)
       if (outboundViaProxy()) return Promise.reject(new Error("UDP syslog не можна провести через проксі/Tor: обери TCP або TLS"));
-      assertDirectAllowed();
+      assertDirectAllowed(c.host);
       return new Promise((resolve, reject) => {
         const s = dgram.createSocket(net.isIPv6(c.host) ? "udp6" : "udp4");
         s.send(Buffer.from(msg), port, c.host, (err) => (s.close(), err ? reject(err) : resolve()));

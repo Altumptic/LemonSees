@@ -9,6 +9,7 @@ import { alertText } from "@/lib/health";
 import { Button, EntityTag, PageTitle, StatusLabel, TextLink, Widget, tableCls, tdCls, thCls, trCls } from "@/components/kit";
 import { useHostDialogs } from "@/components/servers/HostDialogs";
 import { loadValues, osLabel, routeKind } from "@/components/servers/logic.js";
+import { useRouteLocked } from "@/components/servers/useRouteLocked";
 import { LoadBar } from "@/components/servers/parts";
 
 
@@ -16,15 +17,16 @@ export default function Hosts() {
   const { hosts } = useAppState();
   const { t, lang } = useI18n();
   const dlg = useHostDialogs(hosts);
+  const routeLocked = useRouteLocked();
   const forms = [t("сервер"), t("сервери"), t("серверів")];
   const byId = new Map(hosts.map((h) => [h.id, h]));
   const online = hosts.filter((h) => h.status === "online").length;
 
   const route = (h: HostState) => {
-    const k = routeKind(h);
+    const k = routeKind(h, routeLocked);
     if (k === "bastion") return `${t("Через бастіон")} ${byId.get(h.jumpHostId ?? "")?.name ?? ""}`.trim();
     if (k === "proxy") return `${t("Через проксі")} ${h.proxy?.type ?? ""}`.trim();
-    return t("Напряму");
+    return t("Глобальний маршрут"); // власного проксі чи бастіону немає: діє те, що задано в налаштуваннях
   };
 
   return (

@@ -85,6 +85,15 @@ export default function SettingsPage() {
     if (eraseText !== ERASE_PHRASE) return;
     try {
       const r = await api.eraseAllData(eraseText);
+      // Імʼя профілю та інше, що памʼятає сторінка, стирається разом із даними двигуна; з памʼяті теж,
+      // щоб наступна зміна налаштування не записала його назад
+      set({ profileName: "" });
+      try {
+        localStorage.clear();
+        sessionStorage.clear();
+      } catch {
+        /* сховище браузера вимкнене: стирати нема чого */
+      }
       setEraseMsg(r.restarting ? t("Дані стерто. Glinko перезапускається з чистого стану.") : t("Дані стерто. Двигун зупинено: запусти його знову, щоб почати з чистого стану."));
     } catch (e) {
       setEraseMsg((e as Error).message);
@@ -150,7 +159,8 @@ export default function SettingsPage() {
         set(patch);
       }
       if (data.soc) setSoc((p) => ({ ...p, ...data.soc }));
-      flash(data.skipped ? `${t("Дані відновлено. Непридатних записів пропущено")}: ${data.skipped}` : t("Дані відновлено."));
+      const restored = data.skipped ? `${t("Дані відновлено. Непридатних записів пропущено")}: ${data.skipped}` : t("Дані відновлено.");
+      flash(data.routeKept ? `${restored} ${t("Маршрут із копії не застосовано: тут уже налаштовано проксі.")}` : restored);
     } catch (e) {
       flash((e as Error).message || t("Не вдалося прочитати файл резервної копії."));
     }

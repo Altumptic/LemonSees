@@ -101,17 +101,30 @@ export async function runQuery(cfg, conn, sql) {
   throw new Error("Невідомий тип БД");
 }
 
-async function pgQuery(port, cfg, sql) {
-  const client = new PgClient({
+/**
+ * Клієнт PostgreSQL лише з тим, що введено в Glinko. Інакше бібліотека pg взяла б імʼя користувача цього компʼютера,
+ * PGPASSWORD, pgpass і PGDATABASE, а сервер записав би це у свій журнал.
+ */
+const pgClient = (port, cfg, limits) => {
+  // ці змінні бібліотека читає сама й надсилає в привітанні; порожнім значенням у конфігу їх не перекрити
+  for (const k of ["PGAPPNAME", "PGOPTIONS", "PGREPLICATION"]) delete process.env[k];
+  return new PgClient({
     host: "127.0.0.1",
     port,
-    user: cfg.user || undefined,
-    password: cfg.password || undefined,
-    database: cfg.database || undefined,
+    user: cfg.user || "postgres",
+    password: () => String(cfg.password || ""),
+    database: cfg.database || cfg.user || "postgres",
     connectionTimeoutMillis: 12000,
-    query_timeout: 30000,
-    statement_timeout: 30000,
+    ...limits,
   });
+};
+
+// Привітання драйвера MongoDB містить ОС, архітектуру та версію ядра цього компʼютера: замінюємо їх на unknown
+const unknown = () => "unknown";
+export const MONGO_OPTIONS = { runtimeAdapters: { os: { type: unknown, platform: unknown, arch: unknown, release: unknown } } };
+
+async function pgQuery(port, cfg, sql) {
+  const client = pgClient(port, cfg, { query_timeout: 30000, statement_timeout: 30000 });
   await client.connect();
   try {
     const res = await client.query({ text: sql, rowMode: "array" });
@@ -203,7 +216,7 @@ function mongoUri(port, cfg) {
 }
 
 async function withMongo(port, cfg, fn) {
-  const client = new MongoClient(mongoUri(port, cfg), { serverSelectionTimeoutMS: 10000 });
+  const client = new MongoClient(mongoUri(port, cfg), { ...MONGO_OPTIONS, serverSelectionTimeoutMS: 10000 });
   await client.connect();
   try {
     return await fn(client);
@@ -465,14 +478,7 @@ function shqIdent(s) {
 }
 
 async function pgSchema(port, cfg) {
-  const client = new PgClient({
-    host: "127.0.0.1",
-    port,
-    user: cfg.user || undefined,
-    password: cfg.password || undefined,
-    database: cfg.database || undefined,
-    connectionTimeoutMillis: 12000,
-  });
+  const client = pgClient(port, cfg);
   await client.connect();
   try {
     const cols = await client.query(`
@@ -606,14 +612,7 @@ export async function browseTable(cfg, conn, { schema, table, limit = 100, offse
   }
 
   if (fam === "pg") {
-    const client = new PgClient({
-      host: "127.0.0.1",
-      port,
-      user: cfg.user || undefined,
-      password: cfg.password || undefined,
-      database: cfg.database || undefined,
-      connectionTimeoutMillis: 12000,
-    });
+    const client = pgClient(port, cfg);
     await client.connect();
     try {
       const rel = `${qPg(schema)}.${qPg(table)}`;
@@ -663,14 +662,7 @@ export async function updateRow(cfg, conn, { schema, table, pk, changes }) {
   const port = await ensureTunnel(cfg.id, conn, cfg.dbHost, cfg.dbPort);
 
   if (fam === "pg") {
-    const client = new PgClient({
-      host: "127.0.0.1",
-      port,
-      user: cfg.user || undefined,
-      password: cfg.password || undefined,
-      database: cfg.database || undefined,
-      connectionTimeoutMillis: 12000,
-    });
+    const client = pgClient(port, cfg);
     await client.connect();
     try {
       const setCols = Object.keys(changes);

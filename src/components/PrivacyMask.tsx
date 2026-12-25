@@ -9,7 +9,7 @@ export default function PrivacyMask() {
   const { settings } = useSettings();
   const { hosts } = useAppState();
   const tokens = useRef<string[]>([]);
-  tokens.current = tokensFromHosts(hosts);
+  tokens.current = tokensFromHosts(hosts, settings.profileName);
 
   // Зміна списку хостів перезапускає скан (спостерігач бачить лише зміни DOM, а не нові токени)
   useEffect(() => {

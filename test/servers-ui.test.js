@@ -149,6 +149,9 @@ test("routeKind: напряму, бастіон, проксі", () => {
   assert.equal(routeKind({}), "direct");
   assert.equal(routeKind({ jumpHostId: "h1", proxy: { type: "socks5" } }), "bastion");
   assert.equal(routeKind({ jumpHostId: "", proxy: { type: "http" } }), "proxy");
+  // маршрут задано середовищем: власний проксі сервера не діє, тож і не називається
+  assert.equal(routeKind({ jumpHostId: "", proxy: { type: "http" } }, true), "direct");
+  assert.equal(routeKind({ jumpHostId: "h1" }, true), "bastion");
   assert.equal(routeKind({ proxy: { type: "none" } }), "direct");
 });
 

@@ -67,6 +67,8 @@ export default function TerminalPage() {
 
 function TermView({ hostId }: { hostId: string }) {
   const boxRef = useRef<HTMLDivElement>(null);
+  const { t } = useI18n();
+  const [link, setLink] = useState("");
 
   useEffect(() => {
     const el = boxRef.current;
@@ -87,6 +89,9 @@ function TermView({ hostId }: { hostId: string }) {
         selectionBackground: token("--term-selection"),
       },
       allowTransparency: true,
+      // Посилання, надруковане сервером, відкрилося б у браузері аналітика повз проксі й показало б серверу його IP,
+      // тому не відкриваємо його, а лише показуємо адресу
+      linkHandler: { activate: (_event, uri) => setLink(uri) },
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
@@ -138,8 +143,18 @@ function TermView({ hostId }: { hostId: string }) {
   }, [hostId]);
 
   return (
-    <div className="term-wrap relative overflow-hidden rounded-lg border border-[var(--hairline)]">
-      <div ref={boxRef} className="h-[460px] w-full" />
-    </div>
+    <>
+      <div className="term-wrap relative overflow-hidden rounded-lg border border-[var(--hairline)]">
+        <div ref={boxRef} className="h-[460px] w-full" />
+      </div>
+      {/* живий регіон існує завжди: вставлений уже заповненим, екранний читач може не озвучити */}
+      <p role="status" className="mt-2 text-[13.5px] text-muted-foreground">
+        {link && (
+          <>
+            {t("Посилання з сервера не відкривається саме, бо той сайт побачив би твій IP:")} <span className="mono select-all break-all">{link}</span>
+          </>
+        )}
+      </p>
+    </>
   );
 }
