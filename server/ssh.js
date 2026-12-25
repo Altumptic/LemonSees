@@ -68,6 +68,7 @@ export class HostConnection {
     this.ready = false;
     this.disposed = false;
     this.connecting = null;
+    this.pending = null; // клієнт, який ще зʼєднується: dispose() мусить обірвати і його
     this.lastError = "";
     this.reconnectTimer = null;
     this.backoffMs = 3000;
@@ -117,6 +118,11 @@ export class HostConnection {
     if (c.jumpHostId && c.jumpHostId !== c.id) {
       const jump = hooks.jump(c.jumpHostId);
       if (!jump) throw new Error("Бастіон (jump host) не знайдено");
+      const seen = new Set([c.id]);
+      for (let next = jump; next; next = next.cfg.jumpHostId && next.cfg.jumpHostId !== next.cfg.id ? hooks.jump(next.cfg.jumpHostId) : null) {
+        if (seen.has(next.cfg.id)) throw new Error("Бастіони посилаються один на одного по колу");
+        seen.add(next.cfg.id);
+      }
       opts.sock = await jump.forwardOut(c.host, c.port || 22);
     } else {
       const sock = await sshSocket(c);
@@ -150,15 +156,25 @@ export class HostConnection {
       let opts;
       try {
         opts = await this.buildConnectOptions();
+        // Поки будувався маршрут (проксі, бастіон), хост могли зупинити: тоді готовий тунель не використовується
+        if (this.disposed) {
+          opts.sock?.destroy();
+          throw new Error("disposed");
+        }
       } catch (e) {
         this.connecting = null;
+        if (this.disposed) return reject(e);
         this.setStatus("error", e.code === "ENOENT" ? `Ключ не прочитано: ${e.message}` : e.message);
         this.scheduleReconnect();
         return reject(e);
       }
 
       const client = new Client();
+      this.pending = client;
       const fail = (err) => {
+        if (this.pending === client) this.pending = null;
+        // Зупинений хост не пише статус: під тим самим id уже може працювати нове зʼєднання
+        if (this.disposed) return reject(err);
         this.connecting = null;
         this.ready = false;
         this.client = null;
@@ -169,6 +185,11 @@ export class HostConnection {
       };
 
       client.once("ready", () => {
+        this.pending = null;
+        if (this.disposed) {
+          client.end();
+          return reject(new Error("disposed"));
+        }
         this.client = client;
         this.ready = true;
         this.connecting = null;
@@ -181,6 +202,7 @@ export class HostConnection {
       // Перша вже записана; друга без слухача зупинила б увесь двигун.
       client.on("error", () => {});
       client.on("close", () => {
+        if (this.disposed) reject(new Error("disposed"));
         if (this.client === client) {
           this.client = null;
           this.ready = false;
@@ -304,6 +326,11 @@ export class HostConnection {
   dispose() {
     this.disposed = true;
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    // Незавершене зʼєднання йде ще старим маршрутом: рвемо сокет, інакше воно завершиться й лишиться жити
+    if (this.pending) {
+      this.pending._sock?.destroy();
+      this.pending = null;
+    }
     if (this.client) {
       try { this.client.end(); } catch { /* ignore */ }
     }

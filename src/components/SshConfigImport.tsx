@@ -3,6 +3,7 @@ import { FileKey2, KeyRound } from "lucide-react";
 import { api, useAppState } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
+import { preselect } from "@/lib/sshimport";
 import type { SshConfigEntry, SshConfigView } from "@/lib/types";
 import { GhostButton, Modal, Pill, PrimaryButton } from "@/components/ui";
 
@@ -46,7 +47,14 @@ export function SshConfigImport({ onClose }: { onClose: () => void }) {
       .sshConfig()
       .then((v) => {
         setView(v);
-        setPicked(new Set(v.entries.filter((e) => e.ready && !hosts.some((h) => (h.host === e.host && h.user === e.user && h.port === e.port) || h.name === e.alias)).map((e) => e.alias)));
+        const all = new Map(v.entries.map((e) => [e.alias, e]));
+        const added = (e: SshConfigEntry) => hosts.some((h) => (h.host === e.host && h.user === e.user && h.port === e.port) || h.name === e.alias);
+        // Без свого бастіона хост не підключиться, тож сам позначається лише разом із ним
+        const auto = (e: SshConfigEntry): boolean => {
+          const via = all.get(e.jumpAlias);
+          return preselect(e) && (!via || added(via) || auto(via));
+        };
+        setPicked(new Set(v.entries.filter((e) => !added(e) && auto(e)).map((e) => e.alias)));
       })
       .catch((e) => setErr(e.message));
     // Початковий вибір робиться один раз, коли надійшов список
@@ -130,6 +138,7 @@ export function SshConfigImport({ onClose }: { onClose: () => void }) {
                       {e.keySource === "default" && <span>· {t("ключ за замовчуванням")}</span>}
                     </div>
                   )}
+                  {e.userSource === "local" && !have && <div className="mt-0.5 text-[12.5px] text-[var(--warning)]">{t("Користувача не задано: вхід піде під іменем користувача цього компʼютера")}</div>}
                   {e.jumpAlias && <div className="mt-0.5 text-[12.5px] text-muted-foreground">{t("через бастіон")} <span className="mono">{e.jumpAlias}</span></div>}
                   {!e.ready && e.reasons.map((r) => <div key={r} className="mt-0.5 text-[12.5px] text-[var(--warning)]">{t(TEXT[r] ?? r)}</div>)}
                   {done[e.alias] && done[e.alias] !== "ok" && <div className="mt-0.5 text-[12.5px] text-[var(--danger)]">{done[e.alias]}</div>}
@@ -148,6 +157,9 @@ export function SshConfigImport({ onClose }: { onClose: () => void }) {
         <FileKey2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         {t("Якщо ключ захищений парольною фразою, додай її в налаштуваннях хоста після імпорту.")}
       </p>
+      {importable.some((e) => !preselect(e)) && (
+        <p className="mt-2 text-[12.5px] text-muted-foreground">{t("Хости з локальним іменем користувача чи типовим ключем не позначені самі: сервер записав би їх у свій журнал.")}</p>
+      )}
 
       <div className="mt-5 flex items-center justify-between gap-3">
         <span className="text-[13.5px] text-muted-foreground">{finished ? `${okCount} ${t("імпортовано")}` : `${chosen.length} ${t("вибрано")}`}</span>

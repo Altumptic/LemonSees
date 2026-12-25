@@ -30,4 +30,4 @@ export function collection<A extends MinAgent>(hostId: string, index: Map<string
 export function agentsSummary(agents: readonly MinAgent[] | null | undefined, hostCount: number, now?: number): { installed: number; total: number; live: number; push: number; pull: number } | null;
 
 export function subtitleParts(statusIds: readonly HostStatusId[]): { total: number; attack: number; investigating: number; offline: number; unknown: number };
-export function routeKind(host: { jumpHostId?: string; proxy?: { type?: string } }): "direct" | "bastion" | "proxy";
+export function routeKind(host: { jumpHostId?: string; proxy?: { type?: string } }, routeLocked?: boolean): "direct" | "bastion" | "proxy";

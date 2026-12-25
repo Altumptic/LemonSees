@@ -72,6 +72,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `docs/security/VERIFY.md` | Verify a Glinko release (formerly LemonSees) |
 | `docs/site/glinko.md` | Site kit: Glinko (state of 2026-12-24) |
 | `electron/main.js` | Glinko by Altumptic — десктопна SOC-оболонка для Windows і Linux. |
+| `electron/migrate.js` | Перенесення конфігу зі старого імені застосунку (ШОК), щоб оновлення не втрачало хости. Після «Стерти всі дані» |
 | `package.json` |  |
 | `scripts/build-core.mjs` | Збірка Rust-ядра у WebAssembly → server/core/lemonsees_core.wasm (+ .sha256). |
 | `scripts/build-info.mjs` | Пише server/build-info.json (коміт і час збірки) перед пакуванням. Викликається в CI; локально не потрібен |
@@ -183,6 +184,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/components/servers/parts.tsx` | Дрібні спільні частини екранів «Сервери й агенти». |
 | `src/components/servers/useAgents.ts` | Список агентів (необовʼязкових): null — ще не завантажено або двигун не відповів (невідомо, а не «жодного»). |
 | `src/components/servers/useHostThreats.ts` | Спроби входу на конкретний сервер (аналіз журналу входів по SSH, лише читання). Результат кешується на 90 с, |
+| `src/components/servers/useRouteLocked.ts` | Чи задано маршрут середовищем (`GLINKO_SOCKS5`): тоді власний проксі сервера не діє і так не називається. |
 | `src/components/threats/AttackMap.tsx` | Карта джерел атак: крапковий світ (src/lib/worldDots.ts), одна кружка на країну, клік обирає країну. |
 | `src/components/threats/MitreMatrix.tsx` | Матриця MITRE ATT&CK: тактики — стовпці, техніки — клітинки. Назва простими словами першою, код — дрібний моноширинний. |
 | `src/components/threats/useThreats.ts` | Збір звітів про атаки з одного чи кількох серверів і їхнє злиття. Опитування поважає перемикач «Наживо». |
@@ -207,8 +209,10 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/lib/redact.ts` | Режим приватності: приховує IP, імена хостів і користувачів на екрані (display-only). DOM не змінюється: |
 | `src/lib/redactCore.d.ts` |  |
 | `src/lib/redactCore.js` | Режим приватності для скриншотів: чиста логіка пошуку чутливих фрагментів у тексті (без DOM, тестується в Node). |
+| `src/lib/route.ts` | Локальний SOCKS5 на порту Tor (служба: 9050, Tor Browser: 9150). |
 | `src/lib/settings.ts` |  |
 | `src/lib/shell.ts` | Спільний стан оболонки: середовище, швидкість подій, відкриті інциденти. |
+| `src/lib/sshimport.ts` | Типовий особистий ключ: ним зазвичай заходять усюди, тож за ним сервери повʼязуються між собою. |
 | `src/lib/themes.ts` | Три теми інтерфейсу. Кольори й розміри живуть у src/styles.css (data-theme); тут лише список і міграція старих значень. |
 | `src/lib/threatsUi.ts` | Чиста логіка екрана «Атаки й загрози» і матриці MITRE: злиття звітів кількох серверів, підсумки по країнах, |
 | `src/lib/types.ts` | Пороги сповіщень про стан; 0 — перевірку вимкнено. У хоста — лише поля, що відрізняються від загальних. |
@@ -253,6 +257,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/pages/Wazuh.tsx` |  |
 | `src/styles.css` | Self-hosted variable fonts — жодних мережевих запитів, миттєвий старт в Electron |
 | `test/allowlist.test.js` | Білий список адрес: розбір CIDR, суворість (погані записи ніколи не «пропускають все») і зв'язок із сповіщеннями. |
+| `test/anonymity.test.js` | Що може видати оператора: маршрут, який тихо слабшає, і його власні імена в трафіку. |
 | `test/atrest.test.js` | Шифрування у спокої (EX-001 закрито): інциденти, журнал аудиту, базові лінії FIM, розібрані ключі SSH. |
 | `test/auth.test.js` | Авторизація веб-режиму: без сесії — 401, неправильний токен — 401, обмеження спроб — 429. |
 | `test/authfallback-nocore.test.js` | Підозрілі входи БЕЗ Rust-ядра: сповіщення не повинні від нього залежати. |

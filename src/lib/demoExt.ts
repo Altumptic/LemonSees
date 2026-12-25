@@ -184,7 +184,7 @@ export function demoExtRequest(method: string, p: string, body: unknown): unknow
     }
     return network;
   }
-  if (p === "/api/network/test") return { ip: network.proxy.type !== "none" ? "198.51.100.200" : "192.0.2.77", viaProxy: network.proxy.type !== "none", ms: network.proxy.type !== "none" ? 612 : 48 };
+  if (p === "/api/network/test") return { ip: network.proxy.type !== "none" ? "198.51.100.200" : "192.0.2.77", viaProxy: network.proxy.type !== "none", ssh: network.proxy.type !== "none" && network.applySsh ? (network.killSwitch || network.requireProxy ? "proxy" : "fallback") : network.requireProxy ? "blocked" : "direct", ms: network.proxy.type !== "none" ? 612 : 48 };
   if (p === "/api/security/status") return status();
   if (p === "/api/security/outbound")
     return {

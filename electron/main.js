@@ -7,6 +7,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { envVar, setEnvVar } from "../server/env.js";
+import { markErased, migrateOldConfig } from "./migrate.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = 5199;
@@ -78,26 +79,21 @@ if (!gotLock) {
   }
   process.env.SHOK_CONFIG_DIR = configDir;
   // Після «Стерти всі дані» двигун просить перезапуск: новий запуск починається з чистого стану й нового ключа
-  globalThis.__lemonseesRelaunch = () => {
+  globalThis.__lemonseesRelaunch = async () => {
+    // Двигун стер свої дані; тут те, що памʼятає вікно (імʼя профілю), і заборона знову перенести стару теку
+    try {
+      await session.defaultSession.clearStorageData();
+      markErased(configDir);
+    } catch (e) {
+      console.error("erase:", e?.message || e);
+    }
     app.relaunch();
     app.exit(0);
   };
 
   // Міграція конфігу зі старого імені (ШОК), щоб не втратити хости
   try {
-    if (!fs.existsSync(path.join(configDir, "hosts.json"))) {
-      const roaming = app.getPath("appData");
-      for (const oldName of ["shok-monitor", "SHOK"]) {
-        const oldDir = path.join(roaming, oldName, "config");
-        if (fs.existsSync(path.join(oldDir, "hosts.json"))) {
-          fs.mkdirSync(configDir, { recursive: true });
-          for (const f of fs.readdirSync(oldDir)) {
-            try { fs.copyFileSync(path.join(oldDir, f), path.join(configDir, f)); } catch { /* ignore */ }
-          }
-          break;
-        }
-      }
-    }
+    migrateOldConfig(app.getPath("appData"), configDir);
   } catch { /* ignore */ }
 
   // Desktop-сповіщення (двигун викликає при даунтаймі моніторів)

@@ -467,10 +467,10 @@ ext = mountExtensions(app, {
   },
   tls: !!TLS,
   backupData: () => dumpStores({ hosts, dbs, incidents, monitors, fimBaselines }),
-  restoreBackup: (data) => {
+  restoreBackup: (data, opts) => {
     for (const id of [...conns.keys()]) stopHost(id);
     dbmod.closeAllTunnels();
-    const r = restoreStores(data);
+    const r = restoreStores(data, opts);
     hosts = loadHosts();
     dbs = loadDbs();
     incidents = loadIncidents();

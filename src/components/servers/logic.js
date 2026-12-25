@@ -184,8 +184,9 @@ export function subtitleParts(statusIds) {
 /* ---------------- Маршрут підключення ---------------- */
 
 /** direct | bastion | proxy — як двигун доходить до хоста. */
-export function routeKind(host) {
+export function routeKind(host, routeLocked = false) {
   if (host?.jumpHostId) return "bastion";
-  if (host?.proxy && host.proxy.type && host.proxy.type !== "none") return "proxy";
+  // маршрут, заданий середовищем, власний проксі сервера не замінює
+  if (!routeLocked && host?.proxy && host.proxy.type && host.proxy.type !== "none") return "proxy";
   return "direct";
 }

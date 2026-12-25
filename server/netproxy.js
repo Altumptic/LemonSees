@@ -7,7 +7,7 @@ import net from "node:net";
 import tls from "node:tls";
 import { createRequire } from "node:module";
 import { domainToASCII } from "node:url";
-import { Agent, ProxyAgent, fetch as ufetch } from "undici";
+import { Agent, ProxyAgent, buildConnector, fetch as ufetch } from "undici";
 import { envVar } from "./env.js";
 
 let CFG = {
@@ -35,10 +35,15 @@ export const proxyEnabled = (p = CFG.proxy) => !!p && p.type !== "none" && !!p.h
 /** Чи йдуть вихідні запити та syslog через проксі (тоді UDP неможливий, а імена резолвить проксі). */
 export const outboundViaProxy = () => CFG.applyOutbound && proxyEnabled();
 
-/** Викликати перед кожним прямим (без проксі) зʼєднанням. */
-export function assertDirectAllowed() {
+/** Onion-адреса: вона існує лише всередині Tor. Прямий шлях лише віддав би її локальному DNS. */
+export const isOnion = (host) => /\.onion\.?$/i.test(String(host ?? "").replace(/^\[(.*)\]$/, "$1"));
+const ONION_DIRECT = "Адреси .onion доступні лише через проксі Tor: напряму зʼєднання не йде";
+
+/** Викликати перед кожним прямим (без проксі) зʼєднанням; `host` — ціль, якщо вона відома. */
+export function assertDirectAllowed(host) {
   if (!configured) throw new Error("Мережевий маршрут ще не завантажено: зʼєднання заблоковано");
   if (CFG.requireProxy) throw new Error("Пряме зʼєднання заборонено: увімкнено «Лише через проксі», а проксі для цього зʼєднання немає");
+  if (host !== undefined && isOnion(host)) throw new Error(ONION_DIRECT);
 }
 
 const withTimeout = (sock, ms, reject) => {
@@ -66,6 +71,44 @@ export function parseEnvProxy(env = process.env) {
 export function lockNetwork(n, envProxy) {
   if (!envProxy) return n;
   return { ...n, proxy: { ...envProxy }, applySsh: true, applyOutbound: true, killSwitch: true, requireProxy: true, lockedByEnv: true };
+}
+
+/**
+ * Відновлення з копії не змінює маршрут цього компʼютера так, щоб сервери побачили більше або щоб щось перестало
+ * підключатися:
+ *  - тут уже є проксі: лишається наявний маршрут;
+ *  - тут увімкнено «Лише через проксі» без самого проксі: проксі з копії приймаємо, і ним ідуть і SSH, і запити;
+ *  - проксі чи бастіон тут мають лише окремі сервери (`hostRoutes`): проксі з копії додає захист, але їхній kill switch лишається;
+ *  - інакше діє маршрут із копії.
+ * «Лише через проксі» з копії додається, лише коли воно нічого не перекриє; суворі ключі хостів і сучасна криптографія
+ * можуть лише додатися.
+ */
+export function keepRoute(current, incoming, { hostRoutes = false } = {}) {
+  const either = (k) => current[k] === true || incoming[k] === true;
+  const out = { ...incoming, strictHostKeys: either("strictHostKeys"), hardenedCrypto: either("hardenedCrypto"), requireProxy: either("requireProxy") };
+  const own = proxyEnabled(current.proxy);
+  if (!own && !current.requireProxy && !hostRoutes) return out;
+  const blocksNothing = (r) => r.applySsh !== false && r.applyOutbound !== false && !!r.proxy && proxyEnabled(r.proxy);
+  out.killSwitch = current.killSwitch !== false || incoming.killSwitch !== false;
+  // окремі кола Tor не вимикаються копією: хай діє той із двох наборів, де вони є
+  out.isolateStreams = current.isolateStreams !== false || incoming.isolateStreams !== false;
+  if (own) {
+    for (const k of ["proxy", "applySsh", "applyOutbound", "isolateStreams"]) out[k] = current[k];
+    out.requireProxy = current.requireProxy === true || (incoming.requireProxy === true && blocksNothing(current));
+  } else if (current.requireProxy) Object.assign(out, { applySsh: true, applyOutbound: true });
+  else out.requireProxy = incoming.requireProxy === true && blocksNothing(incoming);
+  return out;
+}
+
+/** Поля, замкнені `GLINKO_SOCKS5`, у файлі лишаються такими, як їх зберіг аналітик: проксі з середовища туди не пишеться. */
+export const unlockedNetwork = (next, stored, envProxy) =>
+  envProxy ? { ...next, proxy: stored.proxy, applySsh: stored.applySsh, applyOutbound: stored.applyOutbound, killSwitch: stored.killSwitch, requireProxy: stored.requireProxy } : next;
+
+/** Рішення про маршрут під час відновлення: нові налаштування мережі (якщо в копії вони є) і що робити з проксі серверів. */
+export function restorePlan(current, incoming, hosts) {
+  const routeKept = proxyEnabled(current.proxy);
+  const hostRoutes = hosts.some((h) => !!h.jumpHostId || (!!h.proxy && proxyEnabled(h.proxy)));
+  return { routeKept, globalSsh: routeKept && current.applySsh !== false, network: incoming ? keepRoute(current, incoming, { hostRoutes }) : null };
 }
 
 /* ---------------- Перевірка цілі та ізоляція ---------------- */
@@ -234,16 +277,18 @@ const SSH_DIAL_MS = 60000;
 
 /** Сокет для SSH: персональний проксі хоста → глобальний → напряму (якщо дозволено). */
 export async function sshSocket(hostCfg) {
-  const own = hostCfg.proxy && proxyEnabled(hostCfg.proxy) ? hostCfg.proxy : null;
+  // Маршрут, заданий середовищем, персональний проксі хоста не замінює: інакше він був би дірою в замку
+  const own = !CFG.lockedByEnv && hostCfg.proxy && proxyEnabled(hostCfg.proxy) ? hostCfg.proxy : null;
   const p = own || (CFG.applySsh && proxyEnabled() ? CFG.proxy : null);
   if (!p) {
-    assertDirectAllowed();
+    assertDirectAllowed(hostCfg.host);
     return null;
   }
   try {
     return await dial(hostCfg.host, hostCfg.port || 22, p, SSH_DIAL_MS);
   } catch (e) {
     if (CFG.killSwitch || CFG.requireProxy) throw new Error(`${e.message} — kill switch блокує пряме зʼєднання`);
+    if (isOnion(hostCfg.host)) throw e;
     return null;
   }
 }
@@ -266,7 +311,7 @@ export async function connectOutbound(host, port, { tls: useTls = false, timeout
       });
     });
   }
-  assertDirectAllowed();
+  assertDirectAllowed(host);
   return new Promise((resolve, reject) => {
     const s = useTls ? tls.connect({ host, port, servername: net.isIP(host) ? undefined : host }) : net.connect(port, host);
     s.setTimeout(timeout, () => (s.destroy(), reject(new Error("timeout"))));
@@ -309,19 +354,43 @@ function getDispatcher() {
 }
 
 /** fetch, що поважає проксі та kill switch. */
+/**
+ * Агент прямого шляху: кожне зʼєднання, переадресації теж, проходить перевірку адреси, тож .onion не доходить до
+ * локального DNS. `connect` — параметри TLS для undici.
+ */
+export function directAgent(connect = {}) {
+  const base = buildConnector(connect);
+  return new Agent({ connect: (opts, cb) => (isOnion(opts.hostname) ? cb(new Error(ONION_DIRECT)) : base(opts, cb)) });
+}
+let plainAgent;
+
+// Хто запустив Node зі своїм проксі середовища, той лишається з ним: власний агент цих змінних не читає
+const nodeEnvProxy = () =>
+  (process.env.NODE_USE_ENV_PROXY === "1" || `${process.execArgv.join(" ")} ${process.env.NODE_OPTIONS ?? ""}`.includes("--use-env-proxy")) &&
+  ["HTTPS_PROXY", "HTTP_PROXY", "https_proxy", "http_proxy"].some((k) => process.env[k]);
+
 export async function netFetch(url, init = {}) {
   const d = getDispatcher();
   if (d) return ufetch(url, { ...init, dispatcher: d });
-  assertDirectAllowed();
-  return fetch(url, init);
+  assertDirectAllowed(URL.parse(String(url))?.hostname);
+  if (nodeEnvProxy()) return fetch(url, init);
+  plainAgent ||= directAgent();
+  try {
+    return await ufetch(url, { ...init, dispatcher: plainAgent });
+  } catch (e) {
+    throw e.cause?.message === ONION_DIRECT ? e.cause : e;
+  }
 }
 
-/** Яку публічну IP бачать зовнішні сервіси (через проксі, якщо увімкнено). */
-export async function egressCheck() {
+/** Як підуть SSH-зʼєднання без персонального проксі чи бастіона: через проксі (з вимкненим kill switch — «fallback»), напряму чи ніяк. */
+export const sshRoute = () => (CFG.applySsh && proxyEnabled() ? (CFG.killSwitch || CFG.requireProxy ? "proxy" : "fallback") : CFG.requireProxy ? "blocked" : "direct");
+
+/** Яку публічну IP бачать зовнішні сервіси (через проксі, якщо увімкнено). Перевіряє вебмаршрут; для SSH — окремо `ssh`. */
+export async function egressCheck(service = "https://api.ipify.org?format=json") {
   const t0 = Date.now();
-  const r = await netFetch("https://api.ipify.org?format=json", { signal: AbortSignal.timeout(15000) });
+  const r = await netFetch(service, { signal: AbortSignal.timeout(15000) });
   const j = await r.json();
-  return { ip: j.ip, viaProxy: !!getDispatcher(), ms: Date.now() - t0 };
+  return { ip: j.ip, viaProxy: !!getDispatcher(), ssh: sshRoute(), ms: Date.now() - t0 };
 }
 
 /* ---------------- SSH-криптографія ---------------- */
