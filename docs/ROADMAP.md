@@ -45,6 +45,12 @@ Principles: agentless first, local-first, no telemetry, calm UI, privacy by defa
 - **CI:** Rust formatting, clippy, tests, wasm build and `cargo audit`; Node tests; CodeQL; a drift check for the
   generated repository map.
 
+## Shipped in v3.10
+
+- **Three themes** (Glass, Calm, Editorial) and an economy mode for slow computers.
+- **Operator privacy** (v3.10.1): a restored backup keeps the route of this computer, `.onion` names are never looked up directly, and the
+  computer's name, local user and operating system are not sent to SIEMs and databases ([security/TOR.md](security/TOR.md)).
+
 ## Shipped in v3.9
 
 - **Operator anonymity:** no connection before the proxy settings are read, *Only through a proxy*, and a check through the real Tor
