@@ -70,7 +70,7 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `docs/security/THREAT-MODEL.md` | Glinko — Threat model (short) |
 | `docs/security/TOR.md` | Tor, concealment and network privacy |
 | `docs/security/VERIFY.md` | Verify a Glinko release (formerly LemonSees) |
-| `docs/site/glinko.md` | Site kit: Glinko (state of 2026-12-24) |
+| `docs/site/glinko.md` | Site kit: Glinko (state of 2026-12-25) |
 | `electron/main.js` | Glinko by Altumptic — десктопна SOC-оболонка для Windows і Linux. |
 | `electron/migrate.js` | Перенесення конфігу зі старого імені застосунку (ШОК), щоб оновлення не втрачало хости. Після «Стерти всі дані» |
 | `package.json` |  |

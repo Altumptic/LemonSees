@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## v3.10.1 — 2026-12-25 (stable)
+
+**Update if you use Tor, a proxy or a bastion host.** In 3.10.0 and earlier, restoring a full backup that was made without a proxy
+replaced your proxy settings, and Glinko then connected to your servers directly. If you restored such a backup, assume that the
+servers' logs contain your address. This version had no release candidate, because a security fix has no waiting time.
+
+Three things can need a change from you: SIEM rules that match your computer's name, PostgreSQL connections that relied on
+`PGPASSWORD`, `pgpass` or `PGDATABASE`, and push agents installed earlier. Each is explained below.
 
 - **New contact addresses:** contact@altumptic.com for support and test results, security@altumptic.com for vulnerability reports.
 
