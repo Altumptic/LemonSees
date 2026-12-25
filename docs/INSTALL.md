@@ -121,7 +121,7 @@ The files live in this repository and take their checksums from the release. CI 
 | Homebrew (macOS) | `brew tap altumptic/lemonsees https://github.com/Altumptic/Glinko`, then `brew install --cask glinko@beta` (the old `lemonsees@beta` still works) |
 | Arch Linux | `makepkg -si` in [`packaging/aur/glinko-bin`](../packaging/aur/glinko-bin) (the old `lemonsees-bin` in [`packaging/aur`](../packaging/aur) still works) |
 | Scoop (Windows) | `scoop install https://raw.githubusercontent.com/Altumptic/Glinko/main/packaging/scoop/glinko-beta.json` (the old `lemonsees-beta.json` still works) |
-| winget (Windows) | Not yet in Microsoft's repository. Manifests (`Altumptic.Glinko.Beta`, and the old `Altumptic.LemonSees.Beta`) are in [`packaging/winget`](../packaging/winget); CI validates it and checks the download, not the installation |
+| winget (Windows) | Not yet in Microsoft's repository; `Altumptic.Glinko` 3.10.1 is [submitted](https://github.com/microsoft/winget-pkgs/pull/517126) and waits for review. Manifests (`Altumptic.Glinko.Beta`, and the old `Altumptic.LemonSees.Beta`) are in [`packaging/winget`](../packaging/winget); CI validates it and checks the download, not the installation |
 
 They install the same files as above, without an operating-system signature. The checksum shows that the file belongs to the release;
 section 1 shows who built it.
