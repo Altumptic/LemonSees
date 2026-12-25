@@ -5,7 +5,7 @@ The [roadmap](ROADMAP.md) lists what code cannot finish. This page says, for eac
 | Item | What a person does | What follows in the repository |
 |---|---|---|
 | Public Docker image | An organisation owner opens the [package settings](https://github.com/orgs/Altumptic/packages/container/lemonsees/settings): *Change visibility → Public*. This cannot be undone. | The install and web guides say the image can be pulled without signing in. |
-| winget | A maintainer agrees to send `packaging/winget/` as a pull request to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs), with the first stable release that has it, and accepts Microsoft's contributor agreement. | The command is added to [INSTALL.md](INSTALL.md). |
+| winget | 3.10.1 is submitted: [microsoft/winget-pkgs#517126](https://github.com/microsoft/winget-pkgs/pull/517126). A maintainer answers what Microsoft's validation or reviewers ask. | After it is merged, the command is added to [INSTALL.md](INSTALL.md). |
 | Docker Hub | Create the organisation and an access token; add the token as a repository secret. | A publishing step in `release.yml`. |
 | AUR | Create an account, add an SSH key, create `lemonsees-bin`. | The generated `PKGBUILD` is pushed there. |
 | macOS signing and notarization | Join the Apple Developer Program; create a *Developer ID Application* certificate and an app-specific password; add them as repository secrets. | `release.yml` signs with the hardened runtime and notarizes; the official Homebrew cask becomes possible. |

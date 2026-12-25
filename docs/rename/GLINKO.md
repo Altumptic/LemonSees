@@ -37,7 +37,7 @@ Status per item. "Done" means in this change; the old name keeps working in ever
 | 6 | Image `ghcr.io/altumptic/glinko` as a second name | Done in `release.yml` (approved): the same build is pushed under both names, the digests are compared, both are attested. Not run yet: it takes effect with the first release built after the rename, and the verification command for the new name must be tested then |
 | 7 | Update feed to `Altumptic/Glinko`, user-agents | Done (page check still accepts both names) |
 | 8 | Signing and verification | Unchanged, as recommended |
-| 9 | New package ids next to the old | Done in the repository: `Casks/glinko@beta.rb`, `packaging/scoop/glinko-beta.json`, `packaging/aur/glinko-bin`, `packaging/winget/Altumptic.Glinko.Beta`, `packages.yml` checks them. winget is still not submitted. The external tap repository is **not** edited (proposal below) |
+| 9 | New package ids next to the old | Done in the repository: `Casks/glinko@beta.rb`, `packaging/scoop/glinko-beta.json`, `packaging/aur/glinko-bin`, `packaging/winget/Altumptic.Glinko.Beta`, `packages.yml` checks them. For winget, the stable `Altumptic.Glinko` 3.10.1 is submitted ([microsoft/winget-pkgs#517126](https://github.com/microsoft/winget-pkgs/pull/517126)); the beta identifiers are not. The external tap repository is **not** edited (proposal below) |
 | 10 | CEF product name configurable, default `LemonSees` | Done (syslog field `cefProduct`; 1-40 characters of `A-Za-z0-9 ._-`, otherwise the default) |
 | 11 | `glinko_rules` accepted | Done. Exports still write `lemonsees_rules` so older installs can import them |
 | 12 | `lemonsees-mon` and unit names | Nothing in this repository; unchanged |
@@ -114,7 +114,7 @@ footer only then.
 Homebrew `lemonsees@beta`, Scoop `lemonsees-beta`, AUR `lemonsees-bin`, winget `Altumptic.LemonSees.Beta`.
 **Recommendation:** add `glinko@beta`, `glinko-beta`, `glinko-bin` and `Altumptic.Glinko.Beta` next to the old ones, never replace.
 For Homebrew the exact files are in [homebrew-tap/](homebrew-tap/) (see below). Scoop, AUR and winget need the same work in
-`scripts/gen-packages.mjs`, which currently emits the old identifiers only. winget stays blocked until the Windows build is signed.
+`scripts/gen-packages.mjs`, which currently emits the old identifiers only. The recommendation was to keep winget waiting until the Windows build is signed; the maintainer chose to submit the stable 3.10.1 unsigned on 25 December 2026.
 Note: this repository still contains `Casks/lemonsees@beta.rb` and the README tells users to tap this repository
 (`brew tap altumptic/lemonsees …`), while the real tap is `Altumptic/homebrew-tap` (`brew tap altumptic/tap`). One of the two
 should be retired; I would keep the separate tap and drop the in-repository cask once the tap has `glinko@beta`.
