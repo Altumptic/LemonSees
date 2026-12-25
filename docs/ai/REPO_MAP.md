@@ -12,8 +12,6 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `.github/workflows/tor.yml` | The real engine through the real Tor network, with a firewall that counts every packet that tries to go past Tor |
 | `AGENTS.md` | AGENTS.md — Glinko (read this first, then stop exploring) |
 | `CHANGELOG.md` | Changelog |
-| `CHANGELOG.md` | Changelog |
-| `CHANGELOG.md` | Changelog |
 | `CLAUDE.md` |  |
 | `CONTRIBUTING.md` | Contributing to Glinko |
 | `CONTRIBUTORS.md` | Contributors |
@@ -178,8 +176,6 @@ Regenerate: `npm run docs:map`. CI fails if this file is stale. For meaning and 
 | `src/components/overview/model.ts` | Модель екрана «Огляд безпеки»: з сирих даних двигуна (хости, інциденти, журнал дій, звіти про загрози) |
 | `src/components/overview/useOverviewData.ts` | Завантаження даних для «Огляду безпеки». Усе читається з двигуна (або з демо-двигуна), нічого не вигадується. |
 | `src/components/servers/HostDialogs.tsx` | Спільні діалоги керування серверами для екранів «Сервери й агенти» та «Хости»: |
-| `src/components/servers/HostForm.tsx` | Форма «Додати сервер / Редагувати сервер» (SSH-хост). Усі поля й можливості попередньої форми збережено: |
-| `src/components/servers/HostForm.tsx` | Форма «Додати сервер / Редагувати сервер» (SSH-хост). Усі поля й можливості попередньої форми збережено: |
 | `src/components/servers/HostForm.tsx` | Форма «Додати сервер / Редагувати сервер» (SSH-хост). Усі поля й можливості попередньої форми збережено: |
 | `src/components/servers/ServerDetail.tsx` | Картка вибраного сервера праворуч: стан простими словами, ключові факти, навантаження, спроби входу, |
 | `src/components/servers/ServerTable.tsx` | Таблиця серверів: назва (mono) + ОС, стан простими словами, CPU/RAM/диск, відкриті інциденти, останні дані й спосіб збору. |
